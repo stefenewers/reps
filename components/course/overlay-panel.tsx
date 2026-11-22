@@ -7,7 +7,7 @@ import { useSolveLog } from '@/components/use-solve-log'
 import { SECTION_BY_ID } from '@/data/course'
 import { doubleDaysFrom, phaseOf } from '@/data/course/calendar'
 import { LAB_BY_ID, LABS, LESSON_BY_ID } from '@/data/course/lessons'
-import { BIG_TECH_LABEL, SPRINT_END } from '@/data/course/sprint'
+import { BIG_TECH_LABEL, SPILL_LABEL, SPRINT_END, SPRINT_END_LABEL } from '@/data/course/sprint'
 import { EXERCISE_BY_ID } from '@/data/curriculum'
 import { labKey, type LabState } from '@/lib/course/labs'
 import { prepDayOn, storyKey, TIMED_MINUTES } from '@/lib/course/prep-plan'
@@ -47,12 +47,12 @@ export default function OverlayPanel() {
     return (
       <section className="mt-5 rounded-2xl bg-surface px-4 py-3.5" data-testid="sprint-panel" data-behind={sprint.behindBy}>
         <p className="text-[14.5px] font-semibold">
-          Sprint to Nov 30: <span className="num">{sprint.remaining}</span> must-know reps left
+          Sprint to {SPRINT_END_LABEL}: <span className="num">{sprint.remaining}</span> must-know reps left
           {sprint.endsOn ? <> · on plan to finish {shortDate(sprint.endsOn)}</> : null}
         </p>
         {sprint.behindBy > 0 && (
           <p className="mt-1 text-[13.5px] font-semibold text-repair" data-testid="sprint-behind">
-            Behind by {sprint.behindBy}: even 24 a day cannot hold it all, so the lowest-priority work (linked lists, then binary search) moves to Dec 1–5.
+            Behind by {sprint.behindBy}: even 24 a day cannot hold it all, so the lowest-priority work (linked lists, then binary search) moves to {SPILL_LABEL}.
           </p>
         )}
         {day && day.review.length > 0 && (

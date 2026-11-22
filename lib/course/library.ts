@@ -1,4 +1,4 @@
-import { isBigTech, isSprintUnit, PREP_LESSONS, SPRINT_APPLIED, SPRINT_START, SPRINT_UNITS } from '@/data/course/sprint'
+import { PREP_LESSONS, PREP_START_LABEL, SPRINT_APPLIED, SPRINT_START, SPRINT_UNITS, isBigTech, isSprintUnit } from '@/data/course/sprint'
 import { unitsOn } from '@/lib/course/routing'
 import { APPLIED_SCHEDULE, LAB_PREREQUISITES } from '@/data/course/applied'
 import { CONCEPTS } from '@/data/concepts'
@@ -74,7 +74,7 @@ export function planPlace(id: string, kind: 'lesson' | 'example' | 'demo' | 'lab
   if (kind === 'lab') homes = units.filter((u) => u.labIds.includes(id)).map((u) => u.id).concat(LABS.find((l) => l.id === id)?.unitId ?? [])
   else if (kind === 'example') homes = units.filter((u) => u.workedExampleIds.includes(id)).map((u) => u.id)
   else {
-    if (PREP_LESSONS.includes(id)) return { label: 'Prep · Dec 1', tone: 'prep' }
+    if (PREP_LESSONS.includes(id)) return { label: `Prep · ${PREP_START_LABEL}`, tone: 'prep' }
     homes = [
       ...units.filter((u) => u.lessonIds.includes(id)).map((u) => u.id),
       ...APPLIED_SCHEDULE.filter((x) => x.lessonId === id).map((x) => SPRINT_APPLIED[id] ?? x.unitId)
@@ -86,7 +86,7 @@ export function planPlace(id: string, kind: 'lesson' | 'example' | 'demo' | 'lab
   if (early) return { label: `Week ${early.week}`, tone: 'week' }
   const sprint = hs.find((u) => isSprintUnit(u.id))
   if (sprint) return { label: `Sprint ${SPRINT_UNITS.indexOf(sprint.id as never) + 1}`, tone: 'sprint' }
-  if (hs.some((u) => !isBigTech(u.id))) return { label: 'Prep · Dec 1', tone: 'prep' }
+  if (hs.some((u) => !isBigTech(u.id))) return { label: `Prep · ${PREP_START_LABEL}`, tone: 'prep' }
   if (hs.length) return { label: 'Big-tech pack · optional', tone: 'bigtech' }
   return undefined
 }

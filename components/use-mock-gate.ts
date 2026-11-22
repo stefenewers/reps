@@ -6,7 +6,7 @@ import { SECTION_BY_ID } from '@/data/course'
 import { COURSE_START } from '@/data/course/calendar'
 import { EXERCISE_BY_ID } from '@/data/curriculum'
 import { mockPolicy, transferGrade, type TransferGrade } from '@/lib/course/readiness'
-import { MOCKS_FROM, PREP_START } from '@/data/course/sprint'
+import { MOCKS_FROM, MOCKS_FROM_LABEL, PREP_START } from '@/data/course/sprint'
 import { prepMockAllowed } from '@/lib/course/prep-plan'
 import { useCourse } from '@/components/use-course'
 import { MOCKS } from '@/data/mocks'
@@ -34,7 +34,7 @@ export function useMockGate(): { gated: boolean; prep?: boolean; grade: Transfer
         .filter(Boolean) as string[]
     )
     const done = program.mocks.completed
-    // Prep (from Dec 1): interview mode is open whatever Week 13 says. Mocks from Dec 7, on ready units only.
+    // Prep (from PREP_START): interview mode is open whatever Week 13 says. Mocks from MOCKS_FROM, on ready units only.
     if (today >= PREP_START) {
       const open = MOCKS.filter((m) => prepMockAllowed(today, m.id, course.statuses)).map((m) => m.id)
       return {
@@ -46,7 +46,7 @@ export function useMockGate(): { gated: boolean; prep?: boolean; grade: Transfer
         canStart: (mockId: string) => started.has(mockId) || open.includes(mockId),
         note:
           today < MOCKS_FROM
-            ? 'Prep is open: timed problems and format practice now; mocks open on Dec 7.'
+            ? `Prep is open: timed problems and format practice now; mocks open on ${MOCKS_FROM_LABEL}.`
             : open.length
               ? 'Mocks on the units you have passed. Each is followed by diagnosis and repair.'
               : 'No mock is open yet: each one opens once every unit it draws on is ready.'

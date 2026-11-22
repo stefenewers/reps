@@ -37,7 +37,7 @@ import type { Attempt, Exercise, ReviewItem } from '@/lib/types'
  * Daily target = ceil(remaining required ÷ remaining training days) + the review
  * block, floor 20 and cap 24 on weekdays, Saturdays about 60%. When even 24 a day
  * cannot hold it, the plan says "behind by N" and spills the lowest-priority items
- * (linked lists, then binary search) into Dec 1–5. Recomputed from attempts every
+ * (linked lists, then binary search) into Prep’s first week (SPILL_END). Recomputed from attempts every
  * time: finish faster and the sprint ends early.
  */
 
@@ -72,7 +72,7 @@ export interface SprintPlan {
   behindBy: number
   /** The last day with required work, when the plan holds it all. */
   endsOn?: string
-  /** Required work deferred into Dec 1–5. */
+  /** Required work deferred into Prep’s first week (SPILL_END). */
   spilled: number
 }
 
@@ -180,7 +180,7 @@ function redosOwed(entries: SolveEntry[]): { lc: number; title: string }[] {
   return SATURDAY_REDOS.filter((p) => !entries.some((e) => e.lc === p.lc && e.result === 'unaided'))
 }
 
-/** The sprint plan from `date` (inclusive) to SPRINT_END, with any spill into Dec 1–5. */
+/** The sprint plan from `date` (inclusive) to SPRINT_END, with any spill into Prep’s first week (SPILL_END). */
 export function sprintPlan(input: SprintPlanInput, date: string, opts: { double?: boolean } = {}): SprintPlan {
   const start = date < SPRINT_START ? SPRINT_START : date
   const days = trainingDaysBetween(start, SPRINT_END)
@@ -270,7 +270,7 @@ export function sprintPlan(input: SprintPlanInput, date: string, opts: { double?
     out.push(dayOf(d, isSaturday(d) ? 'saturday' : 'weekday', target - Math.max(0, room - more.length), [...picks, ...more], redo, taken, input, 0))
   })
 
-  // Anything the sprint days could not hold (deferred, or held back by timing) goes into Dec 1–5, in required-work order
+  // Anything the sprint days could not hold (deferred, or held back by timing) goes into Prep’s first week (SPILL_END), in required-work order
   // (catch-up and prerequisites first) and with the same locks and checkpoint timing.
   let rest = work.filter((x) => deferredSet.has(x) || queue.includes(x))
   const behindBy = rest.reduce((n, x) => n + repCount(x), 0)

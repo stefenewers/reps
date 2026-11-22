@@ -10,7 +10,7 @@ import { useReps } from '@/components/reps-provider'
 import { useCourseDay } from '@/components/use-course-day'
 import { CONCEPT_BY_ID } from '@/data/concepts'
 import { COURSE_TARGET, courseWeekOf, PHASE_LABEL, phaseOf } from '@/data/course/calendar'
-import { BIG_TECH_LABEL, BIG_TECH_PACK, HARD_CUTOFF, isBigTech, OFFER_GOAL, PREP_START, SPRINT_END, SPRINT_START, SPRINT_UNITS } from '@/data/course/sprint'
+import { BIG_TECH_LABEL, BIG_TECH_PACK, HARD_CUTOFF, MOCKS_FROM_LABEL, OFFER_GOAL, PREP_START, PREP_START_LABEL, SPRINT_END, SPRINT_END_LABEL, SPRINT_START, SPRINT_UNITS, isBigTech } from '@/data/course/sprint'
 import { LAB_BY_ID, LESSON_BY_ID } from '@/data/course/lessons'
 import { WEEKS } from '@/data/course/weeks'
 import { appliedByUnitOn } from '@/data/course/applied'
@@ -121,7 +121,7 @@ export default function RoadView() {
             <div className="glass flex shrink-0 items-center gap-5 self-start rounded-2xl px-5 py-3">
               <div>
                 <p className="num text-[22px] font-semibold tracking-tight">{phaseOf(today) === 'course' ? `Week ${current}` : PHASE_LABEL[phaseOf(today)]}</p>
-                <p className="text-[12.5px] text-muted">{phaseOf(today) === 'course' ? 'of 14' : phaseOf(today) === 'sprint' ? 'to Nov 30' : 'from Dec 1'}</p>
+                <p className="text-[12.5px] text-muted">{phaseOf(today) === 'course' ? 'of 14' : phaseOf(today) === 'sprint' ? `to ${SPRINT_END_LABEL}` : `from ${PREP_START_LABEL}`}</p>
               </div>
               <span aria-hidden="true" className="h-10 w-px bg-line-strong" />
               <div>
@@ -535,7 +535,7 @@ function SprintRoadView({ statuses, weeks }: { statuses: UnitStatus[]; weeks: { 
           <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">Two timed problems a day, 30 minutes each, unlabeled, from units you have passed.</li>
           <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">Format practice Mon–Sat: CodeSignal-style 4-level builds, API integration, debugging, SQL.</li>
           <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">The AI project: discovery, structured output, tools, retrieval, evals, write-up.</li>
-          <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">A story a day, 1D DP in the week of Dec 14, review; mocks from Dec 7 on ready units.</li>
+          <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">A story a day, 1D DP in the week of Dec 14, review; mocks from {MOCKS_FROM_LABEL} on ready units.</li>
         </ul>
       </section>
 

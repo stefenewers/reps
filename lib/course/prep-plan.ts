@@ -12,7 +12,7 @@ import { addDays, daysBetween, parseLocal } from '@/lib/dates'
 import type { Attempt } from '@/lib/types'
 
 /**
- * Prep mode, from Dec 1: a fixed daily template filled from units already
+ * Prep mode, from PREP_START: a fixed daily template filled from units already
  * ready. It does not depend on weeks 6–13 of the old course.
  *  1. Timed: two problems, 30 minutes each, mixed and unlabeled. A miss comes back three days later.
  *  2. Format practice, rotating Mon–Sat: a CodeSignal-style 4-level build, API integration, debugging, SQL.
@@ -20,7 +20,7 @@ import type { Attempt } from '@/lib/types'
  *  4. Behavioral: one STAR or project deep-dive prompt, saved under `story:<id>`.
  *  5. 1D DP: three reps a day in the week of Dec 14.
  *  6. Review: up to four pending review-queue items.
- * Sprint work that spilled (Dec 1–5) comes first. Derived every time; nothing stored.
+ * Sprint work that spilled (Prep’s first week (SPILL_END)) comes first. Derived every time; nothing stored.
  */
 
 export const storyKey = (id: string) => `story:${id}`
@@ -67,7 +67,7 @@ export interface PrepDay {
   story?: StoryPrompt
   dp: string[]
   review: ReviewPick[]
-  /** Sprint work spilled into Dec 1–5 (required, first). */
+  /** Sprint work spilled into Prep’s first week (SPILL_END) (required, first). */
   carry?: SprintDay
 }
 

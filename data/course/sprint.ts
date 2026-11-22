@@ -1,5 +1,5 @@
 /**
- * The Sprint (Nov 16–30) and Prep (from Dec 1): a date-gated overlay on the
+ * The Sprint (Nov 16–Dec 7) and Prep (from Dec 8): a date-gated overlay on the
  * 14-week course. Static data only; everything about the learner is still
  * derived from attempts. Before SPRINT_START nothing here applies, so every
  * earlier day keeps its old plan, targets and scoring.
@@ -14,12 +14,19 @@
  */
 
 export const SPRINT_START = '2026-11-16'
-export const SPRINT_END = '2026-11-30'
-export const PREP_START = '2026-12-01'
+/** Moved from Nov 30 / Dec 1 on Nov 22: a week of runway so the Sprint is not behind after a week with family in town. */
+export const SPRINT_END = '2026-12-07'
+export const PREP_START = '2026-12-08'
 /** Mocks open in Prep from this date, on ready units only. */
-export const MOCKS_FROM = '2026-12-07'
+export const MOCKS_FROM = '2026-12-14'
 /** Behind-by spill-over lands in Prep's first week. */
-export const SPILL_END = '2026-12-05'
+export const SPILL_END = '2026-12-12'
+
+/** Display labels for the dates above (keep in step with them). */
+export const SPRINT_END_LABEL = 'Dec 7'
+export const PREP_START_LABEL = 'Dec 8'
+export const MOCKS_FROM_LABEL = 'Dec 14'
+export const SPILL_LABEL = 'Dec 8–12'
 
 /** Sprint rest on top of Sundays (Thanksgiving); SPRINT_TRAINING_SUNDAYS are the exception. Saturdays in the sprint are lighter training days. */
 export const SPRINT_REST: { date: string; label: string }[] = [
@@ -27,9 +34,8 @@ export const SPRINT_REST: { date: string; label: string }[] = [
   { date: '2026-11-27', label: 'Day after Thanksgiving' },
 ]
 
-/** Sprint Sundays turned into full training days (Nov 17 and Nov 19 were missed): the rest of the sprint fits by Nov 30. */
+/** Sprint Sundays turned into full training days (make-up for missed days). Nov 22 went back to rest: training restarts Nov 23. */
 export const SPRINT_TRAINING_SUNDAYS: { date: string; label: string }[] = [
-  { date: '2026-11-22', label: 'Make-up Sunday' },
   { date: '2026-11-29', label: 'Make-up Sunday' },
 ]
 
@@ -215,7 +221,7 @@ export const SATURDAY_REDOS = [
   { lc: 128, title: 'Longest Consecutive Sequence' },
 ]
 
-/** Lowest priority first: what spills into Dec 1–5 when the sprint cannot hold everything. */
+/** Lowest priority first: what spills into Dec 8–12 when the sprint cannot hold everything. */
 export const SPILL_ORDER = ['w5-linked-lists', 'w5-binary-search']
 
 /** Which units each mock draws on. A mock opens in Prep (from MOCKS_FROM) only when all of them are ready. */

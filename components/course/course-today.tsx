@@ -1,6 +1,6 @@
 'use client'
 
-import { goalOn, SPRINT_START } from '@/data/course/sprint'
+import { SPRINT_END_LABEL, SPRINT_START, goalOn } from '@/data/course/sprint'
 import OverlayPanel from '@/components/course/overlay-panel'
 import { PHASE_LABEL, phaseOf } from '@/data/course/calendar'
 import Link from 'next/link'
@@ -673,7 +673,7 @@ export default function CourseToday({
           <>
             <p className="text-[12.5px] font-semibold uppercase tracking-[0.1em] opacity-75" data-testid="day-heading">
               <span data-testid="course-week">
-                {phaseOf(today) === 'course' ? `Week ${cd.week.number} · ${cd.week.title}` : `${PHASE_LABEL[phaseOf(today)]} · ${phaseOf(today) === 'sprint' ? 'must-know work to Nov 30' : 'interview practice'}`}
+                {phaseOf(today) === 'course' ? `Week ${cd.week.number} · ${cd.week.title}` : `${PHASE_LABEL[phaseOf(today)]} · ${phaseOf(today) === 'sprint' ? `must-know work to ${SPRINT_END_LABEL}` : 'interview practice'}`}
               </span>
               {c.type === 'training' && trainingDayIndex > 0 ? ` · Day ${preview ? 1 : trainingDayIndex}` : ''}
             </p>

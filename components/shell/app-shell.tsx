@@ -12,6 +12,7 @@ import { useCourseDay } from '@/components/use-course-day'
 import { COURSE_START } from '@/data/course/calendar'
 import { INTERVIEW_TARGET } from '@/data/program'
 import type { SyncStatus } from '@/lib/storage/types'
+import { SPRINT_END_LABEL } from '@/data/course/sprint'
 
 /**
  * The Reps 2.0 shell. One training programme, one hierarchy:
@@ -108,7 +109,7 @@ function Momentum({ compact = false }: { compact?: boolean }) {
             {cd.streak} day streak
           </span>
           <span className="block text-[11.5px] text-shell-muted">
-            {phaseOf(today) === 'course' ? `Week ${cd.week.number} of 14 · ${cd.week.short}` : phaseOf(today) === 'sprint' ? 'Sprint · to Nov 30' : 'Prep · interview practice'}
+            {phaseOf(today) === 'course' ? `Week ${cd.week.number} of 14 · ${cd.week.short}` : phaseOf(today) === 'sprint' ? `Sprint · to ${SPRINT_END_LABEL}` : 'Prep · interview practice'}
           </span>
         </span>
       )}
