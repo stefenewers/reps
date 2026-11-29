@@ -214,8 +214,9 @@ test('6. Dec 18 unlock: closed on Dec 17, the Prep template on Dec 18, mocks ref
   assert.equal(prepMockAllowed('2026-12-21', 'mock-1', allReady), true)
   const gridsNotReady = allReady.map((s) => (s.unit.id === 'w8-grids' ? status('w8-grids', 'practicing') : s))
   assert.equal(prepMockAllowed('2026-12-21', 'mock-1', gridsNotReady), false, 'a mock waits on its units')
-  const treesUncleared = allReady.map((s) => (s.unit.id === 'w7-trees' ? status('w7-trees', 'ready', false) : s))
-  assert.equal(prepMockAllowed('2026-12-21', 'mock-2', treesUncleared), false, 'a big-tech unit needs its checkpoint cleared')
+  const treesNotReady = allReady.map((s) => (s.unit.id === 'w7-trees' ? status('w7-trees', 'practicing') : s))
+  assert.equal(prepMockAllowed('2026-12-21', 'mock-2', treesNotReady), false, 'mock-2 waits on trees (a Sprint unit since Nov 29)')
+  assert.equal(prepMockAllowed('2026-12-21', 'mock-2', allReady), true, 'mock-2 can open: no optional-pack unit in it')
   for (const m of MOCKS) assert.ok(MOCK_UNITS[m.id], `${m.id} maps to units`)
 })
 
@@ -315,9 +316,10 @@ test('10. the whole program reads the Sprint: no lesson is stranded on a big-tec
   assert.ok(Object.keys(now).every((u) => !isBigTech(u)), 'no applied lesson waits on a big-tech unit')
   assert.deepEqual(
     [planPlace('l-while', 'lesson'), planPlace('lab-evacuation-map', 'lab'), planPlace('ae-evals', 'lesson'), planPlace('trees', 'lesson')].map((p) => p?.label),
-    ['Week 1', 'Sprint 9', 'Prep · Dec 18', 'Big-tech pack · optional']
+    ['Week 1', 'Sprint 9', 'Prep · Dec 18', 'Sprint 12']
   )
   assert.equal(planPlace('lab-dependency-planner', 'lab')?.label, 'Sprint 10')
+  assert.equal(planPlace('lab-category-tree', 'lab')?.label, 'Big-tech pack · optional')
   assert.deepEqual([goalOn('2026-11-10').short, goalOn('2026-11-16').short, goalOn('2027-02-05').short], ['Feb 1', 'the Jan 31 offer goal', 'the Feb 28 cutoff'])
   // story:<id> is shared by the Interview checklist and Prep's daily prompt: their ids never collide.
   const ids = new Set(checklist.map((s) => s.id))

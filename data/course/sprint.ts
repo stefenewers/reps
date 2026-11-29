@@ -74,6 +74,10 @@ export const SPRINT_UNITS = [
   's-queue-basics', // new
   'w8-grids',
   's-course-schedule', // new
+  // Moved from the big-tech pack on Nov 29: trees, recursion and level-order BFS come up at every kind of company.
+  'w6-recursion',
+  'w7-trees',
+  'w8-queue-bfs',
 ] as const
 
 /** Units that exist only from SPRINT_START (new ids; absent from every earlier day's status). */
@@ -85,6 +89,30 @@ export const SPRINT_ONLY_UNITS = ['s-design-class', 's-queue-basics', 's-course-
  * becomes optional inventory during the sprint.
  */
 export const SPRINT_PATHS: Record<string, string[]> = {
+  // Trees, slim: build and walk a tree, the DFS contract (count, max, contains, path sum), then the three classics.
+  'w7-trees': [
+    'd06-tn-level-order',
+    'c7-rebuild-tree',
+    'd06-tn-is-leaf',
+    'd06-tn-children-sum',
+    'd06-tn-dbg-none',
+    'd06-dfs-pre-trace',
+    'd06-dfs-preorder',
+    'd06-dfs-count',
+    'd06-dfs-dbg-ignore',
+    'd06-dfs-max',
+    'd06-dfs-leaves',
+    'd06-dfs-contains',
+    'd06-dfs-path-sum',
+    'd06-dfs-dbg-path',
+    'cap-max-depth',
+    'd06-pair-lists',
+    'cap-same-tree',
+    'd06-mut-swap',
+    'cap-invert-tree',
+  ],
+  // Level order only: the deque mechanics are already in s-queue-basics.
+  'w8-queue-bfs': ['o7-t-trace-levels', 'c8-rebuild-bfs', 'o7-t-flat', 'o7-t-depth', 'o7-t-dbg-snapshot', 'o7-t-right-view', 'cap-level-order'],
   // Sorting with key= first: sorting is a weak skill and intervals and top-K stand on it.
   'w9-heaps': [
     'd9-sort-returns-none',
@@ -173,15 +201,13 @@ export const SPRINT_LABS: Record<string, string[]> = {
   'w5-linked-lists': [], // lab-playlist is optional in the sprint
   's-design-class': ['lab-bank-system'],
   's-course-schedule': ['lab-dependency-planner'],
+  'w6-recursion': [], // lab-nested-analyzer is optional; the tree lab (lab-org-hierarchy) carries recursion
 }
 
 /** Deferred, kept: only for an Amazon/Microsoft/Meta/Bloomberg-style interview. Never required from SPRINT_START. */
 export const BIG_TECH_PACK = [
   'w6-fast-slow',
-  'w6-recursion',
-  'w7-trees',
   'w7-bst',
-  'w8-queue-bfs',
   'w8-graphs',
   'w9-cycles',
   'w11-backtracking',
@@ -215,7 +241,7 @@ export const DP_WEEK = { from: '2027-01-04', to: '2027-01-09', perDay: 3 }
 export const DP_WEEK_LABEL = 'Jan 4'
 
 /** Weak and sprint-relevant skills: their review items come right after `shaky` ones. */
-export const SPRINT_SKILLS = ['sorting', 'tuples', 'complement', 'grouping_key', 'sequence_start', 'prefix_suffix', 'two_pointer', 'hash_reasoning', 'frequency_map', 'index_map']
+export const SPRINT_SKILLS = ['sorting', 'tuples', 'complement', 'grouping_key', 'sequence_start', 'heap_push_pop', 'sort_key', 'prefix_suffix', 'two_pointer', 'hash_reasoning', 'frequency_map', 'index_map']
 
 /** Saturday redo: one unaided outside solve of each until it has one. */
 export const SATURDAY_REDOS = [
@@ -224,12 +250,12 @@ export const SATURDAY_REDOS = [
 ]
 
 /** Lowest priority first: what spills into Prep's first days (to SPILL_END) when the sprint cannot hold everything. */
-export const SPILL_ORDER = ['w5-linked-lists', 'w5-binary-search']
+export const SPILL_ORDER = ['w8-queue-bfs', 'w5-linked-lists', 'w5-binary-search']
 
 /** Which units each mock draws on. A mock opens in Prep (from MOCKS_FROM) only when all of them are ready. */
 export const MOCK_UNITS: Record<string, string[]> = {
   'mock-1': ['w2-hashing', 'w8-grids'],
-  'mock-2': ['w4-stacks', 'w7-trees', 'w11-backtracking'],
+  'mock-2': ['w4-stacks', 'w7-trees', 'w8-grids'], // was w11-backtracking (optional pack): the mock could never open
 }
 
 export const isBigTech = (unitId: string) => (BIG_TECH_PACK as readonly string[]).includes(unitId)

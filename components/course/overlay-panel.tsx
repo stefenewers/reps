@@ -82,6 +82,7 @@ export default function OverlayPanel() {
       )}
       <div data-testid="prep-timed">
         <p className="label">1 · Timed, {TIMED_MINUTES} min each, unlabeled</p>
+        <p className="text-[13px] text-muted">Before you type: say the approach and its time and space out loud, as you would to an interviewer.</p>
         <ul className="mt-1 flex flex-col gap-1">
           {prep.timed.map((id, i) => (
             <li key={id}>

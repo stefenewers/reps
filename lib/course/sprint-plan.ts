@@ -156,6 +156,8 @@ export function orderedReview(input: Pick<SprintPlanInput, 'review' | 'exercises
   const used = new Set<string>()
   const sprintSkill = (skills: string[]) => skills.some((s) => SPRINT_SKILLS.includes(s))
   const fluent = (skills: string[]) => skills.every((s) => input.mastery[s]?.status === 'fluent')
+  // Mastered: every skill fluent at 95+. Reviewing it again buys nothing for an interview, so it is not scheduled (shaky items still are).
+  const mastered = (skills: string[]) => skills.every((s) => input.mastery[s]?.status === 'fluent' && (input.mastery[s]?.score ?? 0) >= 95)
   const rows = input.review
     .filter((r) => r.status === 'pending')
     .map((r) => {
@@ -171,6 +173,7 @@ export function orderedReview(input: Pick<SprintPlanInput, 'review' | 'exercises
       return rep ? { r, exerciseId: rep, skills: [skill], skillId: skill } : null
     })
     .filter((x): x is NonNullable<typeof x> => Boolean(x))
+    .filter((x) => x.r.reason === 'shaky' || !mastered(x.skills))
   const rank = (x: (typeof rows)[number]) => (x.r.reason === 'shaky' ? 0 : sprintSkill(x.skills) ? 1 : x.exerciseId.startsWith('o2-') && fluent(x.skills) ? 3 : 2)
   return rows
     .sort((a, b) => rank(a) - rank(b) || a.r.dueAt.localeCompare(b.r.dueAt))
