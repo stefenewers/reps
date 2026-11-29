@@ -9,8 +9,8 @@ import { sprintWeek, weekState, WEEK_STATE_LABEL, type WeekState } from '@/compo
 import { useReps } from '@/components/reps-provider'
 import { useCourseDay } from '@/components/use-course-day'
 import { CONCEPT_BY_ID } from '@/data/concepts'
-import { COURSE_TARGET, courseWeekOf, PHASE_LABEL, phaseOf } from '@/data/course/calendar'
-import { BIG_TECH_LABEL, BIG_TECH_PACK, DP_WEEK_LABEL, HARD_CUTOFF, MOCKS_FROM_LABEL, OFFER_GOAL, PREP_START, PREP_START_LABEL, SPRINT_END, SPRINT_END_LABEL, SPRINT_START, SPRINT_UNITS, isBigTech } from '@/data/course/sprint'
+import { COURSE_TARGET, courseWeekOf, PHASE_LABEL } from '@/data/course/calendar'
+import { BIG_TECH_LABEL, BIG_TECH_PACK, DP_WEEK_LABEL, HARD_CUTOFF, MOCKS_FROM_LABEL, OFFER_GOAL, PREP_START, SPRINT_END, SPRINT_END_LABEL, SPRINT_START, SPRINT_UNITS, isBigTech } from '@/data/course/sprint'
 import { LAB_BY_ID, LESSON_BY_ID } from '@/data/course/lessons'
 import { WEEKS } from '@/data/course/weeks'
 import { appliedByUnitOn } from '@/data/course/applied'
@@ -102,7 +102,7 @@ export default function RoadView() {
   }
 
   // From Nov 16 the road is the Sprint, Prep and the offer goal; the 14 weeks stay below it as a reference.
-  if (today >= SPRINT_START) return <SprintRoadView statuses={statuses} weeks={weeks} />
+  if (today >= SPRINT_START) return <SprintRoadView statuses={statuses} weeks={weeks} prepStart={cd.prepStart} />
 
   return (
     <main className="flex-1 bg-canvas pb-20">
@@ -120,8 +120,8 @@ export default function RoadView() {
             </div>
             <div className="glass flex shrink-0 items-center gap-5 self-start rounded-2xl px-5 py-3">
               <div>
-                <p className="num text-[22px] font-semibold tracking-tight">{phaseOf(today) === 'course' ? `Week ${current}` : PHASE_LABEL[phaseOf(today)]}</p>
-                <p className="text-[12.5px] text-muted">{phaseOf(today) === 'course' ? 'of 14' : phaseOf(today) === 'sprint' ? `to ${SPRINT_END_LABEL}` : `from ${PREP_START_LABEL}`}</p>
+                <p className="num text-[22px] font-semibold tracking-tight">{cd.phase === 'course' ? `Week ${current}` : PHASE_LABEL[cd.phase]}</p>
+                <p className="text-[12.5px] text-muted">{cd.phase === 'course' ? 'of 14' : cd.phase === 'sprint' ? `to ${SPRINT_END_LABEL}` : `from ${shortDate(cd.prepStart)}`}</p>
               </div>
               <span aria-hidden="true" className="h-10 w-px bg-line-strong" />
               <div>
@@ -488,7 +488,7 @@ function UnitCard({ u, index, statuses, onGoto }: { u: UnitStatus; index: string
 }
 
 /** The Road from Nov 16: the Sprint's ten units in order, Prep, the offer goal; the big-tech pack; the 14 weeks as a reference. */
-function SprintRoadView({ statuses, weeks }: { statuses: UnitStatus[]; weeks: { w: (typeof WEEKS)[number]; state: WeekState }[] }) {
+function SprintRoadView({ statuses, weeks, prepStart }: { statuses: UnitStatus[]; weeks: { w: (typeof WEEKS)[number]; state: WeekState }[]; prepStart: string }) {
   const { today } = useReps()
   const road = sprintRoad(statuses, today)
   const sprint = SPRINT_UNITS.map((id) => statuses.find((s) => s.unit.id === id)).filter((s): s is UnitStatus => Boolean(s))
@@ -502,7 +502,7 @@ function SprintRoadView({ statuses, weeks }: { statuses: UnitStatus[]; weeks: { 
         <div className="mx-auto w-full max-w-[1180px] px-5 pt-8 pb-10 sm:px-8 sm:pt-12">
           <h1 className="headline">Road to Ready</h1>
           <p className="mt-3 max-w-[720px] text-[16px] leading-relaxed text-ink-2" data-testid="road-sprint-note">
-            Finish the must-know list by {shortDate(SPRINT_END)}: {sprint.map((s) => s.unit.title).join(' → ')}. Prep starts {shortDate(PREP_START)}: timed problems,
+            Finish the must-know list by {shortDate(SPRINT_END)}: {sprint.map((s) => s.unit.title).join(' → ')}. Prep starts the day after it is done ({prepStart < PREP_START ? shortDate(prepStart) : `${shortDate(PREP_START)} at the latest`}): timed problems,
             format practice, the AI project and stories. Interviews in January, <span className="font-semibold text-ink">an offer by {shortDate(OFFER_GOAL)}</span>;{' '}
             {shortDate(HARD_CUTOFF)} is the hard cutoff.
           </p>

@@ -4,6 +4,7 @@ import { LAB_BY_ID, LESSON_BY_ID } from '@/data/course/lessons'
 import { FORMAT_ROTATION, SQL_CHECKLIST, STORY_PROMPTS, type StoryPrompt } from '@/data/course/prep-content'
 import type { DayPlan } from '@/data/course/schedule'
 import { DP_LIGHT, DP_WEEK, isBigTech, MOCK_UNITS, MOCKS_FROM, PREP_START, REVIEW_PER_DAY, SPRINT_START } from '@/data/course/sprint'
+import { prepStartFor } from '@/lib/course/phase'
 import { labProgress } from '@/lib/course/labs'
 import { courseStatus, unitInventory, type UnitStatus } from '@/lib/course/routing'
 import { orderedReview, type ReviewPick, type SprintDay } from '@/lib/course/sprint-plan'
@@ -129,11 +130,11 @@ export function formatFor(date: string, input: OverlayInput): PrepFormat | undef
     return { ...base, labId }
   }
   if (f.kind === 'sql') {
-    const n = Math.floor(daysBetween(PREP_START, date) / 7)
+    const n = Math.floor(daysBetween(SPRINT_START, date) / 7)
     return { ...base, checklist: SQL_CHECKLIST[n % SQL_CHECKLIST.length] }
   }
   const reps = SECTION_BY_ID[f.kind === 'api' ? 'prep-api' : 'prep-debug']?.exercises ?? []
-  const next = reps.find((e) => !passed.has(e.id)) ?? reps[Math.floor(daysBetween(PREP_START, date) / 7) % Math.max(1, reps.length)]
+  const next = reps.find((e) => !passed.has(e.id)) ?? reps[Math.floor(daysBetween(SPRINT_START, date) / 7) % Math.max(1, reps.length)]
   return { ...base, exerciseId: next?.id }
 }
 
@@ -147,7 +148,7 @@ export function aiStepFor(input: OverlayInput & { state?: (key: string) => unkno
 export function storyFor(date: string, state?: (key: string) => unknown): StoryPrompt {
   const open = STORY_PROMPTS.filter((p) => !state?.(storyKey(p.id)))
   const list = open.length ? open : STORY_PROMPTS
-  return list[Math.max(0, daysBetween(PREP_START, date)) % list.length] ?? list[0]
+  return list[Math.max(0, daysBetween(SPRINT_START, date)) % list.length] ?? list[0]
 }
 
 /** 1D DP in the week of Jan 4: the next three unpassed reps of DP_LIGHT. */
@@ -159,9 +160,9 @@ export function dpFor(date: string, input: OverlayInput): string[] {
 
 const cache = new WeakMap<object, Map<string, PrepDay | null>>()
 
-/** The Prep day for a date from PREP_START (undefined before it or on rest). */
+/** The Prep day for a date from Prep's start (prepStartFor: the day after the Sprint list is done, PREP_START at the latest); undefined before it or on rest. */
 export function prepDayOn(date: string, input: OverlayInput & { state?: (key: string) => unknown }): PrepDay | undefined {
-  if (date < PREP_START || dayType(date) !== 'training') return undefined
+  if (date < prepStartFor(input) || dayType(date) !== 'training') return undefined
   let byDate = cache.get(input)
   if (!byDate) cache.set(input, (byDate = new Map()))
   if (byDate.has(date)) return byDate.get(date) ?? undefined
@@ -192,9 +193,9 @@ export function prepDayOn(date: string, input: OverlayInput & { state?: (key: st
   return day
 }
 
-/** Prep mocks: from MOCKS_FROM, only when every unit the mock draws on is ready (big-tech units only once their checkpoint is cleared). */
-export function prepMockAllowed(date: string, mockId: string, statuses: UnitStatus[]): boolean {
-  if (date < MOCKS_FROM) return false
+/** Prep mocks: from `from` (mocksFromFor: MOCK_LEAD_DAYS after Prep starts, MOCKS_FROM at the latest), only when every unit the mock draws on is ready (big-tech units only once their checkpoint is cleared). */
+export function prepMockAllowed(date: string, mockId: string, statuses: UnitStatus[], from: string = MOCKS_FROM): boolean {
+  if (date < from) return false
   const units = MOCK_UNITS[mockId]
   if (!units) return false
   return units.every((id) => {
@@ -204,7 +205,7 @@ export function prepMockAllowed(date: string, mockId: string, statuses: UnitStat
   })
 }
 
-/** Prep is open on a date (interview mode, regardless of w13-transfer). */
-export const prepOpen = (date: string) => date >= PREP_START
+/** Prep is open on a date (interview mode, regardless of w13-transfer). Pass `start` (prepStartFor) once known. */
+export const prepOpen = (date: string, start: string = PREP_START) => date >= start
 
 export { SPRINT_START, addDays }

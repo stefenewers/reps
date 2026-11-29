@@ -8,6 +8,7 @@ import { COURSE_START, courseWeekOf, doubleDaysFrom, weekDates } from '@/data/co
 import { LAB_BY_ID, LABS } from '@/data/course/lessons'
 import { SPRINT_START } from '@/data/course/sprint'
 import { sprintPlanAsOf } from '@/lib/course/sprint-day'
+import { mocksFromFor, phaseFor, prepStartFor } from '@/lib/course/phase'
 import { WEEK_BY_NUMBER } from '@/data/course/weeks'
 import { EXERCISE_BY_ID } from '@/data/curriculum'
 import { labKey, labProgress, type LabState } from '@/lib/course/labs'
@@ -34,7 +35,12 @@ export function useCourseDay() {
     // The one contract for the day and the week (lib/course/contract.ts): streak, flame, week status and readiness read it.
     const labStates = Object.fromEntries(LABS.map((l) => [l.id, repo.state<LabState>(labKey(l.id))]))
     const doubleDays = doubleDaysFrom(repo.statesWithPrefix<{ date?: string; on?: boolean }>('double:'))
-    const contracts = createContracts({ attempts, entries, mastery, labStates, exercises: EXERCISE_BY_ID, sections: SECTION_BY_ID, review: reviews, doubleDays })
+    const overlayInput = { attempts, entries, mastery, labStates, exercises: EXERCISE_BY_ID, sections: SECTION_BY_ID, review: reviews, doubleDays }
+    const contracts = createContracts(overlayInput)
+    // Phase dates follow progress (lib/course/phase.ts): Prep the day after the Sprint list is done.
+    const phase = phaseFor(today, overlayInput)
+    const prepStart = prepStartFor(overlayInput)
+    const mocksFrom = mocksFromFor(overlayInput)
     const dayC = contracts.dayContract(today)
     const day = courseDay(today, credits.byDate)
     const week = WEEK_BY_NUMBER[day.week] ?? WEEK_BY_NUMBER[14]
@@ -95,6 +101,9 @@ export function useCourseDay() {
       sprintBehind: overlay ? sprintPlanAsOf(today, { attempts, entries, mastery, labStates, exercises: EXERCISE_BY_ID, sections: SECTION_BY_ID, review: reviews, doubleDays }).behindBy : undefined
     })
     return {
+      phase,
+      prepStart,
+      mocksFrom,
       day,
       week,
       progress,

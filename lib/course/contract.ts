@@ -1,6 +1,7 @@
 import { CAPSTONE_LC } from '@/data/course/capstones'
 import { COURSE_START, courseWeekOf, dailyTarget, dailyTargetOn, dayType, trainingDays, weekDates, weekTarget, type DayType } from '@/data/course/calendar'
 import { inSprint, SPRINT_START } from '@/data/course/sprint'
+import { phaseFor } from '@/lib/course/phase'
 import { sprintDayOn, sprintDueDates, sprintPlanAsOf, type OverlayInput } from '@/lib/course/sprint-day'
 import { prepDayOn } from '@/lib/course/prep-plan'
 import { GATE_BY_ID } from '@/data/course/gates'
@@ -219,12 +220,13 @@ export function createContracts(input: ContractInput) {
   function dayContract(date: string): DayContract {
     const week = Math.min(14, Math.max(1, courseWeekOf(date)))
     const type = date < COURSE_START ? 'training' : dayType(date)
+    const phase = phaseFor(date, input as OverlayInput)
     const sprintDay = date >= SPRINT_START && (inSprint(date) || date > SPRINT_START) ? sprintDayOn(date, input as OverlayInput) : undefined
-    const prepDay = date >= SPRINT_START && !inSprint(date) ? prepDayOn(date, input as OverlayInput) : undefined
+    const prepDay = phase === 'prep' ? prepDayOn(date, input as OverlayInput) : undefined
     const plan = date >= SPRINT_START ? (sprintDay ?? prepDay?.plan) : DAY_PLAN[date]
     const snap = snapshot(date)
     // Before the Sprint: the week's target, as always. Sprint: what is left over the days left. Prep: the day's template.
-    const target = type !== 'training' ? 0 : date < SPRINT_START ? dailyTarget(week) : inSprint(date) ? (sprintDay?.target ?? dailyTargetOn(date)) : (prepDay?.target ?? dailyTargetOn(date))
+    const target = type !== 'training' ? 0 : date < SPRINT_START ? dailyTarget(week) : phase === 'sprint' ? (sprintDay?.target ?? dailyTargetOn(date)) : (prepDay?.target ?? dailyTargetOn(date))
     const reps = { done: snap.credits, target, met: snap.credits >= target }
     const weekStart = weekDates(week)[0]
     const due = dueIds(date)

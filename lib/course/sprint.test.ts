@@ -341,3 +341,20 @@ test('11. a doubled day takes the next training day’s reps and review; checkpo
   // Only the doubled date changes: the next day is planned from what was actually done.
   assert.deepEqual(sprintPlanAsOf('2026-11-18', { ...input, doubleDays: [day] }).days[0], sprintPlanAsOf('2026-11-18', { ...input, doubleDays: [] }).days[0])
 })
+
+test('11. phase dates follow progress: nothing done keeps the configured dates; the six-day week rests one weekday only when chosen', async () => {
+  const { prepStartFor, mocksFromFor, phaseFor } = await import('@/lib/course/phase')
+  const { sixDayRest } = await import('@/data/course/calendar')
+  const { PREP_START, MOCKS_FROM } = await import('@/data/course/sprint')
+  const empty = { attempts: [], entries: [], mastery: {}, labStates: {}, exercises: input.exercises, sections: input.sections }
+  assert.equal(prepStartFor(empty), PREP_START)
+  assert.equal(mocksFromFor(empty), MOCKS_FROM)
+  assert.deepEqual(['2026-11-10', '2026-12-10', '2026-12-17', '2026-12-18'].map((d) => phaseFor(d, empty)), ['course', 'sprint', 'sprint', 'prep'])
+  // The fixture (real progress) has not finished the list: Prep stays on its date.
+  assert.equal(prepStartFor(input), PREP_START)
+  assert.equal(sixDayRest('2026-12-06', 0), true, 'a Sunday in the every-day Sprint')
+  assert.equal(sixDayRest('2026-12-05', 0), false)
+  assert.equal(sixDayRest('2026-11-22', 0), false, 'before the every-day Sprint the old rules apply')
+  assert.equal(sixDayRest('2026-12-20', 0), false, 'Prep keeps its own rest days')
+  assert.equal(sixDayRest('2026-12-06', null), false, 'null: every day trains')
+})

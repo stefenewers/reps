@@ -5,7 +5,8 @@ import { useMemo, useState } from 'react'
 import { useReps } from '@/components/reps-provider'
 import { useSolveLog } from '@/components/use-solve-log'
 import { SECTION_BY_ID } from '@/data/course'
-import { doubleDaysFrom, phaseOf } from '@/data/course/calendar'
+import { doubleDaysFrom } from '@/data/course/calendar'
+import { phaseFor } from '@/lib/course/phase'
 import { LAB_BY_ID, LABS, LESSON_BY_ID } from '@/data/course/lessons'
 import { BIG_TECH_LABEL, SPILL_LABEL, SPRINT_END, SPRINT_END_LABEL } from '@/data/course/sprint'
 import { EXERCISE_BY_ID } from '@/data/curriculum'
@@ -21,7 +22,6 @@ import { shortDate } from '@/lib/dates'
 export default function OverlayPanel() {
   const { attempts, mastery, reviews, repo, today, version } = useReps()
   const { entries } = useSolveLog()
-  const phase = phaseOf(today)
   const input = useMemo(() => {
     void version
     return {
@@ -36,6 +36,7 @@ export default function OverlayPanel() {
       state: (k: string) => repo.state(k)
     }
   }, [attempts, entries, mastery, reviews, repo, version])
+  const phase = useMemo(() => phaseFor(today, input), [today, input])
   const sprint = useMemo(() => (phase === 'sprint' ? sprintPlanAsOf(today, input) : undefined), [phase, today, input])
   const prep = useMemo(() => (phase === 'prep' ? prepDayOn(today, input) : undefined), [phase, today, input])
   const [story, setStory] = useState<string | null>(null)

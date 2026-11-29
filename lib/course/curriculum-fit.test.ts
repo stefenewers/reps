@@ -1,7 +1,11 @@
+import { prepStartFor, phaseFor, mocksFromFor } from '@/lib/course/phase'
+import { prepDayOn } from '@/lib/course/prep-plan'
+import { addDays } from '@/lib/dates'
+import { MOCK_LEAD_DAYS, MOCKS_FROM, PREP_START } from '@/data/course/sprint'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { SECTION_BY_ID } from '@/data/course'
-import { dailyTarget, trainingDays, weekTarget } from '@/data/course/calendar'
+import { dailyTarget, dayType, trainingDays, weekTarget } from '@/data/course/calendar'
 import { GATE_BY_ID, GATE_OF_EXERCISE } from '@/data/course/gates'
 import { LABS } from '@/data/course/lessons'
 import { SCHEDULE } from '@/data/course/schedule'
@@ -179,6 +183,15 @@ test('a perfect learner following the actual prescription completes every traini
     const s = end.find((x) => x.unit.id === id)!
     assert.ok(s.state === 'ready' || s.state === 'maintenance', `${id} is ${s.state} on ${SPRINT_END}`)
   }
+  // Phase dates follow progress: a learner who finishes the list early starts Prep the next day, mocks 3 days later.
+  const fresh = { ...input }
+  const lastWork = input.attempts.filter((x) => x.date >= SPRINT_START && x.date < PREP_START).map((x) => x.date).sort().at(-1)!
+  const start = prepStartFor(fresh)
+  assert.ok(start < PREP_START && start <= addDays(lastWork, 1), `Prep starts ${start}`)
+  assert.equal(phaseFor(start, fresh), 'prep')
+  assert.equal(phaseFor(addDays(start, -1), fresh), 'sprint')
+  assert.equal(mocksFromFor(fresh), addDays(start, MOCK_LEAD_DAYS) < MOCKS_FROM ? addDays(start, MOCK_LEAD_DAYS) : MOCKS_FROM)
+  assert.ok(prepDayOn(start, fresh) || dayType(start) !== 'training', 'the Prep template from its first day')
 })
 
 test('missed weeks cannot reserve every slot for locked checkpoints and stall prerequisite practice', () => {

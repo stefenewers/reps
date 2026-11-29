@@ -23,8 +23,15 @@ export const PREP_START = '2026-12-18'
 /** From this date every Sprint day is a full training day: Sundays train and Saturdays are no longer lighter. */
 export const SPRINT_EVERY_DAY_FROM = '2026-11-30'
 export const sprintEveryDay = (date: string) => date >= SPRINT_EVERY_DAY_FROM && date <= SPRINT_END
+/**
+ * A six-day week from SPRINT_EVERY_DAY_FROM: the weekday that rests (0 = Sunday … 6 = Saturday), or null for every day.
+ * null until a rest day is chosen (Nov 30): the learner asked for weekends included.
+ */
+export const SPRINT_REST_WEEKDAY: number | null = null
 /** Mocks open in Prep from this date, on ready units only. */
 export const MOCKS_FROM = '2026-12-21'
+/** Mocks open this many days after Prep starts, when the Sprint list is finished before PREP_START (lib/course/phase.ts). */
+export const MOCK_LEAD_DAYS = 3
 /** Behind-by spill-over lands in Prep's first week. */
 export const SPILL_END = '2026-12-23'
 

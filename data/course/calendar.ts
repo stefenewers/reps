@@ -1,5 +1,5 @@
 import { addDays, parseLocal } from '@/lib/dates'
-import { inPrep, inSprint, PREP_REST, SATURDAY_SHARE, SPRINT_DOUBLE_DAYS, SPRINT_FLOOR, SPRINT_REST, SPRINT_START, sprintEveryDay } from '@/data/course/sprint'
+import { inPrep, inSprint, PREP_REST, SPRINT_REST_WEEKDAY, SATURDAY_SHARE, SPRINT_DOUBLE_DAYS, SPRINT_FLOOR, SPRINT_REST, SPRINT_START, sprintEveryDay } from '@/data/course/sprint'
 
 /**
  * Reps 2.0: the 14-week course to the February 1 interview-start checkpoint
@@ -44,6 +44,7 @@ export function dayType(date: string): DayType {
   if (inSprint(date) || inPrep(date)) {
     if (OVERLAY_REST.has(date)) return 'rest'
     if (parseLocal(date).getDay() === 0 && !sprintEveryDay(date)) return 'rest'
+    if (sixDayRest(date, SPRINT_REST_WEEKDAY)) return 'rest'
     return 'training'
   }
   if (HOLIDAY.has(date)) return 'rest'
@@ -51,6 +52,11 @@ export function dayType(date: string): DayType {
   if (dow === 0) return 'rest'
   if (dow === 6) return 'recovery'
   return 'training'
+}
+
+/** The six-day week's rest day: on `restDow` (0–6) during the every-day Sprint; never when restDow is null. */
+export function sixDayRest(date: string, restDow: number | null): boolean {
+  return restDow !== null && sprintEveryDay(date) && parseLocal(date).getDay() === restDow
 }
 
 export function holidayOf(date: string): PlannedOffDay | undefined {

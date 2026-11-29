@@ -673,7 +673,7 @@ export default function CourseToday({
           <>
             <p className="text-[12.5px] font-semibold uppercase tracking-[0.1em] opacity-75" data-testid="day-heading">
               <span data-testid="course-week">
-                {phaseOf(today) === 'course' ? `Week ${cd.week.number} · ${cd.week.title}` : `${PHASE_LABEL[phaseOf(today)]} · ${phaseOf(today) === 'sprint' ? `must-know work to ${SPRINT_END_LABEL}` : 'interview practice'}`}
+                {cd.phase === 'course' ? `Week ${cd.week.number} · ${cd.week.title}` : `${PHASE_LABEL[cd.phase]} · ${cd.phase === 'sprint' ? `must-know work to ${SPRINT_END_LABEL}` : 'interview practice'}`}
               </span>
               {c.type === 'training' && trainingDayIndex > 0 ? ` · Day ${preview ? 1 : trainingDayIndex}` : ''}
             </p>
@@ -840,7 +840,7 @@ export default function CourseToday({
                         Taking today off? Show tomorrow instead
                       </button>
                     )}
-                    {!locked && !complete && c.type === 'training' && phaseOf(today) === 'sprint' && (
+                    {!locked && !complete && c.type === 'training' && cd.phase === 'sprint' && (
                       // Catching up a missed day: today also takes the next training day's reps (the plan recomputes the rest).
                       <button
                         type="button"

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { IconArrowRight, IconCheck } from '@/components/icons'
 import WeekStrip from '@/components/course/week-strip'
 import type { useCourseDay } from '@/components/use-course-day'
-import { INTERVIEW_CHECKPOINT, PHASE_LABEL, phaseOf, weekDates } from '@/data/course/calendar'
+import { INTERVIEW_CHECKPOINT, PHASE_LABEL, weekDates } from '@/data/course/calendar'
 import { shortDate } from '@/lib/dates'
 import { motivate } from '@/data/course/motivation'
 import { useReps } from '@/components/reps-provider'
@@ -50,7 +50,7 @@ export const DOMAIN_TONE: Record<DomainStatus, string> = {
 /** The week scoreboard: problems, builds, checkpoints, status, and the heat strip. */
 export function WeekCard({ cd }: { cd: CourseDayState }) {
   const { week, labs, weekContract: contract } = cd
-  const phase = phaseOf(cd.day.date)
+  const phase = cd.phase
   const progress = { done: contract.output.done, target: contract.output.target, status: contract.status, shortfall: contract.shortfall }
   const motivation = motivate(contract.complete ? 'week-complete' : 'week-progress', {
     week: week.number,

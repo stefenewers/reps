@@ -1,5 +1,6 @@
 /**
- * Read-only: the Nov 16–30 plan (and any spill into Dec 1–5) from an export, plus Prep Today for given dates.
+ * Read-only: the Sprint plan from an export (SPRINT_START to SPRINT_END, plus any spill to SPILL_END), when Prep and
+ * mocks start (from progress, lib/course/phase.ts), plus Prep Today for given dates.
  *   npx tsx scripts/print-sprint.ts private/progress.json [as-of date] [prep dates...]
  */
 import { readFileSync } from 'node:fs'
@@ -8,7 +9,9 @@ import { LAB_BY_ID } from '@/data/course/lessons'
 import { exportInput, type ExportLike } from '@/lib/course/export-input'
 import { prepDayOn } from '@/lib/course/prep-plan'
 import { sprintPlanAsOf } from '@/lib/course/sprint-day'
-import { parseLocal } from '@/lib/dates'
+import { addDays, parseLocal } from '@/lib/dates'
+import { mocksFromFor, prepStartFor } from '@/lib/course/phase'
+import { DP_WEEK, MOCK_LEAD_DAYS, MOCKS_FROM, PREP_START, SPRINT_END } from '@/data/course/sprint'
 
 const [file = 'private/progress.json', asOf = '2026-11-16', ...prepDates] = process.argv.slice(2)
 const bundle = JSON.parse(readFileSync(file, 'utf8')) as ExportLike
@@ -18,6 +21,9 @@ const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const h = (m: number) => (m / 60).toFixed(1)
 
 console.log(`Sprint plan as of ${asOf}: ${plan.remaining} required reps left, ${plan.behindBy ? `BEHIND BY ${plan.behindBy}` : `on plan, ends ${plan.endsOn}`}\n`)
+const projected = plan.endsOn && !plan.behindBy ? addDays(plan.endsOn, 1) : PREP_START
+const cap = (d: string, max: string) => (d < max ? d : max)
+console.log(`Sprint window: to ${SPRINT_END}. Prep starts the day after the list is done: ${prepStartFor(input) < PREP_START ? `${prepStartFor(input)} (done)` : `projected ${cap(projected, PREP_START)}, ${PREP_START} at the latest`}. Mocks ${MOCK_LEAD_DAYS} days after (projected ${cap(addDays(cap(projected, PREP_START), MOCK_LEAD_DAYS), MOCKS_FROM)}, now ${mocksFromFor(input)}).\n`)
 console.log('| date | day type | review items | new reps | gates due | labs due | target | est. hours |')
 console.log('|---|---|---|---|---|---|---|---|')
 for (let d = asOf; d <= (plan.days.at(-1)?.date ?? asOf); d = new Date(parseLocal(d).getTime() + 86_400_000 * 1.5).toISOString().slice(0, 10)) {
@@ -46,7 +52,7 @@ for (const date of prepDates) {
   console.log(`  2. Format: ${p.format?.title} (${p.format?.minutes} min) → ${p.format?.labId ?? p.format?.exerciseId ?? p.format?.checklist?.title ?? '-'}`)
   console.log(`  3. AI ramp: ${p.ai ? `${p.ai.title} (${[p.ai.lessonId, p.ai.labId].filter(Boolean).join(' + ')}${p.ai.outside ? ', outside the app' : ''})` : 'done'}`)
   console.log(`  4. Story: ${p.story?.id}: ${p.story?.prompt}`)
-  console.log(`  5. 1D DP: ${p.dp.join(', ') || '- (week of Dec 14 only)'}`)
+  console.log(`  5. 1D DP: ${p.dp.join(', ') || `- (${DP_WEEK.from} to ${DP_WEEK.to} only)`}`)
   console.log(`  6. Review: ${p.review.map((r) => r.exerciseId).join(', ') || '-'}`)
   console.log(`  target: ${p.target} reps`)
 }

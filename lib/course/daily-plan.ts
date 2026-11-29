@@ -6,6 +6,7 @@ import { createContracts, type ContractInput } from '@/lib/course/contract'
 import { creditReason, dailyCredits, validAttempt } from '@/lib/course/credit'
 import { courseStatus, purposeOf, unitInventory, type CourseQueueItem } from '@/lib/course/routing'
 import { SPRINT_START, inSprint } from '@/data/course/sprint'
+import { phaseFor } from '@/lib/course/phase'
 import { sprintDayOn, sprintPlanAsOf, type OverlayInput } from '@/lib/course/sprint-day'
 import { prepDayOn } from '@/lib/course/prep-plan'
 
@@ -169,7 +170,7 @@ function overlayDailyPlan(date: string, input: ContractInput): CourseQueueItem[]
   const unitOf = (gateId: string) => contract.gates.find((g) => g.id === gateId)?.unitId ?? ''
   for (const r of contract.repair) for (const id of r.reps) rep(id, unitOf(r.gateId), 'repair')
   const sprintDay = inSprint(date) || date > SPRINT_START ? sprintDayOn(date, full) : undefined
-  const prep = !inSprint(date) ? prepDayOn(date, full) : undefined
+  const prep = phaseFor(date, full) === 'prep' ? prepDayOn(date, full) : undefined
   const day = sprintDay ?? prep?.carry
   for (const r of day?.review ?? prep?.review ?? []) if (!done.has(r.exerciseId)) rep(r.exerciseId, 'review', 'retrieve')
   if (day?.redo && !done.has(`lc:${day.redo.lc}`)) add({ key: `lc:${day.redo.lc}`, lc: day.redo.lc, unitId: 'review', purpose: 'problem', required: true })
