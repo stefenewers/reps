@@ -1,5 +1,5 @@
 /**
- * The Sprint (Nov 16–Dec 7) and Prep (from Dec 8): a date-gated overlay on the
+ * The Sprint (Nov 16–Dec 17) and Prep (from Dec 18): a date-gated overlay on the
  * 14-week course. Static data only; everything about the learner is still
  * derived from attempts. Before SPRINT_START nothing here applies, so every
  * earlier day keeps its old plan, targets and scoring.
@@ -14,29 +14,30 @@
  */
 
 export const SPRINT_START = '2026-11-16'
-/** Moved from Nov 30 / Dec 1 on Nov 22: a week of runway so the Sprint is not behind after a week with family in town. */
-export const SPRINT_END = '2026-12-07'
-export const PREP_START = '2026-12-08'
+/**
+ * Moved from Nov 30 / Dec 1 on Nov 29, after travel and illness: the Sprint runs every day (weekends included,
+ * 5–6 hour days) from SPRINT_EVERY_DAY_FROM to Dec 17; Prep (interview practice only) runs Dec 18–Jan 18.
+ */
+export const SPRINT_END = '2026-12-17'
+export const PREP_START = '2026-12-18'
+/** From this date every Sprint day is a full training day: Sundays train and Saturdays are no longer lighter. */
+export const SPRINT_EVERY_DAY_FROM = '2026-11-30'
+export const sprintEveryDay = (date: string) => date >= SPRINT_EVERY_DAY_FROM && date <= SPRINT_END
 /** Mocks open in Prep from this date, on ready units only. */
-export const MOCKS_FROM = '2026-12-14'
+export const MOCKS_FROM = '2026-12-21'
 /** Behind-by spill-over lands in Prep's first week. */
-export const SPILL_END = '2026-12-12'
+export const SPILL_END = '2026-12-23'
 
 /** Display labels for the dates above (keep in step with them). */
-export const SPRINT_END_LABEL = 'Dec 7'
-export const PREP_START_LABEL = 'Dec 8'
-export const MOCKS_FROM_LABEL = 'Dec 14'
-export const SPILL_LABEL = 'Dec 8–12'
+export const SPRINT_END_LABEL = 'Dec 17'
+export const PREP_START_LABEL = 'Dec 18'
+export const MOCKS_FROM_LABEL = 'Dec 21'
+export const SPILL_LABEL = 'Dec 18–23'
 
-/** Sprint rest on top of Sundays (Thanksgiving); SPRINT_TRAINING_SUNDAYS are the exception. Saturdays in the sprint are lighter training days. */
+/** Sprint rest on top of Sundays (Thanksgiving). Before SPRINT_EVERY_DAY_FROM, Saturdays in the sprint are lighter training days. */
 export const SPRINT_REST: { date: string; label: string }[] = [
   { date: '2026-11-26', label: 'Thanksgiving' },
   { date: '2026-11-27', label: 'Day after Thanksgiving' },
-]
-
-/** Sprint Sundays turned into full training days (make-up for missed days). Nov 22 went back to rest: training restarts Nov 23. */
-export const SPRINT_TRAINING_SUNDAYS: { date: string; label: string }[] = [
-  { date: '2026-11-29', label: 'Make-up Sunday' },
 ]
 
 /** Sprint days planned as doubles (a missed day made up the next day): on by default, the learner can turn one back to a single day. */
@@ -191,7 +192,7 @@ export const BIG_TECH_DP_REPS = ['d10-rec-grid-paths', 'd10-memo-grid', 'd10-mem
 export const BIG_TECH_LABEL = 'Big-tech pack (only if you get a big-tech interview)'
 
 /**
- * 1D DP only, required in Prep (3 a day in the week of Dec 14): climbing stairs and house robber from
+ * 1D DP only, required in Prep (3 a day in the week of Jan 4): climbing stairs and house robber from
  * w11-dp's path, Kadane and coin change from w12-dp-greedy's path (where those reps live).
  */
 export const DP_LIGHT = [
@@ -210,7 +211,8 @@ export const DP_LIGHT = [
   'b322-makeable',
   'b322-fewest-each',
 ]
-export const DP_WEEK = { from: '2026-12-14', to: '2026-12-19', perDay: 3 }
+export const DP_WEEK = { from: '2027-01-04', to: '2027-01-09', perDay: 3 }
+export const DP_WEEK_LABEL = 'Jan 4'
 
 /** Weak and sprint-relevant skills: their review items come right after `shaky` ones. */
 export const SPRINT_SKILLS = ['sorting', 'tuples', 'complement', 'grouping_key', 'sequence_start', 'prefix_suffix', 'two_pointer', 'hash_reasoning', 'frequency_map', 'index_map']
@@ -221,7 +223,7 @@ export const SATURDAY_REDOS = [
   { lc: 128, title: 'Longest Consecutive Sequence' },
 ]
 
-/** Lowest priority first: what spills into Dec 8–12 when the sprint cannot hold everything. */
+/** Lowest priority first: what spills into Prep's first days (to SPILL_END) when the sprint cannot hold everything. */
 export const SPILL_ORDER = ['w5-linked-lists', 'w5-binary-search']
 
 /** Which units each mock draws on. A mock opens in Prep (from MOCKS_FROM) only when all of them are ready. */

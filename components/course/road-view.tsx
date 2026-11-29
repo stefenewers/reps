@@ -10,7 +10,7 @@ import { useReps } from '@/components/reps-provider'
 import { useCourseDay } from '@/components/use-course-day'
 import { CONCEPT_BY_ID } from '@/data/concepts'
 import { COURSE_TARGET, courseWeekOf, PHASE_LABEL, phaseOf } from '@/data/course/calendar'
-import { BIG_TECH_LABEL, BIG_TECH_PACK, HARD_CUTOFF, MOCKS_FROM_LABEL, OFFER_GOAL, PREP_START, PREP_START_LABEL, SPRINT_END, SPRINT_END_LABEL, SPRINT_START, SPRINT_UNITS, isBigTech } from '@/data/course/sprint'
+import { BIG_TECH_LABEL, BIG_TECH_PACK, DP_WEEK_LABEL, HARD_CUTOFF, MOCKS_FROM_LABEL, OFFER_GOAL, PREP_START, PREP_START_LABEL, SPRINT_END, SPRINT_END_LABEL, SPRINT_START, SPRINT_UNITS, isBigTech } from '@/data/course/sprint'
 import { LAB_BY_ID, LESSON_BY_ID } from '@/data/course/lessons'
 import { WEEKS } from '@/data/course/weeks'
 import { appliedByUnitOn } from '@/data/course/applied'
@@ -535,7 +535,7 @@ function SprintRoadView({ statuses, weeks }: { statuses: UnitStatus[]; weeks: { 
           <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">Two timed problems a day, 30 minutes each, unlabeled, from units you have passed.</li>
           <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">Format practice Mon–Sat: CodeSignal-style 4-level builds, API integration, debugging, SQL.</li>
           <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">The AI project: discovery, structured output, tools, retrieval, evals, write-up.</li>
-          <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">A story a day, 1D DP in the week of Dec 14, review; mocks from {MOCKS_FROM_LABEL} on ready units.</li>
+          <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">A story a day, 1D DP in the week of {DP_WEEK_LABEL}, review; mocks from {MOCKS_FROM_LABEL} on ready units.</li>
         </ul>
       </section>
 

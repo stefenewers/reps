@@ -18,7 +18,7 @@ import type { Attempt } from '@/lib/types'
  *  2. Format practice, rotating Mon–Sat: a CodeSignal-style 4-level build, API integration, debugging, SQL.
  *  3. The AI project ramp: structured output → tools → retrieval → evals → write-up.
  *  4. Behavioral: one STAR or project deep-dive prompt, saved under `story:<id>`.
- *  5. 1D DP: three reps a day in the week of Dec 14.
+ *  5. 1D DP: three reps a day in the week of Jan 4.
  *  6. Review: up to four pending review-queue items.
  * Sprint work that spilled (Prep’s first week (SPILL_END)) comes first. Derived every time; nothing stored.
  */
@@ -150,7 +150,7 @@ export function storyFor(date: string, state?: (key: string) => unknown): StoryP
   return list[Math.max(0, daysBetween(PREP_START, date)) % list.length] ?? list[0]
 }
 
-/** 1D DP in the week of Dec 14: the next three unpassed reps of DP_LIGHT. */
+/** 1D DP in the week of Jan 4: the next three unpassed reps of DP_LIGHT. */
 export function dpFor(date: string, input: OverlayInput): string[] {
   if (date < DP_WEEK.from || date > DP_WEEK.to) return []
   const passed = new Set(input.attempts.filter((a) => a.date < date && passedOk(a)).map((a) => a.exerciseId))

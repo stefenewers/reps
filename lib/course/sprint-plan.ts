@@ -7,6 +7,7 @@ import {
   SATURDAY_REDOS,
   SATURDAY_SHARE,
   SPILL_END,
+  sprintEveryDay,
   SPILL_ORDER,
   SPRINT_CAP,
   SPRINT_END,
@@ -94,7 +95,9 @@ type Item =
   | { kind: 'lab'; id: string; unitId: string }
 
 const isSaturday = (d: string) => parseLocal(d).getDay() === 6
-const weight = (d: string) => (isSaturday(d) ? SATURDAY_SHARE : 1)
+/** A lighter Saturday: Sprint Saturdays before SPRINT_EVERY_DAY_FROM. */
+const isLight = (d: string) => isSaturday(d) && !sprintEveryDay(d)
+const weight = (d: string) => (isLight(d) ? SATURDAY_SHARE : 1)
 const repCount = (x: Item) => (x.kind === 'gate' ? x.variants : x.kind === 'lab' ? 0 : 1)
 
 /** Training days from `from` through `to` (sprint Saturdays included). */
@@ -118,7 +121,7 @@ export function weekdayTarget(remaining: number, days: string[]): number {
   return Math.min(SPRINT_CAP, Math.max(SPRINT_FLOOR, Math.ceil(remaining / effective) + REVIEW_PER_DAY))
 }
 
-const dayTarget = (weekday: number, d: string) => (isSaturday(d) ? Math.round(weekday * SATURDAY_SHARE) : weekday)
+const dayTarget = (weekday: number, d: string) => (isLight(d) ? Math.round(weekday * SATURDAY_SHARE) : weekday)
 
 /** The sprint's required work in order (repairs, then each unit's unpassed path, checkpoints and labs). */
 export function requiredWork(input: SprintPlanInput): Item[] {
@@ -267,7 +270,7 @@ export function sprintPlan(input: SprintPlanInput, date: string, opts: { double?
     // New work ran out today (the rest waits on a checkpoint tomorrow, or the sprint is done): more review fills the day;
     // with no review left either, the day asks only for what exists.
     const more = room > 0 && left > 0 ? review.splice(0, room) : []
-    out.push(dayOf(d, isSaturday(d) ? 'saturday' : 'weekday', target - Math.max(0, room - more.length), [...picks, ...more], redo, taken, input, 0))
+    out.push(dayOf(d, isLight(d) ? 'saturday' : 'weekday', target - Math.max(0, room - more.length), [...picks, ...more], redo, taken, input, 0))
   })
 
   // Anything the sprint days could not hold (deferred, or held back by timing) goes into Prep’s first week (SPILL_END), in required-work order
