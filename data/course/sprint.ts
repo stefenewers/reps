@@ -25,9 +25,9 @@ export const SPRINT_EVERY_DAY_FROM = '2026-11-30'
 export const sprintEveryDay = (date: string) => date >= SPRINT_EVERY_DAY_FROM && date <= SPRINT_END
 /**
  * A six-day week from SPRINT_EVERY_DAY_FROM: the weekday that rests (0 = Sunday … 6 = Saturday), or null for every day.
- * null until a rest day is chosen (Nov 30): the learner asked for weekends included.
+ * Sunday, chosen Nov 30 (a six-day week; the longest real streak was five days).
  */
-export const SPRINT_REST_WEEKDAY: number | null = null
+export const SPRINT_REST_WEEKDAY: number | null = 0
 /** Mocks open in Prep from this date, on ready units only. */
 export const MOCKS_FROM = '2026-12-21'
 /** Mocks open this many days after Prep starts, when the Sprint list is finished before PREP_START (lib/course/phase.ts). */
