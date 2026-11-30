@@ -153,11 +153,28 @@ export function aiStepFor(input: OverlayInput & { state?: (key: string) => unkno
   return AI_RAMP.find((s) => (s.lessonId && LESSON_BY_ID[s.lessonId] && !read(s.lessonId)) || (s.labId && LAB_BY_ID[s.labId] && !labProgress(LAB_BY_ID[s.labId], input.labStates[s.labId], input.attempts).done))
 }
 
-/** One story prompt a day: the first not answered yet, else rotate. */
+export interface StoryState {
+  answer?: string
+  savedOn?: string
+  /** Dates it was retold aloud against a 2-minute timer. */
+  retold?: string[]
+  status?: string
+}
+
+/** Days between spoken re-tells of a written story. */
+export const RETELL_DAYS = 3
+
+/**
+ * One story prompt a day: the first not written yet (in bank order: the 90-second intro first); once all are written,
+ * the one retold longest ago, if that was RETELL_DAYS or more ago; else rotate.
+ */
 export function storyFor(date: string, state?: (key: string) => unknown): StoryPrompt {
-  const open = STORY_PROMPTS.filter((p) => !state?.(storyKey(p.id)))
-  const list = open.length ? open : STORY_PROMPTS
-  return list[Math.max(0, daysBetween(SPRINT_START, date)) % list.length] ?? list[0]
+  const get = (p: StoryPrompt) => state?.(storyKey(p.id)) as StoryState | undefined
+  const open = STORY_PROMPTS.filter((p) => !get(p)?.answer?.trim())
+  if (open.length) return open[0]
+  const last = (p: StoryPrompt) => [get(p)?.savedOn ?? '', ...(get(p)?.retold ?? [])].sort().at(-1) ?? ''
+  const due = [...STORY_PROMPTS].sort((a, b) => last(a).localeCompare(last(b))).find((p) => !last(p) || daysBetween(last(p), date) >= RETELL_DAYS)
+  return due ?? STORY_PROMPTS[Math.max(0, daysBetween(SPRINT_START, date)) % STORY_PROMPTS.length]
 }
 
 /** 1D DP in the week of Jan 4: the next three unpassed reps of DP_LIGHT. */

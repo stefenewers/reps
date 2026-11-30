@@ -6,98 +6,190 @@
 
 export interface StoryPrompt {
   id: string
-  kind: 'star' | 'deep-dive'
+  kind: 'star' | 'deep-dive' | 'intro'
   prompt: string
   tips: string[]
+  /** Where to mine it (the behavioral bank's experiences). */
+  experience?: 'Knovel' | 'Divvy' | 'iHeartMedia' | 'HackGT Thinketh' | 'Georgia Tech' | 'Resume'
+  /** Generic themes and the Amazon Leadership Principles it answers. */
+  themes?: string[]
+  lps?: string[]
 }
 
-export const STORY_PROMPTS: StoryPrompt[] = [
-  // Behavioral, STAR: Situation, Task, Action, Result.
-  {
-    id: 'star-hard-bug',
-    kind: 'star',
-    prompt: 'Tell me about the hardest bug you have tracked down.',
-    tips: ['Name the symptom first, then how you narrowed it down (reproduce, bisect, print, test).', 'End with the root cause and what you changed so it cannot happen again.'],
-  },
-  {
-    id: 'star-career-change',
-    kind: 'star',
-    prompt: 'Why did you move into software, and how did you teach yourself?',
-    tips: ['Keep the backstory to two sentences; spend the time on how you learned and what you built.', 'Show a system: a schedule, projects, feedback loops, not just courses watched.', 'Connect a skill from your previous work to engineering (debugging processes, customers, deadlines).'],
-  },
-  {
-    id: 'star-learn-fast',
-    kind: 'star',
-    prompt: 'Tell me about a time you had to learn something new quickly to get something done.',
-    tips: ['Say how you decided what to learn first and what to skip.', 'Give a concrete result and roughly how long it took.'],
-  },
-  {
-    id: 'star-failure',
-    kind: 'star',
-    prompt: 'Tell me about a time you failed or something you built did not work.',
-    tips: ['Pick a real failure with a cost, not a disguised strength.', 'Own your part in one sentence, then spend most of the answer on what you changed afterwards.'],
-  },
-  {
-    id: 'star-conflict',
-    kind: 'star',
-    prompt: 'Describe a disagreement with a teammate, manager or customer. How did you handle it?',
-    tips: ['Describe the other side fairly; the interviewer is listening for empathy.', 'Show how you moved it to data or a shared goal, and how it ended, even if you did not win.'],
-  },
-  {
-    id: 'star-ambiguity',
-    kind: 'star',
-    prompt: 'Tell me about a time the requirements were unclear. What did you do?',
-    tips: ['Show the questions you asked and the assumptions you wrote down.', 'Mention shipping a small version early to check you understood the goal.'],
-  },
-  {
-    id: 'star-ownership',
-    kind: 'star',
-    prompt: 'Tell me about something you took ownership of that was not strictly your job.',
-    tips: ['Explain why it mattered and why nobody else was doing it.', 'Quantify the result if you can: time saved, errors avoided, people helped.'],
-  },
-  {
-    id: 'star-feedback',
-    kind: 'star',
-    prompt: 'Tell me about a time you received hard feedback. What did you do with it?',
-    tips: ['Quote the feedback briefly and honestly.', 'Show the specific change in behaviour and how you checked it worked.'],
-  },
-  {
-    id: 'star-deadline',
-    kind: 'star',
-    prompt: 'Tell me about a time you had to deliver under a tight deadline.',
-    tips: ['Explain what you cut or simplified and how you decided.', 'Mention how you communicated the tradeoff before the deadline, not after.'],
-  },
-  {
-    id: 'star-stuck',
-    kind: 'star',
-    prompt: 'What do you do when you are stuck on a problem for a long time?',
-    tips: ['Describe your actual routine: time-box, simplify the input, rubber-duck, then ask with a clear summary of what you tried.', 'Back it with one short real example.'],
-  },
-  {
-    id: 'star-help-others',
-    kind: 'star',
-    prompt: 'Tell me about a time you helped someone else learn or get unblocked.',
-    tips: ['Show how you figured out what they actually needed rather than handing over an answer.', 'Close with what they could do afterwards on their own.'],
-  },
-  {
-    id: 'star-prioritize',
-    kind: 'star',
-    prompt: 'Tell me about a time you had too many things to do. How did you prioritize?',
-    tips: ['Name the criteria you used (impact, urgency, who was blocked).', 'Say what you deliberately dropped or postponed and who you told.'],
-  },
-  {
-    id: 'star-mistake-production',
-    kind: 'star',
-    prompt: 'Tell me about a mistake you made that affected other people.',
-    tips: ['Lead with how you noticed and how fast you told people.', 'Separate the immediate fix from the lasting process change.'],
-  },
-  {
-    id: 'star-proud',
-    kind: 'star',
-    prompt: 'What is the piece of work you are most proud of, and why?',
-    tips: ['Pick something you can go two levels deep on technically; expect follow-ups.', 'Make the "why" about a decision you made, not just that it was hard.'],
-  },
+/** STAR+R, 90–120 seconds spoken: the card every behavioral story is written on. */
+export const STORY_TEMPLATE = `S (1–2 sentences):
+T (my responsibility):
+A (3–4 concrete actions, "I" not "we"):
+R (outcome + a number only if real):
+Reflection (what I'd do differently):
+Likely follow-ups: 1)  2)`
 
+/**
+ * From the behavioral bank (interview-90day/behavioral_bank.md): prompts only. Nothing here is a story: every answer is
+ * the learner's own, from what actually happened, with a number in the Result only when it is real. Resume numbers
+ * are exactly the ones on the resume (60%, 15,000+ msg/s, +35%); nothing else is invented.
+ */
+export const STORY_PROMPTS: StoryPrompt[] = [
+  {
+    id: 'intro-90s',
+    kind: 'intro',
+    prompt: 'Tell me about yourself: 90 seconds.',
+    tips: ['Present → past → next: what you do at Knovel now, the path that got you there (iHeartMedia, Divvy, Georgia Tech), why this role next.', 'One concrete thing you shipped, with its real number.', 'Time it aloud. Stop at 90 seconds even mid-sentence, then cut words.'],
+    themes: ['Intro'],
+  },
+  {
+    id: 'knovel-shipped',
+    kind: 'star',
+    experience: 'Knovel',
+    prompt: 'Tell me about a project you owned end to end. (Knovel: the most significant thing you shipped.)',
+    tips: ['Your part versus the team’s: say "I" for what you did.', 'How you knew it worked: metrics, users or tests.'],
+    themes: ['Ownership / delivery'],
+    lps: ['Ownership', 'Deliver Results'],
+  },
+  {
+    id: 'knovel-incident',
+    kind: 'star',
+    experience: 'Knovel',
+    prompt: 'What is the hardest bug you have fixed? (Knovel: a production bug or incident you diagnosed.)',
+    tips: ['How you narrowed it down: reproduce, logs, bisect.', 'What you changed so it cannot recur.'],
+    themes: ['Technical challenge / debugging'],
+    lps: ['Dive Deep', 'Insist on the Highest Standards'],
+  },
+  {
+    id: 'knovel-ambiguity',
+    kind: 'star',
+    experience: 'Knovel',
+    prompt: 'Tell me about a time the requirements were unclear. (Knovel: an underspecified task, remote.)',
+    tips: ['How you clarified it asynchronously: the questions you wrote, the assumptions you stated.', 'What you shipped first to check you had it right.'],
+    themes: ['Ambiguity'],
+    lps: ['Bias for Action', 'Are Right, A Lot'],
+  },
+  {
+    id: 'knovel-disagreement',
+    kind: 'star',
+    experience: 'Knovel',
+    prompt: 'Tell me about a time you disagreed with a teammate or manager. (Knovel: a design, library or approach.)',
+    tips: ['What you argued and why, stated fairly for both sides.', 'What happened, and how you committed if you lost.'],
+    themes: ['Conflict / disagreement'],
+    lps: ['Have Backbone; Disagree and Commit'],
+  },
+  {
+    id: 'ai-workflow',
+    kind: 'star',
+    experience: 'Knovel',
+    prompt: 'How do you use AI tools in your work, and when don’t you trust them?',
+    tips: ['A real example where an LLM tool helped, and one where it was wrong.', 'How you verify its output: tests, reading the diff, checking sources.'],
+    themes: ['AI in your workflow'],
+    lps: ['Insist on the Highest Standards'],
+  },
+  {
+    id: 'iheart-mistake',
+    kind: 'star',
+    experience: 'iHeartMedia',
+    prompt: 'Tell me about a time you failed or made a mistake. (iHeartMedia: one you made and caught, or someone caught.)',
+    tips: ['Own your part in one sentence; spend the time on what you changed afterwards.', 'A real cost, not a disguised strength.'],
+    themes: ['Failure / mistake'],
+    lps: ['Learn and Be Curious', 'Earn Trust'],
+  },
+  {
+    id: 'iheart-stakeholder',
+    kind: 'star',
+    experience: 'iHeartMedia',
+    prompt: 'Tell me about a stakeholder who wanted something different from what you thought was right.',
+    tips: ['Their reasons, stated fairly.', 'How you moved it to data or a shared goal, and how it ended.'],
+    themes: ['Customer / user impact', 'Influence without authority'],
+    lps: ['Customer Obsession', 'Earn Trust'],
+  },
+  {
+    id: 'iheart-data',
+    kind: 'star',
+    experience: 'iHeartMedia',
+    prompt: 'Tell me about work with data that informed a decision. (iHeartMedia: analytics, recommendations or audience data.)',
+    tips: ['The decision it informed and who made it.', 'One thing about the data you had to check or clean first.'],
+    themes: ['Customer / user impact'],
+    lps: ['Dive Deep', 'Customer Obsession'],
+  },
+  {
+    id: 'divvy-learn-fast',
+    kind: 'star',
+    experience: 'Divvy',
+    prompt: 'Tell me about a time you had to learn an unfamiliar codebase or domain quickly. (Divvy.)',
+    tips: ['What you learned first and what you skipped.', 'A concrete result and roughly how long it took.'],
+    themes: ['Learning fast'],
+    lps: ['Learn and Be Curious'],
+  },
+  {
+    id: 'divvy-simplify',
+    kind: 'star',
+    experience: 'Divvy',
+    prompt: 'Tell me about something you made simpler or faster. (Divvy: a process, tool or piece of code.)',
+    tips: ['The before and after, with a real number if there is one.', 'What you chose not to do, and why.'],
+    themes: ['Simplification / tradeoff'],
+    lps: ['Invent and Simplify', 'Frugality'],
+  },
+  {
+    id: 'divvy-feedback',
+    kind: 'star',
+    experience: 'Divvy',
+    prompt: 'Tell me about feedback that changed how you work.',
+    tips: ['Quote the feedback briefly and honestly.', 'The specific change, and how you checked it stuck.'],
+    themes: ['Failure / mistake', 'Learning fast'],
+    lps: ['Learn and Be Curious', 'Earn Trust'],
+  },
+  {
+    id: 'hackgt-deadline',
+    kind: 'star',
+    experience: 'HackGT Thinketh',
+    prompt: 'Tell me about a tight deadline. (HackGT Thinketh: what you cut to finish, and how the team decided.)',
+    tips: ['Your specific technical contribution.', 'What you would do with another week.'],
+    themes: ['Time pressure', 'Simplification / tradeoff'],
+    lps: ['Deliver Results', 'Bias for Action'],
+  },
+  {
+    id: 'gt-group',
+    kind: 'star',
+    experience: 'Georgia Tech',
+    prompt: 'Tell me about a group project where someone wasn’t contributing. What did you do?',
+    tips: ['What you did first: a direct conversation, not a complaint.', 'How the work got done and what you would change.'],
+    themes: ['Conflict / disagreement', 'Influence without authority'],
+    lps: ['Ownership', 'Earn Trust'],
+  },
+  {
+    id: 'gt-project',
+    kind: 'deep-dive',
+    experience: 'Georgia Tech',
+    prompt: 'Which course project are you proudest of technically, and what tradeoffs did you make (model choice, data quality, compute)?',
+    tips: ['Two levels deep on one tradeoff: what you gave up and why.', 'What you would do with more time or compute.'],
+    themes: ['Technical challenge / debugging'],
+    lps: ['Dive Deep'],
+  },
+  {
+    id: 'resume-60',
+    kind: 'deep-dive',
+    experience: 'Resume',
+    prompt: 'Your resume says 60%. Walk me through it: what was measured, the baseline, what you changed, and how you know it was your change.',
+    tips: ['Only the real number; say how it was measured.', 'Expect "how?" twice: the approach, then one implementation detail.'],
+    themes: ['Ownership / delivery'],
+    lps: ['Deliver Results', 'Dive Deep'],
+  },
+  {
+    id: 'resume-15k',
+    kind: 'deep-dive',
+    experience: 'Resume',
+    prompt: 'Your resume says 15,000+ messages a second. Walk me through the system: where the load came from, what the bottleneck was, and how you knew it held.',
+    tips: ['Draw the path of one message end to end.', 'The first thing that broke (or would break) and what you did about it.'],
+    themes: ['Technical challenge / debugging'],
+    lps: ['Dive Deep', 'Insist on the Highest Standards'],
+  },
+  {
+    id: 'resume-35',
+    kind: 'deep-dive',
+    experience: 'Resume',
+    prompt: 'Your resume says +35%. What moved, why, and what was your part?',
+    tips: ['The metric, the before and after, and the time window.', 'What else could explain it, and why you believe it was the change.'],
+    themes: ['Customer / user impact'],
+    lps: ['Customer Obsession', 'Deliver Results'],
+  },
   // Project deep-dives: the learner's own builds.
   {
     id: 'deep-bank-system',
@@ -158,6 +250,13 @@ export const STORY_PROMPTS: StoryPrompt[] = [
     kind: 'deep-dive',
     prompt: 'Pick a project you built. If you had two more weeks, what would you add or fix, and in what order?',
     tips: ['Order by value to the user, and say why.', 'Include one unglamorous item (tests, error handling, docs); it signals maturity.'],
+  },
+  {
+    id: 'why-company',
+    kind: 'star',
+    prompt: 'Why this company, and why this role?',
+    tips: ['Name a concrete product, paper or engineering choice of theirs.', 'What you would work on in year one, and how your Knovel and ML background connects.', 'For AI labs: your honest view of responsible AI use, including when you do not delegate to it.'],
+    themes: ['Why us / why this role'],
   },
 ]
 

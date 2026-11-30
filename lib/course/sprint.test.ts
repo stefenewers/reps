@@ -376,3 +376,23 @@ test('12. format practice runs alongside the Sprint from Dec 1: GCA Monday, a bu
   assert.equal(formatFor('2026-12-18', input)?.assessment, 'gca')
   assert.ok(['hackerrank', 'amazon-oa'].includes(formatFor('2026-12-19', input)?.assessment ?? ''))
 })
+
+test('13. stories: the bank’s prompts, intro first, no career-changer prompt, resume numbers only as given; written stories come back for a spoken retell every few days', async () => {
+  const { STORY_PROMPTS } = await import('@/data/course/prep-content')
+  const { storyFor, RETELL_DAYS } = await import('@/lib/course/prep-plan')
+  assert.equal(STORY_PROMPTS[0].id, 'intro-90s')
+  assert.ok(!STORY_PROMPTS.some((p) => /career|move into software|teach yourself/i.test(p.prompt)))
+  assert.equal(new Set(STORY_PROMPTS.map((p) => p.id)).size, STORY_PROMPTS.length)
+  // Only the resume's own numbers appear in prompts or tips.
+  const numbers = STORY_PROMPTS.filter((p) => p.experience || p.kind === 'intro').flatMap((p) => [p.prompt, ...p.tips].join(' ').match(/\d[\d,.]*\+?%?/g) ?? [])
+  assert.ok(numbers.every((n) => ['60%', '15,000+', '35%', '90'].includes(n)), numbers.join(' '))
+  for (const p of STORY_PROMPTS.filter((x) => x.kind === 'star' && x.experience)) assert.ok(p.lps?.length, `${p.id} maps to a Leadership Principle`)
+  const store = new Map<string, unknown>()
+  const state = (k: string) => store.get(k)
+  assert.equal(storyFor('2026-12-01', state).id, 'intro-90s', 'nothing written: the intro')
+  store.set('story:intro-90s', { answer: 'x', savedOn: '2026-12-01' })
+  assert.equal(storyFor('2026-12-02', state).id, STORY_PROMPTS[1].id, 'then the next unwritten prompt')
+  for (const p of STORY_PROMPTS) store.set(`story:${p.id}`, { answer: 'x', savedOn: '2026-12-05', retold: p.id === 'intro-90s' ? [] : ['2026-12-06'] })
+  store.set('story:intro-90s', { answer: 'x', savedOn: '2026-12-01' })
+  assert.equal(storyFor(`2026-12-0${1 + RETELL_DAYS}`, state).id, 'intro-90s', 'all written: the one retold longest ago')
+})

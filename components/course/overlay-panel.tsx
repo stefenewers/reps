@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useReps } from '@/components/reps-provider'
 import { useSolveLog } from '@/components/use-solve-log'
 import { SECTION_BY_ID } from '@/data/course'
@@ -11,7 +11,8 @@ import { LAB_BY_ID, LABS, LESSON_BY_ID } from '@/data/course/lessons'
 import { BIG_TECH_LABEL, SPILL_LABEL, SPRINT_END, SPRINT_END_LABEL } from '@/data/course/sprint'
 import { EXERCISE_BY_ID } from '@/data/curriculum'
 import { labKey, type LabState } from '@/lib/course/labs'
-import { prepDayOn, storyKey, TIMED_MINUTES } from '@/lib/course/prep-plan'
+import { prepDayOn, storyFor, TIMED_MINUTES } from '@/lib/course/prep-plan'
+import StoryCard from '@/components/course/story-card'
 import { ASSESSMENTS } from '@/data/assessments'
 import { assessmentScores, formatLaneOn } from '@/lib/course/assessment'
 import { sprintPlanAsOf } from '@/lib/course/sprint-day'
@@ -47,7 +48,7 @@ export default function OverlayPanel() {
     void version
     return assessmentScores(repo.engine.all('study_state'))
   }, [repo, version])
-  const [story, setStory] = useState<string | null>(null)
+  const sprintStory = useMemo(() => (phase === 'sprint' ? storyFor(today, input.state) : undefined), [phase, today, input])
   if (phase === 'course') return null
   const title = (id: string) => EXERCISE_BY_ID[id]?.title ?? id
 
@@ -97,12 +98,16 @@ export default function OverlayPanel() {
             )}
           </div>
         )}
+        {sprintStory && (
+          <div className="mt-2.5 border-t border-line pt-2.5">
+            <StoryCard key={sprintStory.id} prompt={sprintStory} label="Story of the day" />
+          </div>
+        )}
       </section>
     )
   }
 
   if (!prep) return null
-  const saved = prep.story ? (repo.state<{ answer: string }>(storyKey(prep.story.id))?.answer ?? '') : ''
   return (
     <section className="mt-5 flex flex-col gap-3 rounded-2xl bg-surface px-4 py-3.5" data-testid="prep-panel">
       <p className="text-[14.5px] font-semibold">Prep: interview practice from ready units</p>
@@ -179,27 +184,7 @@ export default function OverlayPanel() {
           </p>
         </div>
       )}
-      {prep.story && (
-        <div data-testid="prep-story">
-          <p className="label">4 · {prep.story.kind === 'star' ? 'Behavioral (STAR)' : 'Project deep-dive'}</p>
-          <p className="text-[14px] font-medium">{prep.story.prompt}</p>
-          <ul className="ml-4 list-disc text-[12.5px] text-muted">
-            {prep.story.tips.map((t, i) => (
-              <li key={i}>{t}</li>
-            ))}
-          </ul>
-          <textarea className="input mt-1.5 min-h-[80px] !text-[14px]" value={story ?? saved} onChange={(e) => setStory(e.target.value)} data-testid="story-answer" />
-          <button
-            type="button"
-            className="btn mt-1.5"
-            disabled={!(story ?? saved).trim()}
-            // Merge: the story:<id> namespace is shared with the Interview stories checklist (its {status} must survive).
-            onClick={() => void repo.setState(storyKey(prep.story!.id), { ...(repo.state<object>(storyKey(prep.story!.id)) ?? {}), answer: (story ?? saved).trim(), savedOn: today })}
-          >
-            Save the story
-          </button>
-        </div>
-      )}
+      {prep.story && <StoryCard key={prep.story.id} prompt={prep.story} label="4" />}
       {prep.dp.length > 0 && (
         <p className="text-[13px] text-ink-2" data-testid="prep-dp">
           5 · 1D DP: {prep.dp.map(title).join(' · ')}
