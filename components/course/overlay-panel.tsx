@@ -12,6 +12,8 @@ import { BIG_TECH_LABEL, SPILL_LABEL, SPRINT_END, SPRINT_END_LABEL } from '@/dat
 import { EXERCISE_BY_ID } from '@/data/curriculum'
 import { labKey, type LabState } from '@/lib/course/labs'
 import { prepDayOn, storyKey, TIMED_MINUTES } from '@/lib/course/prep-plan'
+import { ASSESSMENTS } from '@/data/assessments'
+import { assessmentScores, formatLaneOn } from '@/lib/course/assessment'
 import { sprintPlanAsOf } from '@/lib/course/sprint-day'
 import { shortDate } from '@/lib/dates'
 
@@ -39,6 +41,12 @@ export default function OverlayPanel() {
   const phase = useMemo(() => phaseFor(today, input), [today, input])
   const sprint = useMemo(() => (phase === 'sprint' ? sprintPlanAsOf(today, input) : undefined), [phase, today, input])
   const prep = useMemo(() => (phase === 'prep' ? prepDayOn(today, input) : undefined), [phase, today, input])
+  // The Format lane runs alongside the Sprint from Dec 1 (data/assessments.ts): outside the rep target.
+  const lane = useMemo(() => (phase === 'sprint' ? formatLaneOn(today, input) : undefined), [phase, today, input])
+  const scores = useMemo(() => {
+    void version
+    return assessmentScores(repo.engine.all('study_state'))
+  }, [repo, version])
   const [story, setStory] = useState<string | null>(null)
   if (phase === 'course') return null
   const title = (id: string) => EXERCISE_BY_ID[id]?.title ?? id
@@ -66,6 +74,28 @@ export default function OverlayPanel() {
           <p className="num mt-1 text-[12.5px] text-muted">
             About {Math.round(day.minutes.low / 6) / 10}–{Math.round(day.minutes.high / 6) / 10} h today. Through {shortDate(SPRINT_END)}. The {BIG_TECH_LABEL.toLowerCase()} stays open as optional practice.
           </p>
+        )}
+        {lane && (
+          <div className="mt-2.5 border-t border-line pt-2.5" data-testid="format-lane" data-kind={lane.kind}>
+            <p className="text-[13.5px] font-semibold">
+              Format practice: {lane.title} ({lane.minutes} min)
+            </p>
+            <p className="text-[13px] text-ink-2">{lane.note} Real assessments can arrive any day; this is outside today&apos;s rep count.</p>
+            {lane.kind === 'assessment' ? (
+              <Link className="text-[14px] font-medium underline underline-offset-2" href={`/assessment/${lane.format}`}>
+                Start the {lane.title} assessment
+              </Link>
+            ) : (
+              <Link className="text-[14px] font-medium underline underline-offset-2" href={`/lab/${lane.labId}`}>
+                {LAB_BY_ID[lane.labId]?.title}
+              </Link>
+            )}
+            {scores.length > 0 && (
+              <p className="num mt-1 text-[12.5px] text-muted" data-testid="assessment-scores">
+                Recent: {scores.slice(0, 3).map((s) => `${ASSESSMENTS[s.format as keyof typeof ASSESSMENTS]?.title ?? s.format} ${s.passed}/${s.total} (${shortDate(s.date)})`).join(' · ')}
+              </p>
+            )}
+          </div>
         )}
       </section>
     )
@@ -101,6 +131,11 @@ export default function OverlayPanel() {
             2 · {prep.format.title} ({prep.format.minutes} min)
           </p>
           <p className="text-[13px] text-ink-2">{prep.format.note}</p>
+          {prep.format.assessment && (
+            <Link className="text-[14px] font-medium underline underline-offset-2" href={`/assessment/${prep.format.assessment}`} data-testid="prep-assessment">
+              Start the {ASSESSMENTS[prep.format.assessment].title} assessment
+            </Link>
+          )}
           {prep.format.labId && (
             <Link className="text-[14px] font-medium underline underline-offset-2" href={`/lab/${prep.format.labId}`}>
               {LAB_BY_ID[prep.format.labId]?.title}

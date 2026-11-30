@@ -5,6 +5,7 @@ import { FORMAT_ROTATION, SQL_CHECKLIST, STORY_PROMPTS, type StoryPrompt } from 
 import type { DayPlan } from '@/data/course/schedule'
 import { DP_LIGHT, DP_WEEK, isBigTech, MOCK_UNITS, MOCKS_FROM, PREP_START, REVIEW_PER_DAY, SPRINT_START } from '@/data/course/sprint'
 import { prepStartFor } from '@/lib/course/phase'
+import type { AssessmentFormat } from '@/data/assessments'
 import { labProgress } from '@/lib/course/labs'
 import { courseStatus, unitInventory, type UnitStatus } from '@/lib/course/routing'
 import { orderedReview, type ReviewPick, type SprintDay } from '@/lib/course/sprint-plan'
@@ -29,7 +30,9 @@ export const TIMED_MINUTES = 30
 export const TIMED_PER_DAY = 2
 
 export interface PrepFormat {
-  kind: 'codesignal' | 'api' | 'debug' | 'sql'
+  kind: 'codesignal' | 'api' | 'debug' | 'sql' | 'assessment'
+  /** An online-assessment simulation to run (/assessment/<format>). */
+  assessment?: AssessmentFormat
   title: string
   minutes: number
   note: string
@@ -75,7 +78,7 @@ export interface PrepDay {
 const passedOk = (a: Attempt) => a.passed && a.completedAt && !a.solutionViewed
 
 /** Ready units only (state ready or maintenance), as of the start of the date. */
-function readyStatuses(date: string, input: OverlayInput): UnitStatus[] {
+export function readyStatuses(date: string, input: OverlayInput): UnitStatus[] {
   const before = input.attempts.filter((a) => a.date < date)
   return courseStatus({ attempts: before, mastery: input.mastery, exercises: input.exercises, sections: input.sections, today: date }).filter(
     (s) => s.state === 'ready' || s.state === 'maintenance'
@@ -104,9 +107,11 @@ export function timedPicks(date: string, input: OverlayInput, ready: UnitStatus[
     if (miss && (!lastPass.has(id) || lastPass.get(id)! < miss)) return daysBetween(miss, date) >= 3 ? 0 : 9
     return lastPass.has(id) ? 2 : 1
   }
+  // Mostly Mediums: target companies ask Mediums, so a difficulty-3+ problem goes before an easier one at the same rank.
+  const medium = (id: string) => ((input.exercises[id]?.difficulty ?? 2) >= 3 ? 1 : 0)
   const ordered = [...new Map(candidates.map((c) => [c.id, c])).values()]
     .filter((c) => rank(c.id) < 9)
-    .sort((a, b) => rank(a.id) - rank(b.id) || (lastPass.get(a.id) ?? '').localeCompare(lastPass.get(b.id) ?? '') || a.id.localeCompare(b.id))
+    .sort((a, b) => rank(a.id) - rank(b.id) || medium(b.id) - medium(a.id) || (lastPass.get(a.id) ?? '').localeCompare(lastPass.get(b.id) ?? '') || a.id.localeCompare(b.id))
   const out: string[] = []
   const units = new Set<string>()
   for (const c of ordered) {
@@ -128,6 +133,10 @@ export function formatFor(date: string, input: OverlayInput): PrepFormat | undef
   if (f.kind === 'codesignal') {
     const labId = ['lab-bank-system', 'lab-inmemory-db'].find((id) => LAB_BY_ID[id] && !labProgress(LAB_BY_ID[id], input.labStates[id], input.attempts).done) ?? 'lab-inmemory-db'
     return { ...base, labId }
+  }
+  if (f.kind === 'assessment') {
+    const assessment: AssessmentFormat = dow === 5 ? 'gca' : Math.floor(daysBetween(SPRINT_START, date) / 7) % 2 === 0 ? 'hackerrank' : 'amazon-oa'
+    return { ...base, assessment }
   }
   if (f.kind === 'sql') {
     const n = Math.floor(daysBetween(SPRINT_START, date) / 7)

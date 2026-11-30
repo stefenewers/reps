@@ -238,7 +238,7 @@ export const SQL_CHECKLIST: { id: string; title: string; items: string[] }[] = [
 ]
 
 /** Mon–Sat interview format practice. dow: 1 = Monday … 6 = Saturday. */
-export const FORMAT_ROTATION: { dow: 1 | 2 | 3 | 4 | 5 | 6; kind: 'codesignal' | 'api' | 'debug' | 'sql'; title: string; minutes: number; note: string }[] = [
+export const FORMAT_ROTATION: { dow: 1 | 2 | 3 | 4 | 5 | 6; kind: 'codesignal' | 'api' | 'debug' | 'sql' | 'assessment'; title: string; minutes: number; note: string }[] = [
   {
     dow: 1,
     kind: 'codesignal',
@@ -269,16 +269,16 @@ export const FORMAT_ROTATION: { dow: 1 | 2 | 3 | 4 | 5 | 6; kind: 'codesignal' |
   },
   {
     dow: 5,
-    kind: 'codesignal',
-    title: 'CodeSignal-style 4-level build',
-    minutes: 90,
-    note: 'A different 4-level build from Monday (e.g. a bank: accounts, transfers, top spenders, scheduled payments). Keep a running list of where time went.',
+    kind: 'assessment',
+    title: 'Online assessment: CodeSignal GCA-style',
+    minutes: 70,
+    note: 'Four problems in 70 minutes, getting harder, scored by hidden tests (data/assessments.ts).',
   },
   {
     dow: 6,
-    kind: 'debug',
-    title: 'Debug, timed',
-    minutes: 25,
-    note: 'Redo a debug rep you found hard this week, or the next unseen one, with a 20 minute timer and no hints.',
+    kind: 'assessment',
+    title: 'Online assessment: HackerRank- or Amazon-style',
+    minutes: 90,
+    note: 'Alternating weeks: two Mediums and a SQL query, or the Amazon OA coding section. Scored by hidden tests.',
   },
 ]

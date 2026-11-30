@@ -358,3 +358,21 @@ test('11. phase dates follow progress: nothing done keeps the configured dates; 
   assert.equal(sixDayRest('2026-12-20', 0), false, 'Prep keeps its own rest days')
   assert.equal(sixDayRest('2026-12-06', null), false, 'null: every day trains')
 })
+
+test('12. format practice runs alongside the Sprint from Dec 1: GCA Monday, a build Wednesday, HackerRank/Amazon Friday; assessments are timed, escalating, from ready units', async () => {
+  const { formatLaneOn, assessmentFor, assessable } = await import('@/lib/course/assessment')
+  const { formatFor } = await import('@/lib/course/prep-plan')
+  assert.equal(formatLaneOn('2026-11-30', input), undefined, 'before Dec 1')
+  const lane = (d: string) => formatLaneOn(d, input)
+  assert.deepEqual(['2026-12-07', '2026-12-09', '2026-12-04', '2026-12-11', '2026-12-08'].map((d) => { const l = lane(d); return l ? (l.kind === 'assessment' ? l.format : l.kind) : '-' }), ['gca', 'build', 'hackerrank', 'amazon-oa', '-'])
+  const gca = assessmentFor('gca', '2026-12-07', input)
+  assert.equal(gca.exerciseIds.length, 4)
+  assert.equal(new Set(gca.exerciseIds).size, 4)
+  assert.ok(gca.exerciseIds.every((id) => assessable(input.exercises[id])))
+  const d = gca.exerciseIds.map((id) => input.exercises[id].difficulty ?? 2)
+  assert.ok(d[3] >= d[0], `escalating: ${d}`)
+  assert.deepEqual(assessmentFor('gca', '2026-12-07', input), gca, 'stable within a day')
+  // Prep: Friday GCA, Saturday HackerRank/Amazon.
+  assert.equal(formatFor('2026-12-18', input)?.assessment, 'gca')
+  assert.ok(['hackerrank', 'amazon-oa'].includes(formatFor('2026-12-19', input)?.assessment ?? ''))
+})

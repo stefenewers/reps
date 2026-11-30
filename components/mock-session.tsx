@@ -70,7 +70,15 @@ function GatedMock({ mock }: { mock: (typeof MOCKS)[number] }) {
   return <MockRunner mock={mock} />
 }
 
-function MockRunner({ mock }: { mock: (typeof MOCKS)[number] }) {
+export interface RunnerOptions {
+  /** study_state key prefix for results: `mock` (counts as a mock) or `assessment` (an online-assessment simulation). */
+  prefix?: 'mock' | 'assessment'
+  label?: string
+  back?: { href: string; text: string }
+}
+
+export function MockRunner({ mock, options = {} }: { mock: Pick<(typeof MOCKS)[number], 'id' | 'title' | 'minutes' | 'exerciseIds' | 'note'>; options?: RunnerOptions }) {
+  const { prefix = 'mock', label = 'Mock interview', back = { href: '/interview', text: '← Interview Reps' } } = options
   const { repo } = useReps()
   const mockId = mock.id
   const problems = mock.exerciseIds.map((id) => EXERCISE_BY_ID[id]).filter(Boolean)
@@ -169,7 +177,7 @@ function MockRunner({ mock }: { mock: (typeof MOCKS)[number] }) {
       })),
       scratchpad: scratch,
     }
-    await repo.setState(`mock:${mockId}:${resultId.current}`, result, { flushDelayMs: 1000 })
+    await repo.setState(`${prefix}:${mockId}:${resultId.current}`, result, { flushDelayMs: 1000 })
   }
 
 
@@ -196,8 +204,8 @@ function MockRunner({ mock }: { mock: (typeof MOCKS)[number] }) {
         minutesUsed: Math.round(used / 60),
       })
       setReview(r)
-      const prev = repo.state<MockResult>(`mock:${mockId}:${resultId.current}`)
-      if (prev) await repo.setState(`mock:${mockId}:${resultId.current}`, { ...prev, review: JSON.stringify(r) })
+      const prev = repo.state<MockResult>(`${prefix}:${mockId}:${resultId.current}`)
+      if (prev) await repo.setState(`${prefix}:${mockId}:${resultId.current}`, { ...prev, review: JSON.stringify(r) })
     } catch (e) {
       setReviewError((e as Error).message)
     } finally {
@@ -211,8 +219,8 @@ function MockRunner({ mock }: { mock: (typeof MOCKS)[number] }) {
         <PageHero
           mood="night"
           eyebrow={
-            <Link href="/interview" className="hover:underline">
-              ← Interview Reps
+            <Link href={back.href} className="hover:underline">
+              {back.text}
             </Link>
           }
           title={mock.title}
@@ -221,7 +229,7 @@ function MockRunner({ mock }: { mock: (typeof MOCKS)[number] }) {
         />
         <div className="relative mx-auto -mt-24 w-full max-w-[1180px] px-5 pb-28 sm:px-8">
           <div className="deck p-6 sm:p-8">
-            <p className="label">Mock interview · {mock.minutes} minutes</p>
+            <p className="label">{label} · {mock.minutes} minutes</p>
             <p className="mt-2 max-w-[640px] text-[15px] leading-relaxed text-ink-2">
               When the clock starts, the training room goes away: no lessons, no hints, no technique names. The problem, a plain editor, your own tests, and a
               scratchpad. Review comes afterward.
@@ -243,7 +251,7 @@ function MockRunner({ mock }: { mock: (typeof MOCKS)[number] }) {
               type="button"
               className="btn btn-primary btn-lg mt-8 !bg-shell !text-white"
               onClick={() => {
-                void repo.setState(`mock-start:${mockId}`, { mockId, startedAt: new Date().toISOString() })
+                if (prefix === 'mock') void repo.setState(`mock-start:${mockId}`, { mockId, startedAt: new Date().toISOString() })
                 setStartedAt(new Date())
                 setNow(Date.now())
                 setPhase('running')
@@ -310,7 +318,7 @@ function MockRunner({ mock }: { mock: (typeof MOCKS)[number] }) {
               </section>
             )}
           </div>
-          <Link href="/interview" className="btn btn-ghost mt-6">
+          <Link href={back.href} className="btn btn-ghost mt-6">
             Back to Interview Reps
           </Link>
         </div>
@@ -320,7 +328,7 @@ function MockRunner({ mock }: { mock: (typeof MOCKS)[number] }) {
 
   // The running interview is a focused room: it covers the app chrome.
   return (
-    <main data-mode="interview" className="mock-room fixed inset-0 z-40 flex flex-col" aria-label={`Mock interview: ${mock.title}`}>
+    <main data-mode="interview" className="mock-room fixed inset-0 z-40 flex flex-col" aria-label={`${label}: ${mock.title}`}>
       <div className="mock-bar flex h-16 shrink-0 items-center gap-4 px-4 sm:px-6">
         <div role="tablist" aria-label="Problems" className="seg">
           {problems.map((p, i) => (
