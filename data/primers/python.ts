@@ -465,4 +465,37 @@ print(average([3, 3, 3]))`,
       'Two separate loops one after another are O(n) + O(n) = O(n), not O(n²).',
     ],
   },
+  {
+    id: 'sql-basics',
+    title: 'SQL for assessments',
+    skills: ['sql_aggregation', 'sql_joins', 'sql_window'],
+    what: 'A query reads **FROM** tables (joined), filters rows with **WHERE**, groups with **GROUP BY**, filters groups with **HAVING**, then picks columns in **SELECT** and sorts with **ORDER BY**. **Window functions** compute per-row values over a group without collapsing it.',
+    model: 'Picture the rows after each clause: join, filter rows, group, filter groups, then compute and sort.',
+    syntax: [
+      { code: 'SELECT user_id, COUNT(*) FROM orders GROUP BY user_id HAVING COUNT(*) > 1', note: 'Aggregate per group; HAVING filters groups.' },
+      { code: 'FROM users u LEFT JOIN orders o ON o.user_id = u.id', note: 'Keep every user, matched or not.' },
+      { code: 'WHERE o.id IS NULL', note: 'After a LEFT JOIN: the rows with no match (an anti-join).' },
+      { code: 'COALESCE(country, \'unknown\')', note: 'Replace NULL with a value.' },
+      { code: 'ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC)', note: 'Number rows within each group: top-N per group, dedup.' },
+      { code: 'LAG(x) OVER (ORDER BY d), SUM(x) OVER (ORDER BY d)', note: 'Previous row’s value; running total.' },
+    ],
+    example: {
+      code: `import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE orders (id INTEGER, user_id INTEGER, amount REAL);
+INSERT INTO orders VALUES (1, 1, 30), (2, 1, 20), (3, 2, 15), (4, 3, 50);
+""")
+print(con.execute("SELECT user_id, SUM(amount) FROM orders GROUP BY user_id HAVING SUM(amount) > 20 ORDER BY user_id").fetchall())
+print(con.execute("SELECT id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY amount DESC) FROM orders ORDER BY id").fetchall())`,
+      output: `[(1, 50.0), (3, 50.0)]
+[(1, 1), (2, 2), (3, 1), (4, 1)]`,
+    },
+    gotchas: [
+      'A filter on the right table of a LEFT JOIN goes in **ON**; in WHERE it silently turns it back into an inner join.',
+      '`NOT IN (subquery)` returns nothing if the subquery has a NULL. Prefer `NOT EXISTS`.',
+      'Window functions cannot go in WHERE: compute them in a subquery or CTE, then filter outside.',
+      '`COUNT(*)` counts rows, `COUNT(col)` skips NULLs; `100 * a / b` can be integer division, so write `100.0`.',
+    ],
+  },
 ]

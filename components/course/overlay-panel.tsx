@@ -86,6 +86,14 @@ export default function OverlayPanel() {
               <Link className="text-[14px] font-medium underline underline-offset-2" href={`/assessment/${lane.format}`}>
                 Start the {lane.title} assessment
               </Link>
+            ) : lane.kind === 'sql' ? (
+              <span className="flex flex-wrap gap-x-3">
+                {lane.exerciseIds.map((id) => (
+                  <Link key={id} className="text-[14px] font-medium underline underline-offset-2" href={`/rep/${id}`}>
+                    {title(id)}
+                  </Link>
+                ))}
+              </span>
             ) : (
               <Link className="text-[14px] font-medium underline underline-offset-2" href={`/lab/${lane.labId}`}>
                 {LAB_BY_ID[lane.labId]?.title}
@@ -140,6 +148,15 @@ export default function OverlayPanel() {
             <Link className="text-[14px] font-medium underline underline-offset-2" href={`/assessment/${prep.format.assessment}`} data-testid="prep-assessment">
               Start the {ASSESSMENTS[prep.format.assessment].title} assessment
             </Link>
+          )}
+          {prep.format.exerciseIds && (
+            <span className="flex flex-wrap gap-x-3">
+              {prep.format.exerciseIds.map((id) => (
+                <Link key={id} className="text-[14px] font-medium underline underline-offset-2" href={`/rep/${id}`}>
+                  {title(id)}
+                </Link>
+              ))}
+            </span>
           )}
           {prep.format.labId && (
             <Link className="text-[14px] font-medium underline underline-offset-2" href={`/lab/${prep.format.labId}`}>

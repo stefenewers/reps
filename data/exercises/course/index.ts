@@ -11,6 +11,7 @@ import { sections as labsApplied } from '@/data/exercises/course/labs-applied'
 import { sections as sprint } from '@/data/exercises/course/sprint'
 import { sections as labsSprint } from '@/data/exercises/course/labs-sprint'
 import { sections as prep } from '@/data/exercises/course/prep'
+import { sections as sqlPrep } from '@/data/exercises/course/sql'
 
 /**
  * Reps 2.0 course content: the sections the 14-week course needs that the
@@ -18,4 +19,4 @@ import { sections as prep } from '@/data/exercises/course/prep'
  * 13 transfer bank, lab builds). Referenced by id from data/course/units.ts,
  * gates.ts and labs. Not part of the 90-day calendar, so it never changes the old plan.
  */
-export const COURSE_SECTIONS: Section[] = [...week1, ...week2, ...gatesLater, ...week13, ...labsW1W2, ...labsW3W8, ...labsW9W13, ...labsApplied, ...visualRebuilds, ...sprint, ...labsSprint, ...prep]
+export const COURSE_SECTIONS: Section[] = [...week1, ...week2, ...gatesLater, ...week13, ...labsW1W2, ...labsW3W8, ...labsW9W13, ...labsApplied, ...visualRebuilds, ...sprint, ...labsSprint, ...prep, ...sqlPrep]

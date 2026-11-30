@@ -138,6 +138,9 @@ export const SKILLS: Skill[] = [
   // Interview craft
   s('complexity', 'complexity analysis', 'Interview craft', 'State time and space in Big-O and justify them from the code.'),
   s('edge_cases', 'edge cases', 'Interview craft', 'Name and handle empty input, single element, duplicates, negatives.'),
+  s('sql_aggregation', 'SQL: GROUP BY, HAVING, CASE', 'Interview craft', 'Aggregate rows with GROUP BY and conditional counts; filter groups with HAVING; handle NULLs with COALESCE.'),
+  s('sql_joins', 'SQL: joins and anti-joins', 'Interview craft', 'Inner, left and self joins; find what is missing with LEFT JOIN ... IS NULL or NOT EXISTS.'),
+  s('sql_window', 'SQL: window functions', 'Interview craft', 'ROW_NUMBER, RANK, DENSE_RANK, LAG and running SUM over PARTITION BY ... ORDER BY.'),
   s('explanation', 'verbal reasoning', 'Interview craft', 'Explain the approach, the invariant and the trade-off clearly before coding.'),
 ]
 

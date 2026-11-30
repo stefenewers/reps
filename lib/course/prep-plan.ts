@@ -6,6 +6,7 @@ import type { DayPlan } from '@/data/course/schedule'
 import { DP_LIGHT, DP_WEEK, isBigTech, MOCK_UNITS, MOCKS_FROM, PREP_START, REVIEW_PER_DAY, SPRINT_START } from '@/data/course/sprint'
 import { prepStartFor } from '@/lib/course/phase'
 import type { AssessmentFormat } from '@/data/assessments'
+import { sqlNext } from '@/lib/course/assessment'
 import { labProgress } from '@/lib/course/labs'
 import { courseStatus, unitInventory, type UnitStatus } from '@/lib/course/routing'
 import { orderedReview, type ReviewPick, type SprintDay } from '@/lib/course/sprint-plan'
@@ -36,6 +37,8 @@ export interface PrepFormat {
   title: string
   minutes: number
   note: string
+  /** Graded SQL queries (sql). */
+  exerciseIds?: string[]
   /** A lab (codesignal), a rep (api / debug), or a checklist session done outside the app (sql). */
   labId?: string
   exerciseId?: string
@@ -139,6 +142,9 @@ export function formatFor(date: string, input: OverlayInput): PrepFormat | undef
     return { ...base, assessment }
   }
   if (f.kind === 'sql') {
+    // Graded SQL first (data/exercises/course/sql.ts); the outside checklist only if there is none.
+    const exerciseIds = sqlNext(date, input)
+    if (exerciseIds.length) return { ...base, title: 'Graded SQL', note: 'Four queries, checked against hidden data with NULLs, ties and duplicates.', exerciseIds }
     const n = Math.floor(daysBetween(SPRINT_START, date) / 7)
     return { ...base, checklist: SQL_CHECKLIST[n % SQL_CHECKLIST.length] }
   }

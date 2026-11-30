@@ -99,7 +99,67 @@ def tree_to_array(root):
     return out
 
 
+# ---------------------------------------------------------------------------
+# Graded SQL (data/exercises/course/sql.ts): the learner's QUERY runs against an in-memory SQLite database built from
+# a named dataset; the expected rows come from running the reference query on the same data. Floats round to 2 places.
+SQL_DATASETS = {
+    "shop": """
+CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, signup_date TEXT, country TEXT);
+CREATE TABLE orders (id INTEGER PRIMARY KEY, user_id INTEGER, amount REAL, status TEXT, created_at TEXT);
+CREATE TABLE events (user_id INTEGER, event TEXT, ts TEXT);
+CREATE TABLE employees (id INTEGER PRIMARY KEY, name TEXT, dept TEXT, salary INTEGER, manager_id INTEGER);
+INSERT INTO users VALUES (1,'Ada','2026-01-03','US'),(2,'Ben','2026-01-10','UK'),(3,'Cy','2026-01-15','US'),
+  (4,'Dee','2026-02-01','IN'),(5,'Eve','2026-02-07',NULL),(6,'Fay','2026-02-20','US');
+INSERT INTO orders VALUES (101,1,30.0,'paid','2026-01-05'),(102,1,20.0,'paid','2026-02-02'),(103,2,15.5,'refunded','2026-01-12'),
+  (104,3,50.0,'paid','2026-01-20'),(105,3,50.0,'paid','2026-01-20'),(106,4,NULL,'pending','2026-02-03'),
+  (107,1,45.0,'paid','2026-03-01'),(108,6,12.0,'paid','2026-02-21'),(109,2,22.0,'paid','2026-03-04'),(110,9,5.0,'paid','2026-03-05');
+INSERT INTO events VALUES (1,'visit','2026-01-03'),(1,'signup','2026-01-03'),(1,'cart','2026-01-04'),(1,'purchase','2026-01-05'),
+  (2,'visit','2026-01-09'),(2,'signup','2026-01-10'),(2,'cart','2026-01-12'),(2,'purchase','2026-01-12'),
+  (3,'visit','2026-01-15'),(3,'signup','2026-01-15'),(3,'purchase','2026-01-20'),
+  (4,'visit','2026-02-01'),(4,'signup','2026-02-01'),(4,'cart','2026-02-03'),
+  (5,'visit','2026-02-07'),(5,'signup','2026-02-07'),(6,'visit','2026-02-19'),(6,'signup','2026-02-20'),(6,'cart','2026-02-21'),
+  (6,'purchase','2026-02-21'),(7,'visit','2026-02-22'),(1,'visit','2026-02-02'),(1,'visit','2026-03-01'),(2,'visit','2026-03-04'),
+  (3,'visit','2026-02-16'),(6,'visit','2026-03-20');
+INSERT INTO employees VALUES (1,'Ana','Eng',150,NULL),(2,'Bo','Eng',120,1),(3,'Cal','Eng',120,1),(4,'Dia','Sales',90,1),
+  (5,'Eli','Sales',95,4),(6,'Flo','Sales',95,4),(7,'Gus','Ops',70,NULL);
+""",
+    "shop_hidden": """
+CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, signup_date TEXT, country TEXT);
+CREATE TABLE orders (id INTEGER PRIMARY KEY, user_id INTEGER, amount REAL, status TEXT, created_at TEXT);
+CREATE TABLE events (user_id INTEGER, event TEXT, ts TEXT);
+CREATE TABLE employees (id INTEGER PRIMARY KEY, name TEXT, dept TEXT, salary INTEGER, manager_id INTEGER);
+INSERT INTO users VALUES (1,'Kim','2026-01-01','US'),(2,'Lou','2026-01-01','US'),(3,'Max','2026-01-31','BR'),
+  (4,'Ned','2026-02-01',NULL),(5,'Oz','2026-02-28','BR'),(6,'Pia','2026-03-01','US'),(7,'Quin','2026-03-02','UK');
+INSERT INTO orders VALUES (1,1,10.0,'paid','2026-01-02'),(2,1,10.0,'paid','2026-01-02'),(3,1,99.99,'paid','2026-02-15'),
+  (4,2,40.0,'refunded','2026-01-05'),(5,2,40.0,'paid','2026-01-06'),(6,3,NULL,'paid','2026-02-01'),(7,3,25.5,'paid','2026-03-03'),
+  (8,5,60.0,'pending','2026-03-01'),(9,5,60.0,'paid','2026-03-02'),(10,6,15.0,'paid','2026-03-02'),(11,8,7.0,'paid','2026-03-03'),
+  (12,6,15.0,'paid','2026-04-01');
+INSERT INTO events VALUES (1,'visit','2026-01-01'),(1,'signup','2026-01-01'),(1,'cart','2026-01-02'),(1,'purchase','2026-01-02'),
+  (2,'visit','2026-01-01'),(2,'signup','2026-01-01'),(2,'cart','2026-01-05'),(2,'cart','2026-01-06'),(2,'purchase','2026-01-06'),
+  (3,'visit','2026-01-30'),(3,'signup','2026-01-31'),(3,'purchase','2026-02-01'),(4,'visit','2026-02-01'),(4,'signup','2026-02-01'),(4,'cart','2026-02-02'),
+  (5,'visit','2026-02-28'),(5,'signup','2026-02-28'),(5,'cart','2026-03-01'),(5,'purchase','2026-03-02'),(6,'visit','2026-03-01'),
+  (6,'signup','2026-03-01'),(6,'cart','2026-03-02'),(6,'purchase','2026-03-02'),(7,'signup','2026-03-02'),(8,'visit','2026-03-03'),
+  (1,'visit','2026-02-15'),(2,'visit','2026-02-10'),(3,'visit','2026-03-03'),(1,'visit','2026-03-10'),(5,'visit','2026-03-30');
+INSERT INTO employees VALUES (1,'Rae','Eng',200,NULL),(2,'Sol','Eng',180,1),(3,'Tia','Eng',180,1),(4,'Uma','Eng',150,2),
+  (5,'Vic','Sales',100,NULL),(6,'Wes','Sales',100,5),(7,'Xan','Sales',110,5),(8,'Yul','Ops',90,1),(9,'Zed','Ops',NULL,8);
+""",
+}
+
+
+def run_sql(query, dataset):
+    import sqlite3
+
+    q = (query or "").strip().rstrip(";").strip()
+    if not any(line.strip() and not line.strip().startswith("--") for line in q.splitlines()):
+        raise ValueError("QUERY is empty: write your SELECT between the triple quotes")
+    con = sqlite3.connect(":memory:")
+    con.executescript(SQL_DATASETS[dataset])
+    rows = con.execute(q).fetchall()
+    return [tuple(round(v, 2) if isinstance(v, float) else v for v in r) for r in rows]
+
+
 _HELPERS = {
+    "run_sql": run_sql,
     "ListNode": ListNode,
     "TreeNode": TreeNode,
     "build_list": build_list,

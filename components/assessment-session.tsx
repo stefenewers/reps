@@ -8,7 +8,7 @@ import { ASSESSMENTS, type AssessmentFormat } from '@/data/assessments'
 import { SECTION_BY_ID } from '@/data/course'
 import { LABS } from '@/data/course/lessons'
 import { EXERCISE_BY_ID } from '@/data/curriculum'
-import { assessmentFor, assessmentScores } from '@/lib/course/assessment'
+import { assessmentFor, assessmentScores, sqlForAssessment } from '@/lib/course/assessment'
 import { labKey, type LabState } from '@/lib/course/labs'
 
 /** An online-assessment simulation: today's set from ready units, in the mock room, logged under `assessment:`. Never gated. */
@@ -20,7 +20,7 @@ export default function AssessmentSession({ format }: { format: string }) {
     void version
     if (!spec) return undefined
     const input = { attempts, entries, mastery, labStates: Object.fromEntries(LABS.map((l) => [l.id, repo.state<LabState>(labKey(l.id))])), exercises: EXERCISE_BY_ID, sections: SECTION_BY_ID }
-    const a = assessmentFor(spec.format, today, input)
+    const a = assessmentFor(spec.format, today, input, sqlForAssessment(today, input))
     const last = assessmentScores(repo.engine.all('study_state')).find((s) => s.format === spec.format)
     const note = [spec.note, spec.outside, last ? `Last ${spec.title}: ${last.passed}/${last.total} problems, ${last.tests}/${last.testsTotal} tests (${last.date}).` : ''].filter(Boolean).join(' ')
     return { id: a.id, title: spec.title, minutes: spec.minutes, exerciseIds: a.exerciseIds, note }

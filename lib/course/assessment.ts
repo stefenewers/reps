@@ -1,4 +1,5 @@
-import { ASSESSMENTS, FORMAT_FROM, FORMAT_LANE, type AssessmentFormat, type AssessmentSpec } from '@/data/assessments'
+import { ASSESSMENTS, FORMAT_FROM, FORMAT_LANE, FORMAT_SQL_FROM, SQL_PER_SESSION, type AssessmentFormat, type AssessmentSpec } from '@/data/assessments'
+import { SECTION_BY_ID } from '@/data/course'
 import { LAB_BY_ID } from '@/data/course/lessons'
 import { labProgress } from '@/lib/course/labs'
 import { readyStatuses } from '@/lib/course/prep-plan'
@@ -51,15 +52,34 @@ export function assessmentFor(format: AssessmentFormat, date: string, input: Ove
   return { spec, id: `${format}-${date}`, exerciseIds: [...picked, ...sql] }
 }
 
+/** The next graded SQL queries: never passed first (in order), then passed longest ago. Stable within a day. */
+export function sqlNext(date: string, input: Pick<OverlayInput, 'attempts'>, n = SQL_PER_SESSION): string[] {
+  const all = (SECTION_BY_ID['prep-sql']?.exercises ?? []).map((e) => e.id)
+  const lastPass = new Map<string, string>()
+  for (const a of input.attempts) if (a.date < date && a.passed && a.completedAt && !a.solutionViewed && a.date > (lastPass.get(a.exerciseId) ?? '')) lastPass.set(a.exerciseId, a.date)
+  return [...all].sort((a, b) => (lastPass.get(a) ?? '').localeCompare(lastPass.get(b) ?? '') || all.indexOf(a) - all.indexOf(b)).slice(0, n)
+}
+
+/** The SQL query a HackerRank-style assessment ends with: the next one at difficulty 3+. */
+export function sqlForAssessment(date: string, input: Pick<OverlayInput, 'attempts' | 'exercises'>): string[] {
+  const next = sqlNext(date, input, 40).find((id) => (input.exercises[id]?.difficulty ?? 2) >= 3)
+  return next ? [next] : []
+}
+
 export type FormatSession =
   | { kind: 'assessment'; format: AssessmentFormat; title: string; minutes: number; note: string }
   | { kind: 'build'; title: string; minutes: number; note: string; labId: string }
+  | { kind: 'sql'; title: string; minutes: number; note: string; exerciseIds: string[] }
 
 /** The Sprint's Format lane for a date (Mon: GCA-style, Wed: a 4-level build, Fri: HackerRank- or Amazon-style, alternating weeks). */
 export function formatLaneOn(date: string, input: OverlayInput): FormatSession | undefined {
   if (date < FORMAT_FROM) return undefined
   const slot = FORMAT_LANE.find((x) => x.dow === parseLocal(date).getDay())
   if (!slot) return undefined
+  if (slot.session === 'sql') {
+    if (date < FORMAT_SQL_FROM) return undefined
+    return { kind: 'sql', title: 'Graded SQL', minutes: 30, exerciseIds: sqlNext(date, input), note: 'Four queries, checked against hidden data with NULLs, ties and duplicates. Write each query before running it.' }
+  }
   if (slot.session === 'build') {
     const labId = ['lab-inmemory-db', 'lab-bank-system'].find((id) => LAB_BY_ID[id] && !labProgress(LAB_BY_ID[id], input.labStates[id], input.attempts).done) ?? 'lab-inmemory-db'
     return {

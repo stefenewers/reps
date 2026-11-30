@@ -47,8 +47,14 @@ export const ASSESSMENTS: Record<AssessmentFormat, AssessmentSpec> = {
 
 /** The Format lane during the Sprint: from FORMAT_FROM, three sessions a week alongside the reps (not counted in the target). */
 export const FORMAT_FROM = '2026-12-01'
-export const FORMAT_LANE: { dow: number; session: 'assessment-gca' | 'build' | 'assessment-alt' }[] = [
+export const FORMAT_LANE: { dow: number; session: 'assessment-gca' | 'build' | 'assessment-alt' | 'sql' }[] = [
   { dow: 1, session: 'assessment-gca' },
+  { dow: 2, session: 'sql' },
   { dow: 3, session: 'build' },
+  { dow: 4, session: 'sql' },
   { dow: 5, session: 'assessment-alt' },
 ]
+
+/** Graded SQL (data/exercises/course/sql.ts): Tue and Thu from this date, SQL_PER_SESSION queries a session. */
+export const FORMAT_SQL_FROM = '2026-12-07'
+export const SQL_PER_SESSION = 4

@@ -172,8 +172,9 @@ test('the skill graph caught up: each new skill is defined, primed and produced 
     assert.ok(all.some((e) => e.skills.includes(id) && isFromScratch(e)), `${id}: a from-scratch rep`)
     assert.ok(TARGETS.some((t) => t.prerequisiteSkills.includes(id) || t.blocks.some((b) => b.skills.includes(id))) || PLAN_UNITS.some((u) => u.sections.some((sid) => SECTION.get(sid)!.exercises.some((e) => e.skills.includes(id)))), `${id}: needed by a scheduled problem or ladder`)
   }
-  // No skill was added that nothing uses.
-  for (const k of SKILLS) assert.ok(all.some((e) => e.skills.includes(k.id) || e.prerequisites.includes(k.id)), `${k.id} is used`)
+  // No skill was added that nothing uses (in the 90-day modules, or in the course's own content such as graded SQL).
+  const course = Object.values(EXERCISE_BY_ID)
+  for (const k of SKILLS) assert.ok([...all, ...course].some((e) => e.skills.includes(k.id) || e.prerequisites.includes(k.id)), `${k.id} is used`)
 })
 
 test('bridges are code-first and end on a miniature analogue written from a signature', () => {

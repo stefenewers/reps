@@ -209,6 +209,13 @@ const SPECS: ConceptSpec[] = [
     shape: ['Name the bounds: rows, cols (or top, bottom, left, right).', 'Change cells in an order that never overwrites something you still need.', 'When a change depends on the original values, record first and change after.'],
   },
   {
+    id: 'sql',
+    title: 'SQL',
+    primers: ['sql-basics'],
+    whyItMatters: 'HackerRank-style online assessments often include a SQL question, and analyst roles are mostly SQL: joins, aggregation, NULLs and window functions on realistic tables.',
+    shape: ['Say which rows you need, then which table holds each column.', 'Join, filter rows, group, filter groups, then select and sort.', 'Check NULLs, ties and duplicates before submitting.'],
+  },
+  {
     id: 'complexity',
     title: 'Complexity and talking it through',
     primers: ['interview-craft'],
