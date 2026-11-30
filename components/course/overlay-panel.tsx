@@ -126,11 +126,11 @@ export default function OverlayPanel() {
       )}
       <div data-testid="prep-timed">
         <p className="label">1 · Timed, {TIMED_MINUTES} min each, unlabeled</p>
-        <p className="text-[13px] text-muted">Before you type: say the approach and its time and space out loud, as you would to an interviewer.</p>
+        <p className="text-[13px] text-muted">Each opens with a plan box: write the approach and its time and space first, say it out loud, then code. It is compared with the reference after you pass.</p>
         <ul className="mt-1 flex flex-col gap-1">
           {prep.timed.map((id, i) => (
             <li key={id}>
-              <Link className="text-[14px] font-medium underline underline-offset-2" href={`/rep/${id}`}>
+              <Link className="text-[14px] font-medium underline underline-offset-2" href={`/rep/${id}?plan=1&mode=interview`}>
                 Problem {i + 1}
               </Link>
             </li>

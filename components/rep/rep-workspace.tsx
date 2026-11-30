@@ -1,5 +1,6 @@
 'use client'
 
+import PlanFirst from '@/components/rep/plan-first'
 import './focus.css'
 
 import dynamic from 'next/dynamic'
@@ -130,7 +131,7 @@ function saveLocalDraft(id: string, code: string) {
   }
 }
 
-export default function RepWorkspace({ exerciseId, sessionId, fromId, initialMode }: { exerciseId: string; sessionId?: string; fromId?: string; initialMode?: Mode }) {
+export default function RepWorkspace({ exerciseId, sessionId, fromId, initialMode, planFirst }: { exerciseId: string; sessionId?: string; fromId?: string; initialMode?: Mode; planFirst?: boolean }) {
   const router = useRouter()
   const { repo, attempts, mastery, today, loaded } = useReps()
   const exercise = findExercise(repo, exerciseId)
@@ -149,7 +150,7 @@ export default function RepWorkspace({ exerciseId, sessionId, fromId, initialMod
   const lockDay = DAY_BY_DATE[DAY_OF_EXERCISE[exercise.id]]
   const gate = !session && lockDay ? lockedByGate(lockDay, exercise.id, attempts) : undefined
   if (gate) return <GateLock gate={gate} attempts={attempts} exercise={exercise} />
-  return <Workspace key={exercise.id} exercise={exercise} session={session} fromId={fromId} initialMode={initialMode} router={router} ctx={{ repo, attempts, mastery, today, loaded }} />
+  return <Workspace key={exercise.id} exercise={exercise} session={session} fromId={fromId} initialMode={initialMode} planFirst={planFirst} router={router} ctx={{ repo, attempts, mastery, today, loaded }} />
 }
 
 /** Behind an uncleared mastery check: no way round it, only through it. */
@@ -212,11 +213,13 @@ interface WorkspaceProps {
   session: ReturnType<typeof getSession>
   fromId?: string
   initialMode?: Mode
+  /** Timed problems from Prep: write the plan (approach, time, space) before coding. */
+  planFirst?: boolean
   router: ReturnType<typeof useRouter>
   ctx: Pick<ReturnType<typeof useReps>, 'repo' | 'attempts' | 'mastery' | 'today' | 'loaded'>
 }
 
-function Workspace({ exercise: ex, session, fromId, initialMode, router, ctx }: WorkspaceProps) {
+function Workspace({ exercise: ex, session, fromId, initialMode, planFirst, router, ctx }: WorkspaceProps) {
   const { repo, attempts, mastery, today, loaded } = ctx
   const dayDate = DAY_OF_EXERCISE[fromId ?? ex.id] ?? today
   const day = DAY_BY_DATE[dayDate]
@@ -865,7 +868,8 @@ function Workspace({ exercise: ex, session, fromId, initialMode, router, ctx }: 
   const runnable = ex.kind === 'code' || ex.kind === 'reorder'
   const testsPassed = result?.tests.filter((t) => t.passed).length ?? 0
   const testsTotal = result?.tests.length ?? 0
-  const hasFeedback = Boolean(coachError || (coachBusy && ['same', 'harder', 'easier'].includes(coachBusy)) || aiFeedback || result || showComplexity || (phase === 'failed' && !runnable))
+  const planning = Boolean(planFirst && ex.kind === 'code')
+  const hasFeedback = Boolean(planning || coachError || (coachBusy && ['same', 'harder', 'easier'].includes(coachBusy)) || aiFeedback || result || showComplexity || (phase === 'failed' && !runnable))
   const evidence = ex.skills.map(skillName)
   const runLabel = isDebug ? 'Run tests' : 'Run'
   const submitLabel = isDebug ? 'Submit fix' : 'Submit'
@@ -1390,6 +1394,7 @@ function Workspace({ exercise: ex, session, fromId, initialMode, router, ctx }: 
             </p>
             {hasFeedback && (
               <div className="fade-in results-pane max-h-[44%] shrink-0 overflow-y-auto bg-bg px-4 py-3" aria-label="Test results">
+                {planning && <PlanFirst ex={ex} passed={passed} repo={repo} today={today} />}
                 {coachError && <p className="mb-2 text-[13px] text-warn">{coachError}</p>}
                 {coachBusy && ['same', 'harder', 'easier'].includes(coachBusy) && <p className="mb-2 text-[13px] text-muted">Getting another rep and checking it runs…</p>}
                 {phase === 'failed' && ex.kind === 'choice' && <FailLine>Not quite. Try another option.</FailLine>}

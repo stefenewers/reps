@@ -13,5 +13,5 @@ export default async function RepPage({ params, searchParams }: PageProps<'/rep/
   const s = typeof sp.s === 'string' ? sp.s : undefined
   const from = typeof sp.from === 'string' ? sp.from : undefined
   const mode = sp.mode === 'interview' || sp.mode === 'practice' || sp.mode === 'learn' ? sp.mode : undefined
-  return <RepWorkspace exerciseId={exerciseId} sessionId={s} fromId={from} initialMode={mode} />
+  return <RepWorkspace exerciseId={exerciseId} sessionId={s} fromId={from} initialMode={mode} planFirst={sp.plan === '1'} />
 }
