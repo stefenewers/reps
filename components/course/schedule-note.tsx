@@ -27,7 +27,7 @@ export default function ScheduleNote({ lessonId, week }: { lessonId: string; wee
           ? `This lesson belongs to ${place.label} of the must-know list; Today brings it in when that unit starts.`
           : place.tone === 'prep'
             ? `This lesson is taught in Prep, from ${PREP_START_LABEL}.`
-            : 'This lesson is in the big-tech pack: only if you get a big-tech interview. Progress on it still counts.'}{' '}
+            : 'This lesson is in the big-tech level-up, required Jan 19–Feb 27. Progress on it before then counts.'}{' '}
         Reading it now is fine. It is not counted, and{' '}
         <Link href="/" className="font-medium underline underline-offset-2">
           Today

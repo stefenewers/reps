@@ -18,11 +18,11 @@ test('the daily target: 10 in week 1, 12 in week 2, 15 in week 3; from Nov 16 Sp
   assert.equal(courseDay('2026-12-25').holiday, 'Christmas Day')
 })
 
-test('a holiday week asks only for its training days: Prep Christmas week (Mon–Wed) 18, New Year week (Mon–Wed, Sat) 24', () => {
-  const w9 = weekProgress(9, '2026-12-27', fill(trainingDays(9), 6))
-  assert.deepEqual([trainingDays(9), w9.target, w9.done, w9.status], [['2026-12-21', '2026-12-22', '2026-12-23'], 18, 18, 'on-track'])
-  const w10 = weekProgress(10, '2027-01-03', fill(trainingDays(10), 6))
-  assert.deepEqual([trainingDays(10), w10.target, w10.status], [['2026-12-28', '2026-12-29', '2026-12-30', '2027-01-02'], 24, 'on-track'])
+test('a holiday week asks only for its training days: light Christmas week (Mon–Wed) 12, New Year week (Mon–Wed, Sat) 16', () => {
+  const w9 = weekProgress(9, '2026-12-27', fill(trainingDays(9), 4))
+  assert.deepEqual([trainingDays(9), w9.target, w9.done, w9.status], [['2026-12-21', '2026-12-22', '2026-12-23'], 12, 12, 'on-track'])
+  const w10 = weekProgress(10, '2027-01-03', fill(trainingDays(10), 4))
+  assert.deepEqual([trainingDays(10), w10.target, w10.status], [['2026-12-28', '2026-12-29', '2026-12-30', '2027-01-02'], 16, 'on-track'])
 })
 
 test('Saturday is optional recovery: it shows what would close the week, and owes nothing', () => {

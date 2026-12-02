@@ -10,7 +10,7 @@ import { useReps } from '@/components/reps-provider'
 import { useCourseDay } from '@/components/use-course-day'
 import { CONCEPT_BY_ID } from '@/data/concepts'
 import { COURSE_TARGET, courseWeekOf, PHASE_LABEL } from '@/data/course/calendar'
-import { BIG_TECH_LABEL, BIG_TECH_PACK, DP_WEEK_LABEL, HARD_CUTOFF, MOCKS_FROM_LABEL, OFFER_GOAL, PREP_START, SPRINT_END, SPRINT_END_LABEL, SPRINT_START, SPRINT_UNITS, isBigTech } from '@/data/course/sprint'
+import { BIG_TECH_LABEL, BIG_TECH_PACK, LEVELUP_LABEL, LEVELUP_START, LIGHT_LABEL, MOCKS_FROM_LABEL, OFFER_GOAL, PREP_START, SPRINT_END, SPRINT_END_LABEL, SPRINT_START, SPRINT_UNITS, isBigTech } from '@/data/course/sprint'
 import { LAB_BY_ID, LESSON_BY_ID } from '@/data/course/lessons'
 import { WEEKS } from '@/data/course/weeks'
 import { appliedByUnitOn } from '@/data/course/applied'
@@ -503,8 +503,8 @@ function SprintRoadView({ statuses, weeks, prepStart }: { statuses: UnitStatus[]
           <h1 className="headline">Road to Ready</h1>
           <p className="mt-3 max-w-[720px] text-[16px] leading-relaxed text-ink-2" data-testid="road-sprint-note">
             Finish the must-know list by {shortDate(SPRINT_END)}: {sprint.map((s) => s.unit.title).join(' → ')}. Prep starts the day after it is done ({prepStart < PREP_START ? shortDate(prepStart) : `${shortDate(PREP_START)} at the latest`}): timed problems,
-            format practice, the AI project and stories. Interviews in January, <span className="font-semibold text-ink">an offer by {shortDate(OFFER_GOAL)}</span>;{' '}
-            {shortDate(HARD_CUTOFF)} is the hard cutoff.
+            format practice, the AI project and stories. Light days {LIGHT_LABEL} while traveling, the big-tech level-up {LEVELUP_LABEL}, applying from mid-January,
+            interviews February to April, <span className="font-semibold text-ink">an offer by {shortDate(OFFER_GOAL)}</span>.
           </p>
           <div className="mt-6 rounded-2xl bg-shell p-5 text-shell-ink sm:p-6">
             <p className="num text-[13px] text-shell-muted">
@@ -535,7 +535,7 @@ function SprintRoadView({ statuses, weeks, prepStart }: { statuses: UnitStatus[]
           <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">Two timed problems a day, 30 minutes each, unlabeled, from units you have passed.</li>
           <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">Format practice Mon–Sat: CodeSignal-style 4-level builds, API integration, debugging, SQL.</li>
           <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">The AI project: discovery, structured output, tools, retrieval, evals, write-up.</li>
-          <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">A story a day, 1D DP in the week of {DP_WEEK_LABEL}, review; mocks from {MOCKS_FROM_LABEL} on ready units.</li>
+          <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">A story a day and review. Light days {LIGHT_LABEL}: one timed problem, review and a story. Mocks from {MOCKS_FROM_LABEL} on ready units.</li>
         </ul>
       </section>
 
@@ -543,10 +543,12 @@ function SprintRoadView({ statuses, weeks, prepStart }: { statuses: UnitStatus[]
         <h2 id="bigtech-h" className="section-title">
           {BIG_TECH_LABEL}
         </h2>
-        <p className="mt-1 text-[13.5px] text-muted">Deferred, not deleted: never required, and any progress on it still counts.</p>
+        <p className="mt-1 text-[13.5px] text-muted">
+          Graphs, 1D and 2D DP, BSTs, backtracking, tries: required {LEVELUP_LABEL}, about five new reps a day alongside Prep. Anything done earlier counts.
+        </p>
         <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {bigTech.map((u) => (
-            <UnitCard key={u.unit.id} u={u} index="Optional" statuses={statuses} onGoto={noop} />
+          {bigTech.map((u, i) => (
+            <UnitCard key={u.unit.id} u={u} index={today >= LEVELUP_START ? `Level-up ${i + 1} of ${bigTech.length}` : 'Level-up · a head start counts'} statuses={statuses} onGoto={noop} />
           ))}
         </ul>
       </section>

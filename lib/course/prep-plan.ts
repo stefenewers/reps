@@ -3,14 +3,14 @@ import { courseWeekOf, dayType } from '@/data/course/calendar'
 import { LAB_BY_ID, LESSON_BY_ID } from '@/data/course/lessons'
 import { FORMAT_ROTATION, SQL_CHECKLIST, STORY_PROMPTS, type StoryPrompt } from '@/data/course/prep-content'
 import type { DayPlan } from '@/data/course/schedule'
-import { DP_LIGHT, DP_WEEK, isBigTech, MOCK_UNITS, MOCKS_FROM, PREP_START, REVIEW_PER_DAY, SPRINT_START } from '@/data/course/sprint'
+import { inLight, isBigTech, LEVELUP_START, MOCK_UNITS, MOCKS_FROM, PREP_START, REVIEW_PER_DAY, SPRINT_START } from '@/data/course/sprint'
 import { prepStartFor } from '@/lib/course/phase'
 import type { AssessmentFormat } from '@/data/assessments'
 import { sqlNext } from '@/lib/course/assessment'
 import { labProgress } from '@/lib/course/labs'
 import { courseStatus, unitInventory, type UnitStatus } from '@/lib/course/routing'
 import { orderedReview, type ReviewPick, type SprintDay } from '@/lib/course/sprint-plan'
-import { sprintDayOn, type OverlayInput } from '@/lib/course/sprint-day'
+import { levelUpDayOn, sprintDayOn, type OverlayInput } from '@/lib/course/sprint-day'
 import { addDays, daysBetween, parseLocal } from '@/lib/dates'
 import type { Attempt } from '@/lib/types'
 
@@ -21,14 +21,19 @@ import type { Attempt } from '@/lib/types'
  *  2. Format practice, rotating Mon–Sat: a CodeSignal-style 4-level build, API integration, debugging, SQL.
  *  3. The AI project ramp: structured output → tools → retrieval → evals → write-up.
  *  4. Behavioral: one STAR or project deep-dive prompt, saved under `story:<id>`.
- *  5. 1D DP: three reps a day in the week of Jan 4.
+ *  5. Level-up (Jan 19–Feb 27): the day's big-tech reps, checkpoints and builds (lib/course/sprint-day.ts), and the
+ *     next system-design lesson.
  *  6. Review: up to four pending review-queue items.
- * Sprint work that spilled (Prep’s first week (SPILL_END)) comes first. Derived every time; nothing stored.
+ * Sprint work that spilled (Prep’s first week (SPILL_END)) comes first. Light days (Dec 18–Jan 18, travel) keep only
+ * one timed problem, three review items and the story. Derived every time; nothing stored.
  */
 
 export const storyKey = (id: string) => `story:${id}`
 export const TIMED_MINUTES = 30
 export const TIMED_PER_DAY = 2
+/** Light days (travel): one timed problem, three review items. */
+export const LIGHT_TIMED = 1
+export const LIGHT_REVIEW = 3
 
 export interface PrepFormat {
   kind: 'codesignal' | 'api' | 'debug' | 'sql' | 'assessment'
@@ -63,19 +68,33 @@ export const AI_RAMP: AiStep[] = [
   { key: 'write-up', title: 'Write-up: the customer workflow, end to end', labId: 'lab-fde-workflow', outside: true }
 ]
 
+/** Light system design for entry-level loops, one lesson at a time from LEVELUP_START. */
+export const DESIGN_RAMP: AiStep[] = [
+  { key: 'apis', title: 'APIs: contracts, status codes, versioning', lessonId: 'sd-apis' },
+  { key: 'persistence', title: 'Persistence: what to store and how to query it', lessonId: 'sd-persistence' },
+  { key: 'auth', title: 'Auth and permissions', lessonId: 'sd-auth-permissions' },
+  { key: 'production', title: 'Production awareness: failure, retries, monitoring', lessonId: 'sd-production-awareness' },
+  { key: 'cases', title: 'Design cases: talk one through in 20 minutes', lessonId: 'sd-design-cases' }
+]
+
 export interface PrepDay {
   date: string
   plan: DayPlan
-  /** Reps the day asks for: timed problems, review, 1D DP, and any sprint carry-over. */
+  /** Reps the day asks for: timed problems, review, Level-up work, and any sprint carry-over. */
   target: number
   timed: string[]
   format?: PrepFormat
   ai?: AiStep
   story?: StoryPrompt
-  dp: string[]
+  /** The next system-design lesson (Level-up on). */
+  design?: AiStep
   review: ReviewPick[]
   /** Sprint work spilled into Prep’s first week (SPILL_END) (required, first). */
   carry?: SprintDay
+  /** Level-up work for the day (required, from LEVELUP_START). */
+  learn?: SprintDay
+  /** A light (travel) day. */
+  light: boolean
 }
 
 const passedOk = (a: Attempt) => a.passed && a.completedAt && !a.solutionViewed
@@ -92,7 +111,7 @@ export function readyStatuses(date: string, input: OverlayInput): UnitStatus[] {
  * Two timed problems from ready units, unlabeled: first any timed miss now three or more days old and not passed
  * since, then problems never passed, then those passed longest ago; at most one per unit.
  */
-export function timedPicks(date: string, input: OverlayInput, ready: UnitStatus[]): string[] {
+export function timedPicks(date: string, input: OverlayInput, ready: UnitStatus[], perDay: number = TIMED_PER_DAY): string[] {
   const before = input.attempts.filter((a) => a.date < date)
   const lastPass = new Map<string, string>()
   const lastMiss = new Map<string, string>()
@@ -118,7 +137,7 @@ export function timedPicks(date: string, input: OverlayInput, ready: UnitStatus[
   const out: string[] = []
   const units = new Set<string>()
   for (const c of ordered) {
-    if (out.length >= TIMED_PER_DAY) break
+    if (out.length >= perDay) break
     if (units.has(c.unitId)) continue
     out.push(c.id)
     units.add(c.unitId)
@@ -183,11 +202,10 @@ export function storyFor(date: string, state?: (key: string) => unknown): StoryP
   return due ?? STORY_PROMPTS[Math.max(0, daysBetween(SPRINT_START, date)) % STORY_PROMPTS.length]
 }
 
-/** 1D DP in the week of Jan 4: the next three unpassed reps of DP_LIGHT. */
-export function dpFor(date: string, input: OverlayInput): string[] {
-  if (date < DP_WEEK.from || date > DP_WEEK.to) return []
-  const passed = new Set(input.attempts.filter((a) => a.date < date && passedOk(a)).map((a) => a.exerciseId))
-  return DP_LIGHT.filter((id) => input.exercises[id] && !passed.has(id)).slice(0, DP_WEEK.perDay)
+/** The next system-design lesson not read yet, from LEVELUP_START. */
+export function designStepFor(date: string, state?: (key: string) => unknown): AiStep | undefined {
+  if (date < LEVELUP_START) return undefined
+  return DESIGN_RAMP.find((s) => s.lessonId && LESSON_BY_ID[s.lessonId] && !state?.(`lesson:${s.lessonId}`))
 }
 
 const cache = new WeakMap<object, Map<string, PrepDay | null>>()
@@ -198,29 +216,34 @@ export function prepDayOn(date: string, input: OverlayInput & { state?: (key: st
   let byDate = cache.get(input)
   if (!byDate) cache.set(input, (byDate = new Map()))
   if (byDate.has(date)) return byDate.get(date) ?? undefined
+  const light = inLight(date)
   const ready = readyStatuses(date, input)
   const carry = sprintDayOn(date, input)
-  const timed = timedPicks(date, input, ready)
-  const dp = dpFor(date, input)
+  const learn = light ? undefined : levelUpDayOn(date, input)
+  const timed = timedPicks(date, input, ready, light ? LIGHT_TIMED : TIMED_PER_DAY)
   const before = input.attempts.filter((a) => a.date < date)
-  const taken = new Set([...timed, ...dp, ...(carry?.newReps.map((r) => r.exerciseId) ?? [])])
+  const taken = new Set([...timed, ...(carry?.newReps.map((r) => r.exerciseId) ?? []), ...(learn?.newReps.map((r) => r.exerciseId) ?? [])])
   const review = orderedReview({ review: input.review ?? [], exercises: input.exercises, mastery: input.mastery, attempts: before })
     .filter((r) => !taken.has(r.exerciseId))
-    .slice(0, REVIEW_PER_DAY)
-  const format = formatFor(date, input)
-  const ai = aiStepFor(input)
+    .slice(0, light ? LIGHT_REVIEW : REVIEW_PER_DAY)
+  const format = light ? undefined : formatFor(date, input)
+  const ai = light ? undefined : aiStepFor(input)
+  const design = light ? undefined : designStepFor(date, input.state)
   const story = storyFor(date, input.state)
   const carryReps = carry ? carry.target : 0
+  const learnReps = learn ? learn.target : 0
   const plan: DayPlan = {
     date,
     week: courseWeekOf(date),
-    focusUnits: carry?.focusUnits ?? [],
-    gatesDue: carry?.gatesDue ?? [],
-    labsDue: carry?.labsDue ?? [],
+    focusUnits: [...(carry?.focusUnits ?? []), ...(learn?.focusUnits ?? [])],
+    gatesDue: [...(carry?.gatesDue ?? []), ...(learn?.gatesDue ?? [])],
+    labsDue: [...(carry?.labsDue ?? []), ...(learn?.labsDue ?? [])],
     targetsDue: [],
-    theme: `Prep: ${TIMED_PER_DAY} timed problems, ${format?.title ?? 'review'}${ai ? `, AI: ${ai.title}` : ''}${dp.length ? ', 1D DP' : ''}`
+    theme: light
+      ? 'Light day: one timed problem, review, a story'
+      : `Prep: ${learn?.newReps.length || learn?.gates.length ? `${learn.theme}, ` : ''}${timed.length} timed problems, ${format?.title ?? 'review'}${ai ? `, AI: ${ai.title}` : ''}`
   }
-  const day: PrepDay = { date, plan, target: timed.length + review.length + dp.length + carryReps, timed, format, ai, story, dp, review, carry }
+  const day: PrepDay = { date, plan, target: timed.length + review.length + carryReps + learnReps, timed, format, ai, story, design, review, carry, learn, light }
   byDate.set(date, day)
   return day
 }

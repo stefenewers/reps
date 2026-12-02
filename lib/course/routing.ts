@@ -1,6 +1,6 @@
 import { COURSE_START } from '@/data/course/calendar'
 import { GATE_BY_ID, GATE_OF_EXERCISE, type MasteryGate } from '@/data/course/gates'
-import { BIG_TECH_PACK, SPRINT_LABS, SPRINT_PATHS, SPRINT_PREREQS, SPRINT_START, SPRINT_UNITS, isBigTech, isSprintUnit } from '@/data/course/sprint'
+import { BIG_TECH_PACK, LEVELUP_START, SPRINT_LABS, SPRINT_PATHS, SPRINT_PREREQS, SPRINT_START, SPRINT_UNITS, isBigTech, isSprintUnit } from '@/data/course/sprint'
 import { UNITS, type LearningUnit } from '@/data/course/units'
 import { gateClean, masteryEvidence, validAttempt } from '@/lib/course/credit'
 import type { SkillMastery } from '@/lib/mastery'
@@ -313,7 +313,7 @@ export function courseQueue(statuses: UnitStatus[], ctx: CourseContext, solvedLc
   const passed = passedIds(ctx.attempts)
   const frontier = statuses.find((s) => s.state !== 'ready' && s.state !== 'maintenance')
   const horizon = (frontier?.unit.week ?? 14) + 1
-  // From SPRINT_START the horizon is the sprint list: its units may be required; the big-tech pack only offers extras; the rest waits.
+  // From SPRINT_START the horizon is the sprint list: its units may be required; the big-tech pack offers extras until LEVELUP_START, then is required; the rest waits.
   const sprint = ctx.today >= SPRINT_START
   const out: CourseQueueItem[] = []
   const extras: CourseQueueItem[] = []
@@ -322,7 +322,8 @@ export function courseQueue(statuses: UnitStatus[], ctx: CourseContext, solvedLc
     const ready = s.state === 'ready' || s.state === 'maintenance'
     if (sprint ? !ready && !isSprintUnit(s.unit.id) && !isBigTech(s.unit.id) : s.unit.week > horizon) continue
     const { unit } = s
-    if (sprint && isBigTech(unit.id) && !ready) {
+    // Big-tech units are extras until the Level-up, required from it.
+    if (sprint && isBigTech(unit.id) && !ready && ctx.today < LEVELUP_START) {
       for (const e of [...s.path, ...unitInventory(unit, ctx)])
         if (!passed.has(e.id) && e.kind !== 'choice' && e.kind !== 'explain') extras.push({ key: e.id, unitId: unit.id, purpose: 'extra', exerciseId: e.id, required: false })
       continue

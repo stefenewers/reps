@@ -8,7 +8,8 @@ import { SECTION_BY_ID } from '@/data/course'
 import { doubleDaysFrom } from '@/data/course/calendar'
 import { phaseFor } from '@/lib/course/phase'
 import { LAB_BY_ID, LABS, LESSON_BY_ID } from '@/data/course/lessons'
-import { BIG_TECH_LABEL, SPILL_LABEL, SPRINT_END, SPRINT_END_LABEL } from '@/data/course/sprint'
+import { LEVELUP_LABEL, LIGHT_LABEL, SPILL_LABEL, SPRINT_CAP, SPRINT_END, SPRINT_END_LABEL } from '@/data/course/sprint'
+import { jobSearchOn } from '@/data/course/job-search'
 import { EXERCISE_BY_ID } from '@/data/curriculum'
 import { labKey, type LabState } from '@/lib/course/labs'
 import { prepDayOn, storyFor, TIMED_MINUTES } from '@/lib/course/prep-plan'
@@ -20,7 +21,8 @@ import { shortDate } from '@/lib/dates'
 
 /**
  * Today from Nov 16: the Sprint's numbers (target, review block, behind-by, when it ends) or Prep's template
- * (timed problems, format practice, the AI ramp, a story prompt, 1D DP, review). Everything derived.
+ * (Level-up work, timed problems, format practice, the AI ramp, a story prompt, light system design, review, the job
+ * search). Everything derived.
  */
 export default function OverlayPanel() {
   const { attempts, mastery, reviews, repo, today, version } = useReps()
@@ -62,7 +64,7 @@ export default function OverlayPanel() {
         </p>
         {sprint.behindBy > 0 && (
           <p className="mt-1 text-[13.5px] font-semibold text-repair" data-testid="sprint-behind">
-            Behind by {sprint.behindBy}: even 24 a day cannot hold it all, so the lowest-priority work (linked lists, then binary search) moves to {SPILL_LABEL}.
+            Behind by {sprint.behindBy}: even {SPRINT_CAP} a day cannot hold it all, so the lowest-priority work (linked lists, then binary search) moves to {SPILL_LABEL}.
           </p>
         )}
         {day && day.review.length > 0 && (
@@ -73,7 +75,7 @@ export default function OverlayPanel() {
         )}
         {day && (
           <p className="num mt-1 text-[12.5px] text-muted">
-            About {Math.round(day.minutes.low / 6) / 10}–{Math.round(day.minutes.high / 6) / 10} h today. Through {shortDate(SPRINT_END)}. The {BIG_TECH_LABEL.toLowerCase()} stays open as optional practice.
+            About {Math.round(day.minutes.low / 6) / 10}–{Math.round(day.minutes.high / 6) / 10} h today. Through {shortDate(SPRINT_END)}. Then light days {LIGHT_LABEL}, and the big-tech level-up {LEVELUP_LABEL}.
           </p>
         )}
         {lane && (
@@ -116,13 +118,36 @@ export default function OverlayPanel() {
   }
 
   if (!prep) return null
+  const job = jobSearchOn(today)
+  const learn = prep.learn
   return (
-    <section className="mt-5 flex flex-col gap-3 rounded-2xl bg-surface px-4 py-3.5" data-testid="prep-panel">
-      <p className="text-[14.5px] font-semibold">Prep: interview practice from ready units</p>
+    <section className="mt-5 flex flex-col gap-3 rounded-2xl bg-surface px-4 py-3.5" data-testid="prep-panel" data-light={prep.light || undefined}>
+      <p className="text-[14.5px] font-semibold">
+        {prep.light ? `Light day (${LIGHT_LABEL}): keep it warm, nothing new` : learn ? `Level-up and Prep (${LEVELUP_LABEL})` : 'Prep: interview practice from ready units'}
+      </p>
       {prep.carry && (
         <p className="text-[13.5px] font-semibold text-repair" data-testid="prep-carry">
           Sprint carry-over first: {prep.carry.newReps.length + prep.carry.gates.length} items ({prep.carry.theme.replace('Sprint carry-over: ', '')}).
         </p>
+      )}
+      {learn && (learn.newReps.length > 0 || learn.gates.length > 0 || learn.repairs.length > 0 || learn.labsDue.length > 0) && (
+        <div data-testid="prep-learn">
+          <p className="label">Level-up first: {learn.theme.replace(/^Level-up( carry-over)?: /, '')}</p>
+          {learn.behindBy > 0 && <p className="text-[13px] font-semibold text-repair">Behind by {learn.behindBy}: it stays first in line until it is done.</p>}
+          <span className="flex flex-wrap gap-x-3">
+            {[...learn.repairs, ...learn.newReps.map((r) => r.exerciseId)].map((id) => (
+              <Link key={id} className="text-[14px] font-medium underline underline-offset-2" href={`/rep/${id}`}>
+                {title(id)}
+              </Link>
+            ))}
+          </span>
+          {learn.gates.length > 0 && <p className="text-[13px] text-ink-2">Checkpoints today: {learn.gates.map((g) => g.gateId).join(' · ')} (from the checkpoint card).</p>}
+          {learn.labsDue.map((id) => (
+            <Link key={id} className="text-[14px] font-medium underline underline-offset-2" href={`/lab/${id}`}>
+              Build: {LAB_BY_ID[id]?.title ?? id}
+            </Link>
+          ))}
+        </div>
       )}
       <div data-testid="prep-timed">
         <p className="label">1 · Timed, {TIMED_MINUTES} min each, unlabeled</p>
@@ -202,15 +227,28 @@ export default function OverlayPanel() {
         </div>
       )}
       {prep.story && <StoryCard key={prep.story.id} prompt={prep.story} label="4" />}
-      {prep.dp.length > 0 && (
-        <p className="text-[13px] text-ink-2" data-testid="prep-dp">
-          5 · 1D DP: {prep.dp.map(title).join(' · ')}
+      {prep.design && prep.design.lessonId && LESSON_BY_ID[prep.design.lessonId] && (
+        <p className="text-[13px] text-ink-2" data-testid="prep-design">
+          5 · System design, light:{' '}
+          <Link className="underline underline-offset-2" href={`/learn/${prep.design.lessonId}`}>
+            {LESSON_BY_ID[prep.design.lessonId].title}
+          </Link>
         </p>
       )}
       {prep.review.length > 0 && (
         <p className="text-[13px] text-ink-2" data-testid="prep-review">
           6 · Review: {prep.review.map((r) => title(r.exerciseId)).join(' · ')}
         </p>
+      )}
+      {job && (
+        <div className="border-t border-line pt-2.5" data-testid="job-search" data-stage={job.key}>
+          <p className="text-[13.5px] font-semibold">{job.title} · outside the app</p>
+          <ul className="ml-4 list-disc text-[13px] text-ink-2">
+            {job.items.map((x, i) => (
+              <li key={i}>{x}</li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   )

@@ -1,13 +1,13 @@
 'use client'
 
 import { IconCheck, IconLock } from '@/components/icons'
-import { HARD_CUTOFF, OFFER_GOAL, PREP_START, SPRINT_UNITS } from '@/data/course/sprint'
+import { LEVELUP_LABEL, LEVELUP_START, OFFER_GOAL, PREP_START, SPRINT_UNITS } from '@/data/course/sprint'
 import type { UnitStatus } from '@/lib/course/routing'
 import { shortDate } from '@/lib/dates'
 
 /**
  * The road from Nov 16 (data/course/sprint.ts): weeks 1–3 done, the ten must-know units in sprint order, then
- * Prep, interviews in January and an offer by Jan 31. Shared by Today's strip and the Road page.
+ * Prep, the big-tech level-up, interviews February to April and an offer by Apr 30. Shared by Today's strip and the Road page.
  */
 
 export type NodeState = 'complete' | 'active' | 'ready' | 'locked' | 'upcoming'
@@ -58,9 +58,10 @@ export function sprintRoad(statuses: UnitStatus[], today: string): { nodes: Road
       left: unitLeft(s),
       state: isReady(s) ? 'complete' : s === firstOpen ? 'active' : s.locked ? 'locked' : 'ready'
     })),
-    { key: 'prep', label: 'Prep', title: `Interview practice from ${shortDate(PREP_START)}`, state: today >= PREP_START ? 'active' : 'upcoming' },
-    { key: 'interviews', label: 'Interviews', title: 'Interviews in January', state: 'upcoming' },
-    { key: 'offer', label: `Offer · ${shortDate(OFFER_GOAL)}`, title: `An offer by ${shortDate(OFFER_GOAL)}; ${shortDate(HARD_CUTOFF)} is the hard cutoff`, state: 'upcoming' }
+    { key: 'prep', label: 'Prep', title: `Interview practice from ${shortDate(PREP_START)}`, state: today >= LEVELUP_START ? 'complete' : today >= PREP_START ? 'active' : 'upcoming' },
+    { key: 'levelup', label: 'Level-up', title: `The big-tech units, ${LEVELUP_LABEL}`, state: today >= LEVELUP_START ? 'active' : 'upcoming' },
+    { key: 'interviews', label: 'Interviews', title: 'Applying from mid-January, interviews February to April', state: 'upcoming' },
+    { key: 'offer', label: `Offer · ${shortDate(OFFER_GOAL)}`, title: `An offer by ${shortDate(OFFER_GOAL)}`, state: 'upcoming' }
   ]
   return { nodes, left: units.reduce((n, s) => n + unitLeft(s), 0), done: units.filter(isReady).length }
 }

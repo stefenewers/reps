@@ -1,5 +1,5 @@
 import { addDays, parseLocal } from '@/lib/dates'
-import { inPrep, inSprint, PREP_REST, SPRINT_REST_WEEKDAY, SATURDAY_SHARE, SPRINT_DOUBLE_DAYS, SPRINT_FLOOR, SPRINT_REST, SPRINT_START, sprintEveryDay } from '@/data/course/sprint'
+import { inLight, inPrep, inSprint, PREP_REST, SPRINT_REST_WEEKDAY, SATURDAY_SHARE, SPRINT_DOUBLE_DAYS, sprintFloorOn, SPRINT_REST, SPRINT_START, sprintEveryDay } from '@/data/course/sprint'
 
 /**
  * Reps 2.0: the 14-week course to the February 1 interview-start checkpoint
@@ -110,8 +110,9 @@ export function dailyTarget(week: number): number {
   return 15
 }
 
-/** Prep's nominal rep count for a day: two timed problems and up to four review items. */
+/** Prep's nominal rep count for a day: two timed problems and up to four review items (light days: one and three). */
 export const PREP_NOMINAL = 6
+export const PREP_LIGHT_NOMINAL = 4
 
 /**
  * The daily target on a date. Before SPRINT_START: the week's target, exactly as before. In the Sprint: the floor
@@ -119,8 +120,8 @@ export const PREP_NOMINAL = 6
  */
 export function dailyTargetOn(date: string): number {
   if (date < SPRINT_START) return dailyTarget(courseWeekOf(date))
-  if (inSprint(date)) return parseLocal(date).getDay() === 6 && !sprintEveryDay(date) ? Math.round(SPRINT_FLOOR * SATURDAY_SHARE) : SPRINT_FLOOR
-  return PREP_NOMINAL
+  if (inSprint(date)) return parseLocal(date).getDay() === 6 && !sprintEveryDay(date) ? Math.round(sprintFloorOn(date) * SATURDAY_SHARE) : sprintFloorOn(date)
+  return inLight(date) ? PREP_LIGHT_NOMINAL : PREP_NOMINAL
 }
 
 /** Qualifying problems a week requires: its training days at their daily target (unchanged for weeks before the Sprint). */

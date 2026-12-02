@@ -3,15 +3,20 @@ import { GATE_BY_ID } from '@/data/course/gates'
 import { LAB_BY_ID } from '@/data/course/lessons'
 import type { DayPlan } from '@/data/course/schedule'
 import {
+  BIG_TECH_PACK,
+  LEVELUP_CAP,
+  LEVELUP_END,
+  LEVELUP_FLOOR,
+  LEVELUP_START,
   REVIEW_PER_DAY,
   SATURDAY_REDOS,
   SATURDAY_SHARE,
   SPILL_END,
   sprintEveryDay,
   SPILL_ORDER,
-  SPRINT_CAP,
+  sprintCapOn,
   SPRINT_END,
-  SPRINT_FLOOR,
+  sprintFloorOn,
   SPRINT_PREREQS,
   SPRINT_SKILLS,
   SPRINT_START,
@@ -36,7 +41,7 @@ import type { Attempt, Exercise, ReviewItem } from '@/lib/types'
  * and, on Saturdays, one unaided redo of LC 49 / LC 128 until each has one.
  *
  * Daily target = ceil(remaining required ÷ remaining training days) + the review
- * block, floor 20 and cap 24 on weekdays, Saturdays about 60%. When even 24 a day
+ * block, floor 15 and cap 18 on weekdays, Saturdays about 60%. When even the cap
  * cannot hold it, the plan says "behind by N" and spills the lowest-priority items
  * (linked lists, then binary search) into Prep’s first week (SPILL_END). Recomputed from attempts every
  * time: finish faster and the sprint ends early.
@@ -94,6 +99,57 @@ type Item =
   | { kind: 'gate'; id: string; unitId: string; variants: number; minutes: number }
   | { kind: 'lab'; id: string; unitId: string }
 
+/**
+ * What a plan covers. The Sprint (must-know units, review block, Saturday redos, spill into Prep) and the Level-up
+ * (the big-tech units, planned inside Prep: Prep has its own review, so none here) use the same planner.
+ */
+export interface PlanConfig {
+  key: 'sprint' | 'levelup'
+  units: readonly string[]
+  start: string
+  end: string
+  /** Weekday target bounds on a date. */
+  floor: (date: string) => number
+  cap: (date: string) => number
+  reviewPerDay: number
+  /** Weeks 1–3 units not ready yet come first (the Sprint only). */
+  catchUp: boolean
+  redos: boolean
+  spillOrder: string[]
+  spillEnd: string
+  label: string
+}
+
+export const SPRINT_CONFIG: PlanConfig = {
+  key: 'sprint',
+  units: SPRINT_UNITS,
+  start: SPRINT_START,
+  end: SPRINT_END,
+  floor: sprintFloorOn,
+  cap: sprintCapOn,
+  reviewPerDay: REVIEW_PER_DAY,
+  catchUp: true,
+  redos: true,
+  spillOrder: SPILL_ORDER,
+  spillEnd: SPILL_END,
+  label: 'Sprint'
+}
+
+export const LEVELUP_CONFIG: PlanConfig = {
+  key: 'levelup',
+  units: BIG_TECH_PACK,
+  start: LEVELUP_START,
+  end: LEVELUP_END,
+  floor: () => LEVELUP_FLOOR,
+  cap: () => LEVELUP_CAP,
+  reviewPerDay: 0,
+  catchUp: false,
+  redos: false,
+  spillOrder: [],
+  spillEnd: LEVELUP_END,
+  label: 'Level-up'
+}
+
 const isSaturday = (d: string) => parseLocal(d).getDay() === 6
 /** A lighter Saturday: Sprint Saturdays before SPRINT_EVERY_DAY_FROM. */
 const isLight = (d: string) => isSaturday(d) && !sprintEveryDay(d)
@@ -115,23 +171,24 @@ export function nextTrainingDay(date: string): string {
 }
 
 /** Weekday target for `remaining` reps over these days (weighted), plus the review block. */
-export function weekdayTarget(remaining: number, days: string[]): number {
-  if (!remaining) return REVIEW_PER_DAY
+export function weekdayTarget(remaining: number, days: string[], cfg: PlanConfig = SPRINT_CONFIG): number {
+  if (!remaining) return cfg.reviewPerDay
   const effective = days.reduce((n, d) => n + weight(d), 0) || 1
-  return Math.min(SPRINT_CAP, Math.max(SPRINT_FLOOR, Math.ceil(remaining / effective) + REVIEW_PER_DAY))
+  const on = days[0] ?? ''
+  return Math.min(cfg.cap(on), Math.max(cfg.floor(on), Math.ceil(remaining / effective) + cfg.reviewPerDay))
 }
 
 const dayTarget = (weekday: number, d: string) => (isLight(d) ? Math.round(weekday * SATURDAY_SHARE) : weekday)
 
 /** The sprint's required work in order (repairs, then each unit's unpassed path, checkpoints and labs). */
-export function requiredWork(input: SprintPlanInput): Item[] {
+export function requiredWork(input: SprintPlanInput, cfg: PlanConfig = SPRINT_CONFIG): Item[] {
   const passed = new Set(input.attempts.filter((a) => a.passed && a.completedAt && !a.solutionViewed).map((a) => a.exerciseId))
   const mins = (id: string) => input.exercises[id]?.minutes ?? 5
   const byId = new Map(input.statuses.map((s) => [s.unit.id, s]))
   const out: Item[] = []
   // Catch-up first: a weeks 1–3 unit that is not ready yet is what every sprint unit stands on.
-  const catchUp = input.statuses.filter((s) => s.unit.week <= 3 && !s.unit.sprintOnly && s.state !== 'ready' && s.state !== 'maintenance').map((s) => s.unit.id)
-  for (const id of [...catchUp, ...SPRINT_UNITS]) {
+  const catchUp = !cfg.catchUp ? [] : input.statuses.filter((s) => s.unit.week <= 3 && !s.unit.sprintOnly && s.state !== 'ready' && s.state !== 'maintenance').map((s) => s.unit.id)
+  for (const id of [...catchUp, ...cfg.units]) {
     const s = byId.get(id)
     if (!s) continue
     const ready = s.state === 'ready' || s.state === 'maintenance'
@@ -187,22 +244,23 @@ function redosOwed(entries: SolveEntry[]): { lc: number; title: string }[] {
 }
 
 /** The sprint plan from `date` (inclusive) to SPRINT_END, with any spill into Prep’s first week (SPILL_END). */
-export function sprintPlan(input: SprintPlanInput, date: string, opts: { double?: boolean } = {}): SprintPlan {
-  const start = date < SPRINT_START ? SPRINT_START : date
-  const days = trainingDaysBetween(start, SPRINT_END)
+export function sprintPlan(input: SprintPlanInput, date: string, opts: { double?: boolean; config?: PlanConfig } = {}): SprintPlan {
+  const cfg = opts.config ?? SPRINT_CONFIG
+  const start = date < cfg.start ? cfg.start : date
+  const days = trainingDaysBetween(start, cfg.end)
   // A doubled day also takes the next training day's share: its target and review block. Checkpoints and labs keep their
   // cold, next-day timing, so the ones tomorrow's plan held for a unit finished today still wait for tomorrow.
-  const extra = opts.double && days[0] === date ? sprintPlan(input, date).days[1] : undefined
-  const work = requiredWork(input)
+  const extra = opts.double && days[0] === date ? sprintPlan(input, date, { config: cfg }).days[1] : undefined
+  const work = requiredWork(input, cfg)
   let queue = [...work]
   const total = queue.reduce((n, x) => n + repCount(x), 0)
 
   // Capacity at the cap: if it cannot hold everything, defer the lowest-priority units' work (from the end of their paths).
-  const reviewAll = orderedReview(input)
-  const capacity = days.reduce((n, d) => n + dayTarget(SPRINT_CAP, d) - Math.min(REVIEW_PER_DAY, reviewAll.length), 0)
+  const reviewAll = cfg.reviewPerDay ? orderedReview(input) : []
+  const capacity = days.reduce((n, d) => n + dayTarget(cfg.cap(d), d) - Math.min(cfg.reviewPerDay, reviewAll.length), 0)
   const deferred: Item[] = []
   let over = total - capacity
-  for (const unitId of SPILL_ORDER) {
+  for (const unitId of cfg.spillOrder) {
     if (over <= 0) break
     const mine = queue.filter((x) => x.unitId === unitId)
     // Whole units go last-first: their labs and checkpoint, then path reps from the end.
@@ -227,7 +285,7 @@ export function sprintPlan(input: SprintPlanInput, date: string, opts: { double?
   const unlocked = (unitId: string, d: string) => prereqs(unitId).every((p) => readyOn.has(p) && readyOn.get(p)! <= d)
 
   const review = [...reviewAll]
-  let owed = redosOwed(input.entries)
+  let owed = cfg.redos ? redosOwed(input.entries) : []
   const out: SprintDay[] = []
 
   /** Fill one day from `list` with `room` reps: repairs, checkpoints whose path finished on an earlier day (cold), labs, then path reps of unlocked units, in order. */
@@ -261,10 +319,10 @@ export function sprintPlan(input: SprintPlanInput, date: string, opts: { double?
 
   let left = queue.reduce((n, x) => n + repCount(x), 0)
   days.forEach((d, i) => {
-    const weekday = weekdayTarget(left, days.slice(i))
+    const weekday = weekdayTarget(left, days.slice(i), cfg)
     const boost = i === 0 ? extra : undefined
     const target = dayTarget(weekday, d) + (boost?.target ?? 0)
-    const picks = review.splice(0, Math.min(REVIEW_PER_DAY * (boost ? 2 : 1), target))
+    const picks = review.splice(0, Math.min(cfg.reviewPerDay * (boost ? 2 : 1), target))
     const redo = isSaturday(d) && owed.length ? owed[0] : undefined
     if (redo) owed = owed.slice(1)
     const { taken, room } = fill(d, queue, Math.max(0, target - picks.length - (redo ? 1 : 0)))
@@ -273,7 +331,7 @@ export function sprintPlan(input: SprintPlanInput, date: string, opts: { double?
     // New work ran out today (the rest waits on a checkpoint tomorrow, or the sprint is done): more review fills the day;
     // with no review left either, the day asks only for what exists.
     const more = room > 0 && left > 0 ? review.splice(0, room) : []
-    out.push(dayOf(d, isLight(d) ? 'saturday' : 'weekday', target - Math.max(0, room - more.length), [...picks, ...more], redo, taken, input, 0))
+    out.push(dayOf(d, isLight(d) ? 'saturday' : 'weekday', target - Math.max(0, room - more.length), [...picks, ...more], redo, taken, input, 0, cfg))
   })
 
   // Anything the sprint days could not hold (deferred, or held back by timing) goes into Prep’s first week (SPILL_END), in required-work order
@@ -281,15 +339,16 @@ export function sprintPlan(input: SprintPlanInput, date: string, opts: { double?
   let rest = work.filter((x) => deferredSet.has(x) || queue.includes(x))
   const behindBy = rest.reduce((n, x) => n + repCount(x), 0)
   if (rest.length) {
-    const from = start > SPRINT_END ? start : addDays(SPRINT_END, 1)
-    let spillDays = trainingDaysBetween(from, SPILL_END)
+    const from = start > cfg.end ? start : addDays(cfg.end, 1)
+    let spillDays = trainingDaysBetween(from, cfg.spillEnd)
     // Past Dec 5 with sprint work still open: it stays first in line, a day's cap at a time.
     if (!spillDays.length && dayType(start) === 'training') spillDays = [start]
-    const per = spillDays.length === 1 && start > SPILL_END ? SPRINT_CAP : Math.min(SPRINT_CAP, Math.ceil(behindBy / Math.max(1, spillDays.length)))
+    // A day's share is at least the largest single item (a checkpoint's variants go together).
+    const per = spillDays.length === 1 && start > cfg.spillEnd ? cfg.cap(start) : Math.min(cfg.cap(from), Math.max(Math.ceil(behindBy / Math.max(1, spillDays.length)), ...rest.map(repCount)))
     for (const d of spillDays) {
       const { taken } = fill(d, rest, per)
       rest = rest.filter((x) => !taken.includes(x))
-      out.push(dayOf(d, 'spill', taken.reduce((n, x) => n + repCount(x), 0), [], undefined, taken, input, behindBy))
+      out.push(dayOf(d, 'spill', taken.reduce((n, x) => n + repCount(x), 0), [], undefined, taken, input, behindBy, cfg))
     }
     for (const day of out) day.behindBy = behindBy
   }
@@ -305,7 +364,8 @@ function dayOf(
   redo: SprintDay['redo'],
   taken: Item[],
   input: SprintPlanInput,
-  behindBy: number
+  behindBy: number,
+  cfg: PlanConfig = SPRINT_CONFIG
 ): SprintDay {
   const newReps = taken.filter((x): x is Extract<Item, { kind: 'rep' }> => x.kind === 'rep').map((x) => ({ exerciseId: x.id, unitId: x.unitId, minutes: x.minutes }))
   const gates = taken.filter((x): x is Extract<Item, { kind: 'gate' }> => x.kind === 'gate').map((x) => ({ gateId: x.id, unitId: x.unitId, variants: x.variants }))
@@ -325,7 +385,14 @@ function dayOf(
     gatesDue: gates.map((g) => g.gateId),
     labsDue: labs,
     targetsDue: [],
-    theme: kind === 'spill' ? `Sprint carry-over: ${titles.join(' + ')}` : titles.length ? `Sprint: ${titles.join(' + ')}` : 'Sprint work done: review, then the big-tech pack is optional',
+    theme:
+      kind === 'spill'
+        ? `${cfg.label} carry-over: ${titles.join(' + ')}`
+        : titles.length
+          ? `${cfg.label}: ${titles.join(' + ')}`
+          : cfg.key === 'sprint'
+            ? 'Sprint work done: review, then a head start on the big-tech level-up'
+            : 'Level-up work done: Prep only',
     target,
     review,
     redo,

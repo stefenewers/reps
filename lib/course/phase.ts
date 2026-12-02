@@ -1,5 +1,5 @@
 import { LABS } from '@/data/course/lessons'
-import { inSprint, MOCK_LEAD_DAYS, MOCKS_FROM, PREP_START, SPRINT_START } from '@/data/course/sprint'
+import { inSprint, LIGHT_FROM, MOCK_LEAD_DAYS, MOCKS_FROM, PREP_START, SPRINT_START } from '@/data/course/sprint'
 import { labProgress } from '@/lib/course/labs'
 import { sprintDoneBy, type OverlayInput } from '@/lib/course/sprint-day'
 import { addDays } from '@/lib/dates'
@@ -30,9 +30,10 @@ export function prepStartFor(input: OverlayInput): string {
   return start
 }
 
+/** Mocks: MOCK_LEAD_DAYS after Prep starts when that is before the light (travel) weeks, else MOCKS_FROM (after them). */
 export const mocksFromFor = (input: OverlayInput): string => {
   const early = addDays(prepStartFor(input), MOCK_LEAD_DAYS)
-  return early < MOCKS_FROM ? early : MOCKS_FROM
+  return early < LIGHT_FROM && early < MOCKS_FROM ? early : MOCKS_FROM
 }
 
 export type Phase = 'course' | 'sprint' | 'prep'

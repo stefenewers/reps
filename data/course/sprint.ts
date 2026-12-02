@@ -6,8 +6,7 @@
  *
  * - Sprint: finish the must-know material for mid-size, startup, enterprise and
  *   AI-company interviews. Weeks 1–3 are done and come back only as review.
- * - Big-tech pack: deferred, never deleted. Optional from SPRINT_START; any
- *   progress on it still counts.
+ * - Big-tech pack: optional from SPRINT_START, required in the Level-up (LEVELUP_START–LEVELUP_END).
  * - Prep: interview mode from PREP_START, independent of weeks 6–13.
  *
  * This file must not import the calendar (the calendar imports it).
@@ -15,8 +14,12 @@
 
 export const SPRINT_START = '2026-11-16'
 /**
- * Moved from Nov 30 / Dec 1 on Nov 29, after travel and illness: the Sprint runs every day (weekends included,
- * 5–6 hour days) from SPRINT_EVERY_DAY_FROM to Dec 17; Prep (interview practice only) runs Dec 18–Jan 18.
+ * The plan to April (set Dec 1, with family covering bills to April: maximize the time, practical 3–4 hour days):
+ * - Sprint, to Dec 17: the must-know list at about 15 a day, six days a week.
+ * - Light Prep, Dec 18–Jan 18 (Jamaica): 1–2 hours most days, one timed problem, review and a story. Nothing new.
+ * - Level-up, Jan 19–Feb 27: the big-tech units (graphs, DP, BSTs, backtracking, tries…) become required, about
+ *   5 new reps a day alongside Prep's timed problems, format practice and stories. Mocks from Jan 19.
+ * - Interviews, from Feb 28: Prep only. Networking and applying from mid-January (data/course/job-search.ts).
  */
 export const SPRINT_END = '2026-12-17'
 export const PREP_START = '2026-12-18'
@@ -28,8 +31,17 @@ export const sprintEveryDay = (date: string) => date >= SPRINT_EVERY_DAY_FROM &&
  * Sunday, chosen Nov 30 (a six-day week; the longest real streak was five days).
  */
 export const SPRINT_REST_WEEKDAY: number | null = 0
-/** Mocks open in Prep from this date, on ready units only. */
-export const MOCKS_FROM = '2026-12-21'
+/** Light Prep (travel): one timed problem, a short review block and a story; no new material, format practice or mocks. */
+export const LIGHT_FROM = '2026-12-18'
+export const LIGHT_TO = '2027-01-18'
+export const inLight = (date: string) => date >= LIGHT_FROM && date <= LIGHT_TO
+/** Level-up: the big-tech units (BIG_TECH_PACK) are required work, planned like the Sprint (lib/course/sprint-day.ts levelUpPlanAsOf). */
+export const LEVELUP_START = '2027-01-19'
+export const LEVELUP_END = '2027-02-27'
+export const LEVELUP_FLOOR = 5
+export const LEVELUP_CAP = 10
+/** Mocks open in Prep from this date (after the light weeks), on ready units only. */
+export const MOCKS_FROM = '2027-01-19'
 /** Mocks open this many days after Prep starts, when the Sprint list is finished before PREP_START (lib/course/phase.ts). */
 export const MOCK_LEAD_DAYS = 3
 /** Behind-by spill-over lands in Prep's first week. */
@@ -38,7 +50,9 @@ export const SPILL_END = '2026-12-23'
 /** Display labels for the dates above (keep in step with them). */
 export const SPRINT_END_LABEL = 'Dec 17'
 export const PREP_START_LABEL = 'Dec 18'
-export const MOCKS_FROM_LABEL = 'Dec 21'
+export const MOCKS_FROM_LABEL = 'Jan 19'
+export const LIGHT_LABEL = 'Dec 18–Jan 18'
+export const LEVELUP_LABEL = 'Jan 19–Feb 27'
 export const SPILL_LABEL = 'Dec 18–23'
 
 /** Sprint rest on top of Sundays (Thanksgiving). Before SPRINT_EVERY_DAY_FROM, Saturdays in the sprint are lighter training days. */
@@ -62,9 +76,15 @@ export const PREP_REST: { date: string; label: string }[] = [
 export const inSprint = (date: string) => date >= SPRINT_START && date <= SPRINT_END
 export const inPrep = (date: string) => date >= PREP_START
 
-/** Sprint and Prep weekday target bounds; Saturdays get about 60% of the day's number. */
-export const SPRINT_FLOOR = 20
-export const SPRINT_CAP = 24
+/**
+ * Sprint weekday target bounds; Saturdays before SPRINT_EVERY_DAY_FROM got about 60%. From PRACTICAL_FROM (Dec 1)
+ * days are 3–4 hours: floor 15, cap 18. Earlier days keep 20 and 24, so past targets never move.
+ */
+export const PRACTICAL_FROM = '2026-12-01'
+export const SPRINT_FLOOR = 15
+export const SPRINT_CAP = 18
+export const sprintFloorOn = (date: string) => (date < PRACTICAL_FROM ? 20 : SPRINT_FLOOR)
+export const sprintCapOn = (date: string) => (date < PRACTICAL_FROM ? 24 : SPRINT_CAP)
 export const SATURDAY_SHARE = 0.6
 /** Review-queue items worked into each training day, before new work. */
 export const REVIEW_PER_DAY = 4
@@ -211,41 +231,21 @@ export const SPRINT_LABS: Record<string, string[]> = {
   'w6-recursion': [], // lab-nested-analyzer is optional; the tree lab (lab-org-hierarchy) carries recursion
 }
 
-/** Deferred, kept: only for an Amazon/Microsoft/Meta/Bloomberg-style interview. Never required from SPRINT_START. */
+/**
+ * The big-tech units, in Level-up order (most-asked first): optional practice until LEVELUP_START, required from it.
+ * 1D and 2D DP come from w11-dp and w12-dp-greedy's paths.
+ */
 export const BIG_TECH_PACK = [
-  'w6-fast-slow',
-  'w7-bst',
   'w8-graphs',
+  'w11-dp',
+  'w7-bst',
   'w9-cycles',
   'w11-backtracking',
+  'w12-dp-greedy',
   'w12-matrix-tries',
+  'w6-fast-slow',
 ] as const
-/** The 2D-DP parts of w11-dp / w12-dp-greedy: big-tech pack as well (reps, not whole units). */
-export const BIG_TECH_DP_REPS = ['d10-rec-grid-paths', 'd10-memo-grid', 'd10-memo-dbg-key']
-export const BIG_TECH_LABEL = 'Big-tech pack (only if you get a big-tech interview)'
-
-/**
- * 1D DP only, required in Prep (3 a day in the week of Jan 4): climbing stairs and house robber from
- * w11-dp's path, Kadane and coin change from w12-dp-greedy's path (where those reps live).
- */
-export const DP_LIGHT = [
-  'd10-bu-trace',
-  'd10-bu-three-steps',
-  'cap-climbing-stairs',
-  'd10-roll-trace',
-  'd10-roll-fib',
-  'd10-roll-robber-trace',
-  'd10-roll-robber-table',
-  'cap-house-robber',
-  'b53-trace-ending',
-  'b53-ending-sums',
-  'b53-worst-stretch',
-  'b322-trace-inf',
-  'b322-makeable',
-  'b322-fewest-each',
-]
-export const DP_WEEK = { from: '2027-01-04', to: '2027-01-09', perDay: 3 }
-export const DP_WEEK_LABEL = 'Jan 4'
+export const BIG_TECH_LABEL = 'Big-tech level-up (required Jan 19–Feb 27)'
 
 /** Weak and sprint-relevant skills: their review items come right after `shaky` ones. */
 export const SPRINT_SKILLS = ['sorting', 'tuples', 'complement', 'grouping_key', 'sequence_start', 'heap_push_pop', 'sort_key', 'prefix_suffix', 'two_pointer', 'hash_reasoning', 'frequency_map', 'index_map']
@@ -268,9 +268,9 @@ export const MOCK_UNITS: Record<string, string[]> = {
 export const isBigTech = (unitId: string) => (BIG_TECH_PACK as readonly string[]).includes(unitId)
 export const isSprintUnit = (unitId: string) => (SPRINT_UNITS as readonly string[]).includes(unitId)
 
-/** The goal from Nov 16: interviews in January, an offer by Jan 31, Feb 28 the hard cutoff. */
-export const OFFER_GOAL = '2027-01-31'
-export const HARD_CUTOFF = '2027-02-28'
+/** The goal from Dec 1: applying from mid-January, interviews Feb–April, an offer by Apr 30 (bills are covered to then). */
+export const OFFER_GOAL = '2027-04-30'
+export const HARD_CUTOFF = '2027-04-30'
 
 /**
  * From SPRINT_START, Applied / design lessons whose old unit is in the big-tech pack are taught with a sprint unit
@@ -285,9 +285,8 @@ export const SPRINT_APPLIED: Record<string, string> = {
 /** Lessons Prep's AI ramp teaches (lib/course/prep-plan.ts AI_RAMP). */
 export const PREP_LESSONS = ['ae-discovery', 'ae-model-boundary', 'ae-tools-workflows', 'ae-retrieval', 'ae-evals']
 
-/** What the countdown counts toward on a date: the Feb 1 checkpoint before the Sprint, then the Jan 31 offer goal, then the Feb 28 cutoff. */
+/** What the countdown counts toward on a date: the Feb 1 checkpoint before the Sprint, then the Apr 30 offer goal. */
 export function goalOn(date: string): { date: string; label: string; short: string } {
   if (date < SPRINT_START) return { date: '2027-02-01', label: 'February 1', short: 'Feb 1' }
-  if (date <= OFFER_GOAL) return { date: OFFER_GOAL, label: 'an offer by Jan 31', short: 'the Jan 31 offer goal' }
-  return { date: HARD_CUTOFF, label: 'the Feb 28 cutoff', short: 'the Feb 28 cutoff' }
+  return { date: OFFER_GOAL, label: 'an offer by Apr 30', short: 'the Apr 30 offer goal' }
 }

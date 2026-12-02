@@ -5,11 +5,10 @@ import { SECTION_BY_ID } from '@/data/course'
 import { GATE_BY_ID, GATE_OF_EXERCISE } from '@/data/course/gates'
 import { LAB_BY_ID, LABS } from '@/data/course/lessons'
 import {
-  BIG_TECH_DP_REPS,
   BIG_TECH_PACK,
-  DP_LIGHT,
   isBigTech,
   MOCK_UNITS,
+  SPRINT_CAP,
   SPRINT_END,
   SPRINT_PATHS,
   SPRINT_PREREQS,
@@ -157,7 +156,7 @@ test('3. pre-sprint identity: every day before Nov 16 is exactly what main compu
   assert.deepEqual(JSON.parse(now), JSON.parse(readFileSync('lib/course/__fixtures__/pre-sprint-snapshot.json', 'utf8')))
 })
 
-test('4. from Nov 16 grids wait on queue basics, not trees; the big-tech pack is never required', () => {
+test('4. from Nov 16 grids wait on queue basics, not trees; the big-tech pack is not required before the Level-up', () => {
   const nov28 = courseStatus(at('2026-11-28'))
   const grids = nov28.find((s) => s.unit.id === 'w8-grids')!
   assert.ok(!grids.blockedBy.includes('w7-trees') && !grids.blockedBy.includes('w8-queue-bfs'), `grids blocked by ${grids.blockedBy}`)
@@ -173,22 +172,23 @@ test('4. from Nov 16 grids wait on queue basics, not trees; the big-tech pack is
   }
 })
 
-test('5. target math: weekdays 15–24, Saturdays lower; an impossible backlog says "behind by N" and spills into Prep’s first week', () => {
+test('5. target math: weekdays in the band (20–24 to Nov 30, 15–18 from Dec 1), Saturdays lower; an impossible backlog says "behind by N" and spills into Prep’s first week', () => {
   const plan = sprintPlanAsOf('2026-11-16', input)
+  const full = plan.days.filter((d) => parseLocal(d.date).getDay() !== 6 && d.newReps.length && d.date < plan.endsOn!)
   for (const d of plan.days) {
     const sat = parseLocal(d.date).getDay() === 6
-    // The last day with work asks only for what is left; every full day sits in the band.
-    assert.ok(d.target <= 24, `${d.date}: ${d.target}`)
-    if (!sat && d.newReps.length && d.date < plan.endsOn!) assert.ok(d.target >= 15, `${d.date}: ${d.target}`)
+    assert.ok(d.target <= (d.date < '2026-12-01' ? 24 : SPRINT_CAP), `${d.date}: ${d.target}`)
     if (sat && d.date < '2026-11-30') assert.ok(d.target < 20, `${d.date} (Saturday): ${d.target}`)
   }
+  // A day whose remaining work waits on tomorrow's checkpoint asks only for what exists; nearly every full day sits in the band.
+  assert.ok(full.filter((d) => d.target >= 15).length >= full.length * 0.8, full.map((d) => `${d.date}:${d.target}`).join(' '))
   // Nothing done from Nov 16 to Dec 15: two training days left cannot hold the sprint.
   const late = sprintPlanAsOf('2026-12-16', input)
   assert.ok(late.behindBy > 0, 'behind')
   assert.ok(late.days.every((d) => d.behindBy === late.behindBy))
   const spill = late.days.filter((d) => d.kind === 'spill')
   assert.ok(spill.length && spill.every((d) => d.date > SPRINT_END && d.date <= '2026-12-23'), 'spills into Dec 18–23')
-  assert.ok(late.days.filter((d) => d.kind === 'weekday').every((d) => d.target === 24), 'at the cap')
+  assert.ok(late.days.filter((d) => d.kind === 'weekday').every((d) => d.target === SPRINT_CAP), 'at the cap')
   // The lowest priority goes first: linked lists before anything above it.
   const spilledUnits = new Set(spill.flatMap((d) => d.newReps.map((r) => r.unitId)))
   assert.ok(spilledUnits.has('w5-linked-lists'))
@@ -197,26 +197,30 @@ test('5. target math: weekdays 15–24, Saturdays lower; an impossible backlog s
   for (const d of ['2026-12-05', '2026-12-07']) assert.ok(createContracts(input).dayContract(d).reps.target >= 15, d)
 })
 
-test('6. Dec 18 unlock: closed on Dec 17, the Prep template on Dec 18, mocks refused Dec 20 and allowed Dec 21 on ready units only', () => {
+test('6. Dec 18 unlock: closed on Dec 17, light Prep Dec 18–Jan 18, the full template and mocks from Jan 19 on ready units only', () => {
   const transfer = transferGrade(input.attempts, input.exercises, (SECTION_BY_ID['c13-transfer']?.exercises ?? []).map((e) => e.id))
   assert.equal(mockPolicy(transfer.grade).mocksAllowed, 0, 'Dec 17: the old readiness policy, closed')
   assert.equal(prepDayOn('2026-12-17', input), undefined)
   const dec1 = prepDayOn('2026-12-18', input)!
   assert.ok(dec1, 'Prep on Dec 18')
-  assert.equal(dec1.timed.length, 2)
+  assert.ok(dec1.light, 'a light (travel) day')
+  assert.equal(dec1.timed.length, 1)
   assert.ok(dec1.timed.every((id) => !isBigTech(UNITS.find((u) => u.path?.includes(id))?.id ?? '')))
-  assert.ok(dec1.format && dec1.story && dec1.review.length <= 4)
+  assert.ok(!dec1.format && !dec1.ai && !dec1.learn && dec1.story && dec1.review.length <= 3)
   assert.ok(dec1.carry, 'unfinished sprint work comes first on Dec 18')
+  const jan19 = prepDayOn('2027-01-19', input)!
+  assert.ok(!jan19.light && jan19.timed.length === 2 && jan19.format, 'the full template from Jan 19')
+  assert.ok(jan19.learn, 'the Level-up from Jan 19')
 
   const status = (id: string, state: UnitStatus['state'], cleared = true) => ({ unit: UNIT_BY_ID[id], state, gates: [{ cleared }] }) as unknown as UnitStatus
   const allReady = Object.keys(UNIT_BY_ID).map((id) => status(id, 'ready'))
-  assert.equal(prepMockAllowed('2026-12-20', 'mock-1', allReady), false)
-  assert.equal(prepMockAllowed('2026-12-21', 'mock-1', allReady), true)
+  assert.equal(prepMockAllowed('2027-01-18', 'mock-1', allReady), false)
+  assert.equal(prepMockAllowed('2027-01-19', 'mock-1', allReady), true)
   const gridsNotReady = allReady.map((s) => (s.unit.id === 'w8-grids' ? status('w8-grids', 'practicing') : s))
-  assert.equal(prepMockAllowed('2026-12-21', 'mock-1', gridsNotReady), false, 'a mock waits on its units')
+  assert.equal(prepMockAllowed('2027-01-19', 'mock-1', gridsNotReady), false, 'a mock waits on its units')
   const treesNotReady = allReady.map((s) => (s.unit.id === 'w7-trees' ? status('w7-trees', 'practicing') : s))
-  assert.equal(prepMockAllowed('2026-12-21', 'mock-2', treesNotReady), false, 'mock-2 waits on trees (a Sprint unit since Nov 29)')
-  assert.equal(prepMockAllowed('2026-12-21', 'mock-2', allReady), true, 'mock-2 can open: no optional-pack unit in it')
+  assert.equal(prepMockAllowed('2027-01-19', 'mock-2', treesNotReady), false, 'mock-2 waits on trees (a Sprint unit since Nov 29)')
+  assert.equal(prepMockAllowed('2027-01-19', 'mock-2', allReady), true, 'mock-2 can open: no big-tech unit in it')
   for (const m of MOCKS) assert.ok(MOCK_UNITS[m.id], `${m.id} maps to units`)
 })
 
@@ -250,7 +254,6 @@ test('8. content integrity: every sprint id exists once, scaffolds name real exe
     }
   }
   for (const [unit, pre] of Object.entries(SPRINT_PREREQS)) for (const p of [unit, ...pre]) assert.ok(UNIT_BY_ID[p], p)
-  for (const id of [...DP_LIGHT, ...BIG_TECH_DP_REPS]) assert.ok(EXERCISE_BY_ID[id], id)
   for (const u of UNITS.filter((x) => x.sprintOnly)) {
     for (const id of u.path!) assert.ok(EXERCISE_BY_ID[id], `${u.id}: missing ${id}`)
     for (const g of u.gateIds) {
@@ -319,8 +322,8 @@ test('10. the whole program reads the Sprint: no lesson is stranded on a big-tec
     ['Week 1', 'Sprint 9', 'Prep · Dec 18', 'Sprint 12']
   )
   assert.equal(planPlace('lab-dependency-planner', 'lab')?.label, 'Sprint 10')
-  assert.equal(planPlace('lab-category-tree', 'lab')?.label, 'Big-tech pack · optional')
-  assert.deepEqual([goalOn('2026-11-10').short, goalOn('2026-11-16').short, goalOn('2027-02-05').short], ['Feb 1', 'the Jan 31 offer goal', 'the Feb 28 cutoff'])
+  assert.equal(planPlace('lab-category-tree', 'lab')?.label, 'Level-up · Jan 19–Feb 27')
+  assert.deepEqual([goalOn('2026-11-10').short, goalOn('2026-11-16').short, goalOn('2027-02-05').short], ['Feb 1', 'the Apr 30 offer goal', 'the Apr 30 offer goal'])
   // story:<id> is shared by the Interview checklist and Prep's daily prompt: their ids never collide.
   const ids = new Set(checklist.map((s) => s.id))
   assert.ok(prepStories.every((s) => !ids.has(s.id)))
@@ -414,4 +417,30 @@ test('14. graded SQL: 32 queries, Tue/Thu from Dec 8 four at a time, unsolved fi
   assert.ok((input.exercises[sql[0]].difficulty ?? 0) >= 3)
   assert.equal(assessmentFor('hackerrank', '2026-12-11', input, sql).exerciseIds.at(-1), sql[0])
   assert.deepEqual(formatFor('2027-01-07', input)?.exerciseIds, sqlNext('2027-01-07', input), 'Prep Thursday: graded SQL')
+})
+
+test('15. the plan to April: 15 a day from Dec 1 (past targets unchanged), light days Dec 18–Jan 18, the Level-up Jan 19–Feb 27, the job search alongside', async () => {
+  const { dailyTargetOn } = await import('@/data/course/calendar')
+  const { levelUpDayOn, levelUpPlanAsOf } = await import('@/lib/course/sprint-day')
+  const { designStepFor } = await import('@/lib/course/prep-plan')
+  const { jobSearchOn } = await import('@/data/course/job-search')
+  const { LEVELUP_CAP } = await import('@/data/course/sprint')
+  // Past Sprint days keep 20; from Dec 1, 15; light Prep days 4; full Prep 6.
+  assert.deepEqual(['2026-11-17', '2026-11-30', '2026-12-02', '2026-12-21', '2027-01-20'].map(dailyTargetOn), [20, 20, 15, 4, 6])
+  // The Level-up is planned from Jan 19 only, inside the cap, and holds the big-tech units only.
+  assert.equal(levelUpDayOn('2027-01-18', input), undefined)
+  const level = levelUpPlanAsOf('2027-01-19', input)
+  assert.ok(level.remaining > 100, `${level.remaining} big-tech reps`)
+  for (const d of level.days) {
+    assert.ok(d.date >= '2027-01-19' && d.target <= LEVELUP_CAP, `${d.date}: ${d.target}`)
+    assert.ok([...d.newReps.map((r) => r.unitId), ...d.gates.map((g) => g.unitId)].every(isBigTech), d.date)
+    assert.equal(d.review.length, 0, 'Prep owns the review block')
+  }
+  // Big-tech reps are extras before the Level-up, never required.
+  const dec10 = courseStatus(at('2026-12-10'))
+  assert.ok(courseQueue(dec10, at('2026-12-10'), new Set()).every((q) => !q.required || !isBigTech(q.unitId)))
+  // Light system design and the job search: from their dates only.
+  assert.equal(designStepFor('2027-01-18'), undefined)
+  assert.ok(designStepFor('2027-01-19'))
+  assert.deepEqual(['2026-12-20', '2027-01-05', '2027-01-20', '2027-03-15', '2027-05-02'].map((d) => jobSearchOn(d)?.key), [undefined, 'ready', 'apply', 'interview', undefined])
 })

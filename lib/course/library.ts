@@ -1,4 +1,4 @@
-import { PREP_LESSONS, PREP_START_LABEL, SPRINT_APPLIED, SPRINT_START, SPRINT_UNITS, isBigTech, isSprintUnit } from '@/data/course/sprint'
+import { LEVELUP_LABEL, PREP_LESSONS, PREP_START_LABEL, SPRINT_APPLIED, SPRINT_START, SPRINT_UNITS, isBigTech, isSprintUnit } from '@/data/course/sprint'
 import { unitsOn } from '@/lib/course/routing'
 import { APPLIED_SCHEDULE, LAB_PREREQUISITES } from '@/data/course/applied'
 import { CONCEPTS } from '@/data/concepts'
@@ -87,6 +87,6 @@ export function planPlace(id: string, kind: 'lesson' | 'example' | 'demo' | 'lab
   const sprint = hs.find((u) => isSprintUnit(u.id))
   if (sprint) return { label: `Sprint ${SPRINT_UNITS.indexOf(sprint.id as never) + 1}`, tone: 'sprint' }
   if (hs.some((u) => !isBigTech(u.id))) return { label: `Prep · ${PREP_START_LABEL}`, tone: 'prep' }
-  if (hs.length) return { label: 'Big-tech pack · optional', tone: 'bigtech' }
+  if (hs.length) return { label: `Level-up · ${LEVELUP_LABEL}`, tone: 'bigtech' }
   return undefined
 }

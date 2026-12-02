@@ -359,7 +359,7 @@ export default function CourseToday({
     if (remainingReps.length && !repair.length && !placementItems.length) window.setTimeout(() => void startReps(remainingReps), 0)
   })
 
-  // The February checkpoint page belongs to the 14-week course; from the Sprint, Prep runs on to the Feb 28 cutoff.
+  // The February checkpoint page belongs to the 14-week course; from the Sprint, Prep runs on to the Apr 30 offer goal.
   if (today > COURSE_END && today < SPRINT_START)
     return (
       <>

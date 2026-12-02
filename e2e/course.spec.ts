@@ -605,7 +605,7 @@ test('the Sprint from Nov 16: Today says Sprint with a number, starts with slidi
   await expect(page.getByTestId('readiness-card')).not.toContainText('Week 13')
   await page.goto('/plan')
   await expect(page.getByTestId('road-sprint-note')).toContainText('Sliding windows')
-  await expect(page.getByTestId('bigtech-pack')).toContainText('Big-tech pack')
+  await expect(page.getByTestId('bigtech-pack')).toContainText('Big-tech level-up')
   await expect(page.getByTestId('sprint-road')).not.toContainText('Fourteen weeks')
   await page.goto('/learn')
   await expect(page.locator('[data-place="sprint"]').first()).toBeVisible()

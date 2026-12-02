@@ -1,6 +1,6 @@
 'use client'
 
-import { goalOn, HARD_CUTOFF, OFFER_GOAL, SPRINT_START } from '@/data/course/sprint'
+import { goalOn, OFFER_GOAL, SPRINT_START } from '@/data/course/sprint'
 import Link from 'next/link'
 import { IconArrowRight, IconCheck } from '@/components/icons'
 import WeekStrip from '@/components/course/week-strip'
@@ -192,7 +192,7 @@ export function ReadinessCard({ cd }: { cd: CourseDayState }) {
       </Link>
       <p className="mt-1 text-[12px] text-faint">
         {cd.day.date >= SPRINT_START
-          ? `Interviews in January · offer goal ${shortDate(OFFER_GOAL)} · hard cutoff ${shortDate(HARD_CUTOFF)}`
+          ? `Applying from mid-January · interviews Feb–Apr · offer goal ${shortDate(OFFER_GOAL)}`
           : `Interview-start checkpoint: ${new Date(`${INTERVIEW_CHECKPOINT}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`}
       </p>
     </section>

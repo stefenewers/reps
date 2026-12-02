@@ -1,10 +1,11 @@
 import { LABS } from '@/data/course/lessons'
-import { inSprint, SPRINT_START, SPRINT_UNITS } from '@/data/course/sprint'
+import { BIG_TECH_PACK, inSprint, LEVELUP_END, LEVELUP_START, SPRINT_START, SPRINT_UNITS } from '@/data/course/sprint'
 import type { ContractInput } from '@/lib/course/contract'
 import { labProgress } from '@/lib/course/labs'
 import { courseStatus, unitsOn } from '@/lib/course/routing'
-import { nextTrainingDay, requiredWork, sprintPlan, type SprintDay, type SprintPlan, type SprintPlanInput } from '@/lib/course/sprint-plan'
+import { LEVELUP_CONFIG, nextTrainingDay, requiredWork, sprintPlan, type SprintDay, type SprintPlan, type SprintPlanInput } from '@/lib/course/sprint-plan'
 import type { ReviewItem } from '@/lib/types'
+import { addDays } from '@/lib/dates'
 
 /** ContractInput plus the review queue (optional: without it the review block is empty, the targets are the same). */
 export type OverlayInput = ContractInput & { review?: ReviewItem[] }
@@ -20,6 +21,27 @@ export function sprintPlanAsOf(date: string, input: OverlayInput): SprintPlan {
   const plan = sprintPlan(planInputAsOf(date, input), date, { double: input.doubleDays?.includes(date) })
   byDate.set(date, plan)
   return plan
+}
+
+const levelUpCache = new WeakMap<object, Map<string, SprintPlan>>()
+
+/** The Level-up plan (big-tech units) as of the START of `date`. */
+export function levelUpPlanAsOf(date: string, input: OverlayInput): SprintPlan {
+  let byDate = levelUpCache.get(input)
+  if (!byDate) levelUpCache.set(input, (byDate = new Map()))
+  const hit = byDate.get(date)
+  if (hit) return hit
+  const plan = sprintPlan(planInputAsOf(date, input), date, { config: LEVELUP_CONFIG })
+  byDate.set(date, plan)
+  return plan
+}
+
+/** The Level-up day for a date from LEVELUP_START (after LEVELUP_END only while required work is left, first in line). */
+export function levelUpDayOn(date: string, input: OverlayInput): SprintDay | undefined {
+  if (date < LEVELUP_START) return undefined
+  const plan = levelUpPlanAsOf(date, input)
+  if (date > LEVELUP_END && !plan.behindBy) return undefined
+  return plan.days.find((d) => d.date === date)
 }
 
 const inputCache = new WeakMap<object, Map<string, SprintPlanInput>>()
@@ -51,7 +73,8 @@ export function sprintDayOn(date: string, input: OverlayInput): SprintDay | unde
 
 /**
  * When each sprint unit's checkpoints and labs are due: the training day after its path is first fully passed.
- * First-pass dates never move, so a due date never moves once it exists. Nothing is due before SPRINT_START.
+ * First-pass dates never move, so a due date never moves once it exists. Nothing is due before SPRINT_START
+ * (LEVELUP_START for the big-tech units).
  */
 export function sprintDueDates(input: Pick<ContractInput, 'attempts'>): { gates: Map<string, string>; labs: Map<string, string> } {
   const first = new Map<string, string>()
@@ -59,11 +82,15 @@ export function sprintDueDates(input: Pick<ContractInput, 'attempts'>): { gates:
   const gates = new Map<string, string>()
   const labs = new Map<string, string>()
   for (const unit of unitsOn(SPRINT_START)) {
-    if (!(SPRINT_UNITS as readonly string[]).includes(unit.id) || !unit.path?.length) continue
+    const sprint = (SPRINT_UNITS as readonly string[]).includes(unit.id)
+    const levelUp = (BIG_TECH_PACK as readonly string[]).includes(unit.id)
+    if ((!sprint && !levelUp) || !unit.path?.length) continue
     const dates = unit.path.map((id) => first.get(id))
     if (dates.some((d) => !d)) continue
     const done = (dates as string[]).sort().at(-1)!
-    const due = nextTrainingDay(done < SPRINT_START ? SPRINT_START : done)
+    // Level-up units are due from LEVELUP_START: one finished early is practice until then.
+    const from = sprint ? SPRINT_START : LEVELUP_START
+    const due = nextTrainingDay(done >= from ? done : sprint ? from : addDays(from, -1))
     for (const g of unit.gateIds) gates.set(g, due)
     for (const l of unit.labIds) if (!LABS.find((x) => x.id === l)?.optional) labs.set(l, due)
   }

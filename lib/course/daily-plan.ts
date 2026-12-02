@@ -7,7 +7,7 @@ import { creditReason, dailyCredits, validAttempt } from '@/lib/course/credit'
 import { courseStatus, purposeOf, unitInventory, type CourseQueueItem } from '@/lib/course/routing'
 import { SPRINT_START, inSprint } from '@/data/course/sprint'
 import { phaseFor } from '@/lib/course/phase'
-import { sprintDayOn, sprintPlanAsOf, type OverlayInput } from '@/lib/course/sprint-day'
+import { levelUpPlanAsOf, sprintDayOn, sprintPlanAsOf, type OverlayInput } from '@/lib/course/sprint-day'
 import { prepDayOn } from '@/lib/course/prep-plan'
 
 /** The course prescription shared by Today and the full-course simulation.
@@ -143,7 +143,7 @@ export function courseDailyPlan(date: string, input: ContractInput): CourseQueue
 
 /**
  * Sprint and Prep (from SPRINT_START): the day's items in order. Repairs, the review block, checkpoints due today
- * (cold), the day's new reps; Prep adds timed problems and 1D DP. Then, for a learner who is faster, the next days'
+ * (cold), the day's new reps; Prep adds timed problems and the Level-up's reps. Then, for a learner who is faster, the next days'
  * sprint reps as extras: finish early and the sprint ends early.
  */
 /** Optional next-day reps offered once today's are done. */
@@ -178,7 +178,9 @@ function overlayDailyPlan(date: string, input: ContractInput): CourseQueueItem[]
   for (const g of contract.gates) if (g.state === 'open') for (const id of g.next) rep(id, g.unitId, 'gate')
   for (const r of day?.repairs ?? []) rep(r, day!.focusUnits[0] ?? '', 'repair')
   for (const r of day?.newReps ?? []) if (!passedBefore.has(r.exerciseId)) rep(r.exerciseId, r.unitId, purposeOf(input.exercises[r.exerciseId]))
-  for (const id of prep?.dp ?? []) rep(id, 'w11-dp', 'drill')
+  // Level-up (from LEVELUP_START): the day's big-tech repairs and path reps; its checkpoints come through the contract above.
+  for (const r of prep?.learn?.repairs ?? []) rep(r, prep!.learn!.focusUnits[0] ?? '', 'repair')
+  for (const r of prep?.learn?.newReps ?? []) if (!passedBefore.has(r.exerciseId)) rep(r.exerciseId, r.unitId, purposeOf(input.exercises[r.exerciseId]))
   // Ahead of plan: the next few sprint reps, in order, as optional extras (do them and the sprint ends early).
   if (date >= SPRINT_START) {
     const later = sprintPlanAsOf(date, full)
@@ -186,7 +188,14 @@ function overlayDailyPlan(date: string, input: ContractInput): CourseQueueItem[]
       .flatMap((d) => d.newReps)
       .filter((r) => !passedNow.has(r.exerciseId) && !seen.has(r.exerciseId))
       .slice(0, AHEAD_EXTRAS)
-    for (const r of later) rep(r.exerciseId, r.unitId, purposeOf(input.exercises[r.exerciseId]), false)
+    // Sprint list done: a head start on the Level-up (its next reps, in plan order), still optional.
+    const next = later.length
+      ? later
+      : levelUpPlanAsOf(date, full)
+          .days.flatMap((d) => d.newReps)
+          .filter((r) => !passedNow.has(r.exerciseId) && !seen.has(r.exerciseId))
+          .slice(0, AHEAD_EXTRAS)
+    for (const r of next) rep(r.exerciseId, r.unitId, purposeOf(input.exercises[r.exerciseId]), false)
   }
   void COURSE_END
   return out
