@@ -75,7 +75,7 @@ export default function OverlayPanel() {
         )}
         {day && (
           <p className="num mt-1 text-[12.5px] text-muted">
-            About {Math.round(day.minutes.low / 6) / 10}–{Math.round(day.minutes.high / 6) / 10} h today. Through {shortDate(SPRINT_END)}. Then light days {LIGHT_LABEL}, and the big-tech level-up {LEVELUP_LABEL}.
+            About {Math.round(day.minutes.low / 6) / 10}–{Math.round(day.minutes.high / 6) / 10} h today. Through {shortDate(SPRINT_END)}. Then the big-tech level-up {LEVELUP_LABEL}: small doses on light days {LIGHT_LABEL}, full days from Jan 19.
           </p>
         )}
         {lane && (
@@ -123,7 +123,7 @@ export default function OverlayPanel() {
   return (
     <section className="mt-5 flex flex-col gap-3 rounded-2xl bg-surface px-4 py-3.5" data-testid="prep-panel" data-light={prep.light || undefined}>
       <p className="text-[14.5px] font-semibold">
-        {prep.light ? `Light day (${LIGHT_LABEL}): keep it warm, nothing new` : learn ? `Level-up and Prep (${LEVELUP_LABEL})` : 'Prep: interview practice from ready units'}
+        {prep.light ? `Light day (${LIGHT_LABEL}): keep it warm, a small dose of new` : learn ? `Level-up and Prep (${LEVELUP_LABEL})` : 'Prep: interview practice from ready units'}
       </p>
       {prep.carry && (
         <p className="text-[13.5px] font-semibold text-repair" data-testid="prep-carry">
@@ -132,7 +132,7 @@ export default function OverlayPanel() {
       )}
       {learn && (learn.newReps.length > 0 || learn.gates.length > 0 || learn.repairs.length > 0 || learn.labsDue.length > 0) && (
         <div data-testid="prep-learn">
-          <p className="label">Level-up first: {learn.theme.replace(/^Level-up( carry-over)?: /, '')}</p>
+          <p className="label">{prep.light ? 'Level-up, small dose' : 'Level-up first'}: {learn.theme.replace(/^Level-up( carry-over)?: /, '')}</p>
           {learn.behindBy > 0 && <p className="text-[13px] font-semibold text-repair">Behind by {learn.behindBy}: it stays first in line until it is done.</p>}
           <span className="flex flex-wrap gap-x-3">
             {[...learn.repairs, ...learn.newReps.map((r) => r.exerciseId)].map((id) => (

@@ -44,7 +44,7 @@ for (let d = from; d <= (plan.days.at(-1)?.date ?? from); d = new Date(parseLoca
 }
 table(plan, asOf)
 const level = levelUpPlanAsOf(asOf > LEVELUP_START ? asOf : LEVELUP_START, input)
-console.log(`\nLevel-up plan (big-tech units, required from ${LEVELUP_START}; work done before then counts): ${level.remaining} reps, ${level.behindBy ? `BEHIND BY ${level.behindBy}` : `ends ${level.endsOn}`}\n`)
+console.log(`\nLevel-up plan (big-tech units, small doses from ${LEVELUP_START}, full days from Jan 19; work done earlier counts): ${level.remaining} reps, ${level.behindBy ? `BEHIND BY ${level.behindBy}` : `ends ${level.endsOn}`}\n`)
 table(level, asOf > LEVELUP_START ? asOf : LEVELUP_START)
 
 for (const date of prepDates) {

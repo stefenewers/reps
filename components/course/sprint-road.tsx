@@ -58,7 +58,7 @@ export function sprintRoad(statuses: UnitStatus[], today: string): { nodes: Road
       left: unitLeft(s),
       state: isReady(s) ? 'complete' : s === firstOpen ? 'active' : s.locked ? 'locked' : 'ready'
     })),
-    { key: 'prep', label: 'Prep', title: `Interview practice from ${shortDate(PREP_START)}`, state: today >= LEVELUP_START ? 'complete' : today >= PREP_START ? 'active' : 'upcoming' },
+    { key: 'prep', label: 'Prep', title: `Interview practice from ${shortDate(PREP_START)}`, state: today >= PREP_START ? 'active' : 'upcoming' },
     { key: 'levelup', label: 'Level-up', title: `The big-tech units, ${LEVELUP_LABEL}`, state: today >= LEVELUP_START ? 'active' : 'upcoming' },
     { key: 'interviews', label: 'Interviews', title: 'Applying from mid-January, interviews February to April', state: 'upcoming' },
     { key: 'offer', label: `Offer · ${shortDate(OFFER_GOAL)}`, title: `An offer by ${shortDate(OFFER_GOAL)}`, state: 'upcoming' }

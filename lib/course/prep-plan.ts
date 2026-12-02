@@ -3,7 +3,7 @@ import { courseWeekOf, dayType } from '@/data/course/calendar'
 import { LAB_BY_ID, LESSON_BY_ID } from '@/data/course/lessons'
 import { FORMAT_ROTATION, SQL_CHECKLIST, STORY_PROMPTS, type StoryPrompt } from '@/data/course/prep-content'
 import type { DayPlan } from '@/data/course/schedule'
-import { inLight, isBigTech, LEVELUP_START, MOCK_UNITS, MOCKS_FROM, PREP_START, REVIEW_PER_DAY, SPRINT_START } from '@/data/course/sprint'
+import { inLight, isBigTech, LEVELUP_FULL_FROM, MOCK_UNITS, MOCKS_FROM, PREP_START, REVIEW_PER_DAY, SPRINT_START } from '@/data/course/sprint'
 import { prepStartFor } from '@/lib/course/phase'
 import type { AssessmentFormat } from '@/data/assessments'
 import { sqlNext } from '@/lib/course/assessment'
@@ -21,11 +21,11 @@ import type { Attempt } from '@/lib/types'
  *  2. Format practice, rotating Mon–Sat: a CodeSignal-style 4-level build, API integration, debugging, SQL.
  *  3. The AI project ramp: structured output → tools → retrieval → evals → write-up.
  *  4. Behavioral: one STAR or project deep-dive prompt, saved under `story:<id>`.
- *  5. Level-up (Jan 19–Feb 27): the day's big-tech reps, checkpoints and builds (lib/course/sprint-day.ts), and the
- *     next system-design lesson.
+ *  5. Level-up (Dec 18–Feb 27): the day's big-tech reps, checkpoints and builds (lib/course/sprint-day.ts); from
+ *     Jan 19 also the next system-design lesson.
  *  6. Review: up to four pending review-queue items.
  * Sprint work that spilled (Prep’s first week (SPILL_END)) comes first. Light days (Dec 18–Jan 18, travel) keep only
- * one timed problem, three review items and the story. Derived every time; nothing stored.
+ * one timed problem, three review items, the story and the Level-up's small dose. Derived every time; nothing stored.
  */
 
 export const storyKey = (id: string) => `story:${id}`
@@ -68,7 +68,7 @@ export const AI_RAMP: AiStep[] = [
   { key: 'write-up', title: 'Write-up: the customer workflow, end to end', labId: 'lab-fde-workflow', outside: true }
 ]
 
-/** Light system design for entry-level loops, one lesson at a time from LEVELUP_START. */
+/** Light system design for entry-level loops, one lesson at a time from LEVELUP_FULL_FROM. */
 export const DESIGN_RAMP: AiStep[] = [
   { key: 'apis', title: 'APIs: contracts, status codes, versioning', lessonId: 'sd-apis' },
   { key: 'persistence', title: 'Persistence: what to store and how to query it', lessonId: 'sd-persistence' },
@@ -86,7 +86,7 @@ export interface PrepDay {
   format?: PrepFormat
   ai?: AiStep
   story?: StoryPrompt
-  /** The next system-design lesson (Level-up on). */
+  /** The next system-design lesson (from Jan 19). */
   design?: AiStep
   review: ReviewPick[]
   /** Sprint work spilled into Prep’s first week (SPILL_END) (required, first). */
@@ -202,9 +202,9 @@ export function storyFor(date: string, state?: (key: string) => unknown): StoryP
   return due ?? STORY_PROMPTS[Math.max(0, daysBetween(SPRINT_START, date)) % STORY_PROMPTS.length]
 }
 
-/** The next system-design lesson not read yet, from LEVELUP_START. */
+/** The next system-design lesson not read yet, from LEVELUP_FULL_FROM. */
 export function designStepFor(date: string, state?: (key: string) => unknown): AiStep | undefined {
-  if (date < LEVELUP_START) return undefined
+  if (date < LEVELUP_FULL_FROM) return undefined
   return DESIGN_RAMP.find((s) => s.lessonId && LESSON_BY_ID[s.lessonId] && !state?.(`lesson:${s.lessonId}`))
 }
 
@@ -219,7 +219,7 @@ export function prepDayOn(date: string, input: OverlayInput & { state?: (key: st
   const light = inLight(date)
   const ready = readyStatuses(date, input)
   const carry = sprintDayOn(date, input)
-  const learn = light ? undefined : levelUpDayOn(date, input)
+  const learn = levelUpDayOn(date, input)
   const timed = timedPicks(date, input, ready, light ? LIGHT_TIMED : TIMED_PER_DAY)
   const before = input.attempts.filter((a) => a.date < date)
   const taken = new Set([...timed, ...(carry?.newReps.map((r) => r.exerciseId) ?? []), ...(learn?.newReps.map((r) => r.exerciseId) ?? [])])
@@ -240,7 +240,7 @@ export function prepDayOn(date: string, input: OverlayInput & { state?: (key: st
     labsDue: [...(carry?.labsDue ?? []), ...(learn?.labsDue ?? [])],
     targetsDue: [],
     theme: light
-      ? 'Light day: one timed problem, review, a story'
+      ? `Light day: ${learn?.newReps.length ? `${learn.theme} (small dose), ` : ''}one timed problem, review, a story`
       : `Prep: ${learn?.newReps.length || learn?.gates.length ? `${learn.theme}, ` : ''}${timed.length} timed problems, ${format?.title ?? 'review'}${ai ? `, AI: ${ai.title}` : ''}`
   }
   const day: PrepDay = { date, plan, target: timed.length + review.length + carryReps + learnReps, timed, format, ai, story, design, review, carry, learn, light }

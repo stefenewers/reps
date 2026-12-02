@@ -45,10 +45,10 @@ export default function RoadMini({ cd }: { cd: CourseDayState }) {
             {sprintNext.length ? (
               <>
                 {phase === 'sprint' ? 'Sprint, now' : 'Still from the Sprint'}: <span className="text-shell-ink">{sprintNext[0].unit.title}</span>
-                {sprintNext[1] ? <>, then {sprintNext[1].unit.title}</> : null}. Then light days over the holidays and the big-tech level-up from Jan 19.
+                {sprintNext[1] ? <>, then {sprintNext[1].unit.title}</> : null}. Then the big-tech level-up: small doses over the holidays, full days from Jan 19.
               </>
             ) : (
-              'The must-know list is done. Prep: interview practice from ready units; the big-tech level-up from Jan 19.'
+              'The must-know list is done. Prep: interview practice from ready units; the big-tech level-up (small doses to Jan 18, full days from Jan 19).'
             )}
           </p>
           <Link href="/plan" className="inline-flex items-center gap-1.5 rounded-lg bg-shell-2 px-3 py-1.5 text-[13px] font-medium text-shell-ink hover:bg-shell-3">
@@ -108,10 +108,10 @@ export default function RoadMini({ cd }: { cd: CourseDayState }) {
             sprintNext.length ? (
               <span data-testid="road-next">
                 Sprint, now: <span className="text-shell-ink">{sprintNext[0].unit.title}</span>
-                {sprintNext[1] ? <>, then {sprintNext[1].unit.title}</> : null}. Then light days over the holidays and the big-tech level-up from Jan 19.
+                {sprintNext[1] ? <>, then {sprintNext[1].unit.title}</> : null}. Then the big-tech level-up: small doses over the holidays, full days from Jan 19.
               </span>
             ) : (
-              <span data-testid="road-next">The must-know list is done. Prep: interview practice from ready units; the big-tech level-up from Jan 19.</span>
+              <span data-testid="road-next">The must-know list is done. Prep: interview practice from ready units; the big-tech level-up (small doses to Jan 18, full days from Jan 19).</span>
             )
           ) : next ? (
             <>

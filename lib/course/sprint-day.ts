@@ -1,5 +1,5 @@
 import { LABS } from '@/data/course/lessons'
-import { BIG_TECH_PACK, inSprint, LEVELUP_END, LEVELUP_START, SPRINT_START, SPRINT_UNITS } from '@/data/course/sprint'
+import { BIG_TECH_PACK, inSprint, LEVELUP_END, LEVELUP_FULL_FROM, LEVELUP_START, SPRINT_START, SPRINT_UNITS } from '@/data/course/sprint'
 import type { ContractInput } from '@/lib/course/contract'
 import { labProgress } from '@/lib/course/labs'
 import { courseStatus, unitsOn } from '@/lib/course/routing'
@@ -91,8 +91,10 @@ export function sprintDueDates(input: Pick<ContractInput, 'attempts'>): { gates:
     // Level-up units are due from LEVELUP_START: one finished early is practice until then.
     const from = sprint ? SPRINT_START : LEVELUP_START
     const due = nextTrainingDay(done >= from ? done : sprint ? from : addDays(from, -1))
-    for (const g of unit.gateIds) gates.set(g, due)
-    for (const l of unit.labIds) if (!LABS.find((x) => x.id === l)?.optional) labs.set(l, due)
+    // Level-up builds wait for full days (LEVELUP_FULL_FROM); a build two units share is due on the earlier date.
+    const labDue = levelUp && !sprint && due < LEVELUP_FULL_FROM ? LEVELUP_FULL_FROM : due
+    for (const g of unit.gateIds) if (!gates.has(g) || due < gates.get(g)!) gates.set(g, due)
+    for (const l of unit.labIds) if (!LABS.find((x) => x.id === l)?.optional && (!labs.has(l) || labDue < labs.get(l)!)) labs.set(l, labDue)
   }
   return { gates, labs }
 }

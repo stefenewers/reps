@@ -16,9 +16,11 @@ export const SPRINT_START = '2026-11-16'
 /**
  * The plan to April (set Dec 1, with family covering bills to April: maximize the time, practical 3–4 hour days):
  * - Sprint, to Dec 17: the must-know list at about 15 a day, six days a week.
- * - Light Prep, Dec 18–Jan 18 (Jamaica): 1–2 hours most days, one timed problem, review and a story. Nothing new.
- * - Level-up, Jan 19–Feb 27: the big-tech units (graphs, DP, BSTs, backtracking, tries…) become required, about
- *   5 new reps a day alongside Prep's timed problems, format practice and stories. Mocks from Jan 19.
+ * - Light Prep, Dec 18–Jan 18 (Jamaica): 1–2 hours most days: one timed problem, review, a story, and the Level-up in
+ *   small doses (2–3 new reps; its builds wait for Jan 19).
+ * - Level-up, Dec 18–Feb 27: the big-tech units (graphs, DP, BSTs, backtracking, tries…) are required: small doses
+ *   while traveling, about 5 new reps a day from Jan 19 alongside Prep's timed problems, format practice and stories.
+ *   Mocks from Jan 19.
  * - Interviews, from Feb 28: Prep only. Networking and applying from mid-January (data/course/job-search.ts).
  */
 export const SPRINT_END = '2026-12-17'
@@ -35,11 +37,17 @@ export const SPRINT_REST_WEEKDAY: number | null = 0
 export const LIGHT_FROM = '2026-12-18'
 export const LIGHT_TO = '2027-01-18'
 export const inLight = (date: string) => date >= LIGHT_FROM && date <= LIGHT_TO
-/** Level-up: the big-tech units (BIG_TECH_PACK) are required work, planned like the Sprint (lib/course/sprint-day.ts levelUpPlanAsOf). */
-export const LEVELUP_START = '2027-01-19'
+/**
+ * Level-up: the big-tech units (BIG_TECH_PACK) are required work, planned like the Sprint (lib/course/sprint-day.ts
+ * levelUpPlanAsOf). Small doses on light days (floor 2, cap 3, no builds); full days from LEVELUP_FULL_FROM.
+ */
+export const LEVELUP_START = '2026-12-18'
+export const LEVELUP_FULL_FROM = '2027-01-19'
 export const LEVELUP_END = '2027-02-27'
 export const LEVELUP_FLOOR = 5
 export const LEVELUP_CAP = 10
+export const LEVELUP_LIGHT_FLOOR = 2
+export const LEVELUP_LIGHT_CAP = 3
 /** Mocks open in Prep from this date (after the light weeks), on ready units only. */
 export const MOCKS_FROM = '2027-01-19'
 /** Mocks open this many days after Prep starts, when the Sprint list is finished before PREP_START (lib/course/phase.ts). */
@@ -52,7 +60,7 @@ export const SPRINT_END_LABEL = 'Dec 17'
 export const PREP_START_LABEL = 'Dec 18'
 export const MOCKS_FROM_LABEL = 'Jan 19'
 export const LIGHT_LABEL = 'Dec 18–Jan 18'
-export const LEVELUP_LABEL = 'Jan 19–Feb 27'
+export const LEVELUP_LABEL = 'Dec 18–Feb 27'
 export const SPILL_LABEL = 'Dec 18–23'
 
 /** Sprint rest on top of Sundays (Thanksgiving). Before SPRINT_EVERY_DAY_FROM, Saturdays in the sprint are lighter training days. */
@@ -232,7 +240,7 @@ export const SPRINT_LABS: Record<string, string[]> = {
 }
 
 /**
- * The big-tech units, in Level-up order (most-asked first): optional practice until LEVELUP_START, required from it.
+ * The big-tech units, in Level-up order (most-asked first): optional practice until LEVELUP_START, required from it (small doses until LEVELUP_FULL_FROM).
  * 1D and 2D DP come from w11-dp and w12-dp-greedy's paths.
  */
 export const BIG_TECH_PACK = [
@@ -245,7 +253,7 @@ export const BIG_TECH_PACK = [
   'w12-matrix-tries',
   'w6-fast-slow',
 ] as const
-export const BIG_TECH_LABEL = 'Big-tech level-up (required Jan 19–Feb 27)'
+export const BIG_TECH_LABEL = 'Big-tech level-up (small doses from Dec 18, full from Jan 19)'
 
 /** Weak and sprint-relevant skills: their review items come right after `shaky` ones. */
 export const SPRINT_SKILLS = ['sorting', 'tuples', 'complement', 'grouping_key', 'sequence_start', 'heap_push_pop', 'sort_key', 'prefix_suffix', 'two_pointer', 'hash_reasoning', 'frequency_map', 'index_map']

@@ -4,9 +4,12 @@ import { LAB_BY_ID } from '@/data/course/lessons'
 import type { DayPlan } from '@/data/course/schedule'
 import {
   BIG_TECH_PACK,
+  inLight,
   LEVELUP_CAP,
   LEVELUP_END,
   LEVELUP_FLOOR,
+  LEVELUP_LIGHT_CAP,
+  LEVELUP_LIGHT_FLOOR,
   LEVELUP_START,
   REVIEW_PER_DAY,
   SATURDAY_REDOS,
@@ -118,6 +121,8 @@ export interface PlanConfig {
   spillOrder: string[]
   spillEnd: string
   label: string
+  /** Builds can be scheduled on this day (default: every day). */
+  labsOn?: (date: string) => boolean
 }
 
 export const SPRINT_CONFIG: PlanConfig = {
@@ -140,8 +145,9 @@ export const LEVELUP_CONFIG: PlanConfig = {
   units: BIG_TECH_PACK,
   start: LEVELUP_START,
   end: LEVELUP_END,
-  floor: () => LEVELUP_FLOOR,
-  cap: () => LEVELUP_CAP,
+  floor: (d) => (inLight(d) ? LEVELUP_LIGHT_FLOOR : LEVELUP_FLOOR),
+  cap: (d) => (inLight(d) ? LEVELUP_LIGHT_CAP : LEVELUP_CAP),
+  labsOn: (d) => !inLight(d),
   reviewPerDay: 0,
   catchUp: false,
   redos: false,
@@ -299,7 +305,7 @@ export function sprintPlan(input: SprintPlanInput, date: string, opts: { double?
     for (const x of list) if (x.kind === 'repair' && room > 0) take(x)
     for (const x of list)
       if (x.kind === 'gate' && room >= x.variants && pathDoneBefore.has(x.unitId) && pathDoneBefore.get(x.unitId)! < d && unlocked(x.unitId, d)) take(x)
-    for (const x of list) if (x.kind === 'lab' && pathDoneBefore.has(x.unitId) && pathDoneBefore.get(x.unitId)! < d) take(x)
+    if (cfg.labsOn?.(d) ?? true) for (const x of list) if (x.kind === 'lab' && pathDoneBefore.has(x.unitId) && pathDoneBefore.get(x.unitId)! < d) take(x)
     // Units cleared today unlock their dependents for the rest of the day.
     for (const x of taken) if (x.kind === 'gate' && !list.some((y) => y !== x && y.kind === 'gate' && y.unitId === x.unitId && !taken.includes(y))) readyOn.set(x.unitId, d)
     for (const x of list) {

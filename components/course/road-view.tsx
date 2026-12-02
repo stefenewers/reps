@@ -503,7 +503,7 @@ function SprintRoadView({ statuses, weeks, prepStart }: { statuses: UnitStatus[]
           <h1 className="headline">Road to Ready</h1>
           <p className="mt-3 max-w-[720px] text-[16px] leading-relaxed text-ink-2" data-testid="road-sprint-note">
             Finish the must-know list by {shortDate(SPRINT_END)}: {sprint.map((s) => s.unit.title).join(' → ')}. Prep starts the day after it is done ({prepStart < PREP_START ? shortDate(prepStart) : `${shortDate(PREP_START)} at the latest`}): timed problems,
-            format practice, the AI project and stories. Light days {LIGHT_LABEL} while traveling, the big-tech level-up {LEVELUP_LABEL}, applying from mid-January,
+            format practice, the AI project and stories. The big-tech level-up {LEVELUP_LABEL} (small doses on light days {LIGHT_LABEL}), applying from mid-January,
             interviews February to April, <span className="font-semibold text-ink">an offer by {shortDate(OFFER_GOAL)}</span>.
           </p>
           <div className="mt-6 rounded-2xl bg-shell p-5 text-shell-ink sm:p-6">
@@ -535,7 +535,7 @@ function SprintRoadView({ statuses, weeks, prepStart }: { statuses: UnitStatus[]
           <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">Two timed problems a day, 30 minutes each, unlabeled, from units you have passed.</li>
           <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">Format practice Mon–Sat: CodeSignal-style 4-level builds, API integration, debugging, SQL.</li>
           <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">The AI project: discovery, structured output, tools, retrieval, evals, write-up.</li>
-          <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">A story a day and review. Light days {LIGHT_LABEL}: one timed problem, review and a story. Mocks from {MOCKS_FROM_LABEL} on ready units.</li>
+          <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">A story a day and review. Light days {LIGHT_LABEL}: one timed problem, review, a story and a small Level-up dose. Mocks from {MOCKS_FROM_LABEL} on ready units.</li>
         </ul>
       </section>
 
@@ -544,7 +544,7 @@ function SprintRoadView({ statuses, weeks, prepStart }: { statuses: UnitStatus[]
           {BIG_TECH_LABEL}
         </h2>
         <p className="mt-1 text-[13.5px] text-muted">
-          Graphs, 1D and 2D DP, BSTs, backtracking, tries: required {LEVELUP_LABEL}, about five new reps a day alongside Prep. Anything done earlier counts.
+          Graphs, 1D and 2D DP, BSTs, backtracking, tries: required {LEVELUP_LABEL}. Two or three new reps a day while traveling (builds wait), about five a day from Jan 19, alongside Prep. Anything done earlier counts.
         </p>
         <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {bigTech.map((u, i) => (
