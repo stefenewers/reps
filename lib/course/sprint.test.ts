@@ -194,7 +194,8 @@ test('5. target math: weekdays in the band (20–24 to Nov 30, 15–18 from Dec 
   assert.ok(spilledUnits.has('w5-linked-lists'))
   // Rest days owe nothing; from Nov 30 Saturdays are full training days and Sundays rest (six-day week).
   for (const d of ['2026-11-22', '2026-11-26', '2026-11-27', '2026-11-29', '2026-12-06']) assert.equal(createContracts(input).dayContract(d).reps.target, 0, d)
-  for (const d of ['2026-12-05', '2026-12-07']) assert.ok(createContracts(input).dayContract(d).reps.target >= 15, d)
+  // From Dec 3 the career plan sets the day (lib/applied/applied.test.ts); Dec 1–2 are still Sprint days at 15+.
+  for (const d of ['2026-12-01', '2026-12-02']) assert.ok(createContracts(input).dayContract(d).reps.target >= 15, d)
 })
 
 test('6. Dec 18 unlock: closed on Dec 17, light Prep Dec 18–Jan 18 with small Level-up doses, the full template and mocks from Jan 19 on ready units only', () => {
@@ -324,7 +325,7 @@ test('10. the whole program reads the Sprint: no lesson is stranded on a big-tec
   )
   assert.equal(planPlace('lab-dependency-planner', 'lab')?.label, 'Sprint 10')
   assert.equal(planPlace('lab-category-tree', 'lab')?.label, 'Level-up · Dec 18–Feb 27')
-  assert.deepEqual([goalOn('2026-11-10').short, goalOn('2026-11-16').short, goalOn('2027-02-05').short], ['Feb 1', 'the Apr 30 offer goal', 'the Apr 30 offer goal'])
+  assert.deepEqual([goalOn('2026-11-10').short, goalOn('2026-11-16').short, goalOn('2027-02-05').short], ['Feb 1', 'the Apr 30 offer goal', 'the Feb 28 offer goal'])
   // story:<id> is shared by the Interview checklist and Prep's daily prompt: their ids never collide.
   const ids = new Set(checklist.map((s) => s.id))
   assert.ok(prepStories.every((s) => !ids.has(s.id)))
@@ -353,7 +354,7 @@ test('11. phase dates follow progress: nothing done keeps the configured dates; 
   const empty = { attempts: [], entries: [], mastery: {}, labStates: {}, exercises: input.exercises, sections: input.sections }
   assert.equal(prepStartFor(empty), PREP_START)
   assert.equal(mocksFromFor(empty), MOCKS_FROM)
-  assert.deepEqual(['2026-11-10', '2026-12-10', '2026-12-17', '2026-12-18'].map((d) => phaseFor(d, empty)), ['course', 'sprint', 'sprint', 'prep'])
+  assert.deepEqual(['2026-11-10', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-18'].map((d) => phaseFor(d, empty)), ['course', 'sprint', 'sprint', 'career', 'career'])
   // The fixture (real progress) has not finished the list: Prep stays on its date.
   assert.equal(prepStartFor(input), PREP_START)
   assert.equal(sixDayRest('2026-12-06', 0), true, 'a Sunday in the every-day Sprint')
@@ -427,7 +428,7 @@ test('15. the plan to April: 15 a day from Dec 1 (past targets unchanged), light
   const { jobSearchOn } = await import('@/data/course/job-search')
   const { LEVELUP_CAP, LEVELUP_LIGHT_CAP } = await import('@/data/course/sprint')
   // Past Sprint days keep 20; from Dec 1, 15; light Prep days 4; full Prep 6.
-  assert.deepEqual(['2026-11-17', '2026-11-30', '2026-12-02', '2026-12-21', '2027-01-20'].map(dailyTargetOn), [20, 20, 15, 4, 6])
+  assert.deepEqual(['2026-11-17', '2026-11-30', '2026-12-02', '2026-12-21', '2027-01-20'].map(dailyTargetOn), [20, 20, 15, 4, 10])
   // The Level-up is planned from Dec 18, inside the day's cap (small doses and no builds while traveling), big-tech units only.
   assert.equal(levelUpDayOn('2026-12-17', input), undefined)
   const level = levelUpPlanAsOf('2026-12-18', input)
@@ -442,8 +443,8 @@ test('15. the plan to April: 15 a day from Dec 1 (past targets unchanged), light
   // Big-tech reps are extras before the Level-up, never required.
   const dec10 = courseStatus(at('2026-12-10'))
   assert.ok(courseQueue(dec10, at('2026-12-10'), new Set()).every((q) => !q.required || !isBigTech(q.unitId)))
-  // Light system design and the job search: from their dates only.
+  // Light system design and the job search (since Dec 3: from now to the Feb 28 goal): from their dates only.
   assert.equal(designStepFor('2027-01-18'), undefined)
   assert.ok(designStepFor('2027-01-19'))
-  assert.deepEqual(['2026-12-20', '2027-01-05', '2027-01-20', '2027-03-15', '2027-05-02'].map((d) => jobSearchOn(d)?.key), [undefined, 'ready', 'apply', 'interview', undefined])
+  assert.deepEqual(['2026-12-20', '2027-01-05', '2027-01-20', '2027-03-15', '2027-05-02'].map((d) => jobSearchOn(d)?.key), ['light', 'light-checkpoint', 'full', undefined, undefined])
 })

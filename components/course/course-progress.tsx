@@ -348,7 +348,7 @@ export default function CourseProgress() {
                     <span className={`tag ${inProgress ? 'tag-flame' : STATE_TAG[k.status]}`}>{inProgress ? 'In progress' : STATE_LABEL[k.status]}</span>
                   </div>
                   <p className="font-display mt-1 text-[20px] font-semibold tracking-tight">
-                    {phaseOf(w.startsOn) === 'course' ? w.title : phaseOf(w.startsOn) === 'sprint' ? 'Sprint week' : 'Prep week'}
+                    {phaseOf(w.startsOn) === 'course' ? w.title : phaseOf(w.startsOn) === 'sprint' ? 'Sprint week' : phaseOf(w.startsOn) === 'career' ? 'Career plan week' : 'Prep week'}
                   </p>
                   <div className="mt-3 flex items-end gap-3">
                     <p className="num text-[26px] font-semibold leading-none tracking-tight">{k.output.done}</p>

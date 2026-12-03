@@ -276,9 +276,15 @@ export const MOCK_UNITS: Record<string, string[]> = {
 export const isBigTech = (unitId: string) => (BIG_TECH_PACK as readonly string[]).includes(unitId)
 export const isSprintUnit = (unitId: string) => (SPRINT_UNITS as readonly string[]).includes(unitId)
 
-/** The goal from Dec 1: applying from mid-January, interviews Feb–April, an offer by Apr 30 (bills are covered to then). */
-export const OFFER_GOAL = '2027-04-30'
-export const HARD_CUTOFF = '2027-04-30'
+/**
+ * The goal from Dec 3 (REPS_FINAL_CAREER_ALIGNMENT.md): a signed offer by Feb 28. Primary lane: product/support
+ * engineering (data/applied); secondary: the SWE I path (the DSA units below, at a steady daily dose).
+ */
+export const OFFER_GOAL = '2027-02-28'
+export const HARD_CUTOFF = '2027-02-28'
+/** From this date the career plan (lib/applied/plan.ts) replaces the Sprint/Prep day template. Earlier days never change. */
+export const CAREER_FROM = '2026-12-03'
+export const CAREER_END = '2027-02-28'
 
 /**
  * From SPRINT_START, Applied / design lessons whose old unit is in the big-tech pack are taught with a sprint unit
@@ -293,8 +299,9 @@ export const SPRINT_APPLIED: Record<string, string> = {
 /** Lessons Prep's AI ramp teaches (lib/course/prep-plan.ts AI_RAMP). */
 export const PREP_LESSONS = ['ae-discovery', 'ae-model-boundary', 'ae-tools-workflows', 'ae-retrieval', 'ae-evals']
 
-/** What the countdown counts toward on a date: the Feb 1 checkpoint before the Sprint, then the Apr 30 offer goal. */
+/** What the countdown counts toward on a date: the Feb 1 checkpoint before the Sprint, Apr 30 from Nov 16 to Dec 2, then a signed offer by Feb 28. */
 export function goalOn(date: string): { date: string; label: string; short: string } {
   if (date < SPRINT_START) return { date: '2027-02-01', label: 'February 1', short: 'Feb 1' }
-  return { date: OFFER_GOAL, label: 'an offer by Apr 30', short: 'the Apr 30 offer goal' }
+  if (date < CAREER_FROM) return { date: '2027-04-30', label: 'an offer by Apr 30', short: 'the Apr 30 offer goal' }
+  return { date: OFFER_GOAL, label: 'a signed offer by Feb 28', short: 'the Feb 28 offer goal' }
 }

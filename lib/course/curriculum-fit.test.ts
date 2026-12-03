@@ -1,7 +1,10 @@
-import { prepStartFor, phaseFor, mocksFromFor } from '@/lib/course/phase'
-import { prepDayOn } from '@/lib/course/prep-plan'
-import { addDays } from '@/lib/dates'
-import { MOCK_LEAD_DAYS, MOCKS_FROM, PREP_START } from '@/data/course/sprint'
+import { phaseFor } from '@/lib/course/phase'
+import { CAREER_FROM } from '@/data/course/sprint'
+import { careerDayOn, clearCareerCache } from '@/lib/applied/plan'
+import { caseKey, mockKey } from '@/lib/applied/score'
+import { APPLIED_REP_SECTIONS } from '@/data/applied/content-reps'
+
+const APPLIED_REP_IDS = new Set(APPLIED_REP_SECTIONS.flatMap((s) => s.exercises.map((e) => e.id)))
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { SECTION_BY_ID } from '@/data/course'
@@ -152,11 +155,14 @@ test('a perfect learner following the actual prescription completes every traini
     const c = createContracts(input).weekContract(week, days.at(-1)!.date)
     assert.equal(c.complete, true, `week ${week}: ${JSON.stringify(c)}`)
   }
-  // The Sprint: every training day's contract (its target, its due checkpoints and labs) is met by doing what Today offers.
-  for (const date of trainingDaysBetween(SPRINT_START, SPRINT_END)) {
-    for (let step = 0; step < 40; step++) {
-      const c = createContracts(input).dayContract(date)
-      if (c.reps.met && c.gates.every((g) => g.state === 'cleared') && c.labs.every((l) => l.state === 'done')) break
+  // The Sprint to Dec 2, then the career plan (from CAREER_FROM): every training day's contract (its target, due checkpoints,
+  // labs and applied tasks) is met by doing what Today offers: the rep queue, plus the applied lessons and cases it lists.
+  const study: Record<string, unknown> = {}
+  const full = Object.assign(input, { state: (k: string) => study[k] })
+  for (const date of trainingDaysBetween(SPRINT_START, '2026-12-17')) {
+    for (let step = 0; step < 60; step++) {
+      const c = createContracts(full).dayContract(date)
+      if (c.complete) break
       const open = c.labs.find((l) => l.state !== 'done')
       if (c.reps.met && open && c.gates.every((g) => g.state === 'cleared')) {
         const lab = LABS.find((l) => l.id === open.id)!
@@ -169,29 +175,26 @@ test('a perfect learner following the actual prescription completes every traini
         }
         continue
       }
-      const item = courseDailyPlan(date, input)[0]
+      const task = careerDayOn(date, full)?.applied.find((t) => !t.done && t.kind !== 'reps' && t.kind !== 'interview')
+      if (c.reps.met && task) {
+        if (task.kind === 'lesson') study[`lesson:${task.ids[0]}`] = { completedOn: date }
+        else if (task.kind === 'mock') study[mockKey(task.ids[0])] = { completedOn: date, results: [] }
+        else study[caseKey(task.ids[0])] = { attempts: [{ date, mode: 'independent', assisted: false, elapsedSec: 600, score: 90, critical: [], objectivePassed: true, passed: true }] }
+        clearCareerCache(full)
+        continue
+      }
+      const item = courseDailyPlan(date, full)[0]
       assert.ok(item, `${date}: no next step; ${c.remaining.join("; ")}`)
       if (item.exerciseId) pass(item.exerciseId, date)
       else input.entries.push({ id: `redo:${item.lc}:${date}`, lc: item.lc, title: "Saturday redo", date, kind: "redo", result: "unaided", at: `${date}T13:00:00Z` })
+      clearCareerCache(full)
     }
-    const c = createContracts(input).dayContract(date)
+    const c = createContracts(full).dayContract(date)
     assert.equal(c.complete, true, `${date}: ${c.remaining.join('; ')}`)
     assert.ok(c.reps.target <= 24, `${date}: target ${c.reps.target}`)
   }
-  const end = courseStatus({ ...input, today: SPRINT_END })
-  for (const id of SPRINT_UNITS) {
-    const s = end.find((x) => x.unit.id === id)!
-    assert.ok(s.state === 'ready' || s.state === 'maintenance', `${id} is ${s.state} on ${SPRINT_END}`)
-  }
-  // Phase dates follow progress: a learner who finishes the list early starts Prep the next day, mocks 3 days later.
-  const fresh = { ...input }
-  const lastWork = input.attempts.filter((x) => x.date >= SPRINT_START && x.date < PREP_START).map((x) => x.date).sort().at(-1)!
-  const start = prepStartFor(fresh)
-  assert.ok(start < PREP_START && start <= addDays(lastWork, 1), `Prep starts ${start}`)
-  assert.equal(phaseFor(start, fresh), 'prep')
-  assert.equal(phaseFor(addDays(start, -1), fresh), 'sprint')
-  assert.equal(mocksFromFor(fresh), addDays(start, MOCK_LEAD_DAYS) < MOCKS_FROM ? addDays(start, MOCK_LEAD_DAYS) : MOCKS_FROM)
-  assert.ok(prepDayOn(start, fresh) || dayType(start) !== 'training', 'the Prep template from its first day')
+  // From Dec 3 the career plan, whatever the Sprint's state; the DSA units continue in the SWE lane.
+  assert.equal(phaseFor('2026-12-03', full), 'career')
 })
 
 test('missed weeks cannot reserve every slot for locked checkpoints and stall prerequisite practice', () => {
@@ -199,10 +202,12 @@ test('missed weeks cannot reserve every slot for locked checkpoints and stall pr
   for (const date of ['2026-11-17', '2026-12-02', '2027-01-25']) {
     const next = courseDailyPlan(date, input)
     assert.ok(next.length > 0, `${date}: a learner with no history can start the prerequisite`)
-    assert.equal(next[0].exerciseId, UNITS[0].path![0])
+    // From Dec 3 the applied pathway's practice comes first; the SWE lane still starts at the first prerequisite.
+    const swe = date >= CAREER_FROM ? next.filter((q) => !APPLIED_REP_IDS.has(q.exerciseId ?? '')) : next
+    assert.equal(swe[0].exerciseId, UNITS[0].path![0])
     // Required work never skips into the calendar week; from the Sprint, later units appear only as optional extras for a learner ahead of plan.
     assert.ok(
-      next.filter((q) => q.required).every((q) => q.unitId.startsWith('w1-')),
+      swe.filter((q) => q.required).every((q) => q.unitId.startsWith('w1-')),
       'do not skip into the calendar week'
     )
   }

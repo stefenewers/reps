@@ -153,13 +153,174 @@ def run_sql(query, dataset):
     if not any(line.strip() and not line.strip().startswith("--") for line in q.splitlines()):
         raise ValueError("QUERY is empty: write your SELECT between the triple quotes")
     con = sqlite3.connect(":memory:")
-    con.executescript(SQL_DATASETS[dataset])
+    con.executescript(_CASE_DATASETS.get(dataset) or SQL_DATASETS[dataset])
     rows = con.execute(q).fetchall()
     return [tuple(round(v, 2) if isinstance(v, float) else v for v in r) for r in rows]
 
 
+# ---------------------------------------------------------------------------
+# Applied cases (data/applied): a case's files are mounted as importable in-memory modules (no filesystem, no network),
+# so a multi-file codebase, a mock API server (`_server.py` with handle(request)) and SQL datasets run through the same
+# harness in the browser and in the local verifier. Every mount replaces the previous one (no state leaks across runs).
+import importlib.abc as _abc
+import importlib.util as _iutil
+
+_CASE_FILES = {}
+_CASE_DATASETS = {}
+_CASE_MODULES = set()
+
+
+def _module_name(path):
+    p = path.strip().lstrip("./")
+    if not p.endswith(".py") or ".." in p.split("/"):
+        return None
+    return p[:-3].replace("/", ".")
+
+
+class _CaseFinder(_abc.MetaPathFinder, _abc.Loader):
+    def find_spec(self, name, path=None, target=None):
+        if name in _CASE_FILES:
+            return _iutil.spec_from_loader(name, self, is_package=False)
+        prefix = name + "."
+        if any(m.startswith(prefix) for m in _CASE_FILES):
+            spec = _iutil.spec_from_loader(name, self, is_package=True)
+            return spec
+        return None
+
+    def create_module(self, spec):
+        return None
+
+    def exec_module(self, module):
+        src = _CASE_FILES.get(module.__name__)
+        if src is None:
+            module.__path__ = []
+            return
+        exec(compile(src, module.__name__.replace(".", "/") + ".py", "exec"), module.__dict__)
+
+
+_FINDER = _CaseFinder()
+
+
+def case_mount(files, datasets=None):
+    """files: {relative path: source}. Unmounts the previous case first."""
+    for name in list(_CASE_MODULES):
+        _sys.modules.pop(name, None)
+    _CASE_MODULES.clear()
+    _CASE_FILES.clear()
+    _CASE_DATASETS.clear()
+    for path, src in (files or {}).items():
+        name = _module_name(path)
+        if name:
+            _CASE_FILES[name] = src
+            parts = name.split(".")
+            for i in range(1, len(parts) + 1):
+                _CASE_MODULES.add(".".join(parts[:i]))
+    for name in ("http_client", "_server"):
+        _CASE_MODULES.add(name)
+        _sys.modules.pop(name, None)
+    _CASE_DATASETS.update(datasets or {})
+    if _FINDER not in _sys.meta_path:
+        _sys.meta_path.insert(0, _FINDER)
+    _HTTP_LOG.clear()
+
+
+def case_test(module, fn):
+    """Run one test function from a mounted module: 'PASS', or the assertion/exception propagates."""
+    mod = __import__(module, fromlist=["_"])
+    getattr(mod, fn)()
+    return "PASS"
+
+
+_HTTP_LOG = []
+
+
+class _Response:
+    def __init__(self, status, headers, body):
+        self.status_code = status
+        self.headers = dict(headers or {})
+        self.text = body if isinstance(body, str) else _json.dumps(body)
+        self.ok = 200 <= status < 300
+
+    def json(self):
+        return _json.loads(self.text)
+
+    def __repr__(self):
+        return f"<Response [{self.status_code}]>"
+
+
+def api_send(request):
+    """One request to the mounted case server (`_server.handle`). request: {method, path, query, headers, body}.
+    Returns {status, headers, body (text)}; nothing leaves the browser."""
+    import _server
+
+    req = {
+        "method": str(request.get("method") or "GET").upper(),
+        "path": str(request.get("path") or "/"),
+        "query": {str(k): str(v) for k, v in (request.get("query") or {}).items()},
+        "headers": {str(k).lower(): str(v) for k, v in (request.get("headers") or {}).items()},
+        "body": request.get("body") if request.get("body") not in (None, "") else None,
+    }
+    out = _server.handle(req)
+    status, headers, body = out[0], (out[1] if len(out) > 1 else {}), (out[2] if len(out) > 2 else "")
+    if not isinstance(body, str):
+        body = _json.dumps(body, indent=2)
+    _HTTP_LOG.append({"request": req, "status": status})
+    return {"status": int(status), "headers": {str(k): str(v) for k, v in (headers or {}).items()}, "body": body}
+
+
+class _HttpClientModule:
+    """`import http_client` inside a case: a requests-like client bound to the case's mock server. sleep() is simulated."""
+
+    LOG = _HTTP_LOG
+    SLEPT = []
+
+    @staticmethod
+    def request(method, path, params=None, headers=None, json=None, data=None, timeout=None):
+        body = _json.dumps(json) if json is not None else data
+        headers = dict(headers or {})
+        if json is not None and not any(k.lower() == "content-type" for k in headers):
+            headers["Content-Type"] = "application/json"  # as requests/httpx do
+        r = api_send({"method": method, "path": path, "query": params or {}, "headers": headers, "body": body})
+        return _Response(r["status"], r["headers"], r["body"])
+
+    @classmethod
+    def get(cls, path, **kw):
+        return cls.request("GET", path, **kw)
+
+    @classmethod
+    def post(cls, path, **kw):
+        return cls.request("POST", path, **kw)
+
+    @classmethod
+    def sleep(cls, seconds):
+        cls.SLEPT.append(seconds)
+
+
+def _install_http_client():
+    import types
+
+    mod = types.ModuleType("http_client")
+    for k in ("request", "get", "post", "sleep"):
+        setattr(mod, k, getattr(_HttpClientModule, k))
+    mod.LOG = _HTTP_LOG
+    mod.SLEPT = _HttpClientModule.SLEPT
+    _HttpClientModule.SLEPT.clear()
+    mod.Response = _Response
+    _sys.modules["http_client"] = mod
+    return mod
+
+
+def case_run(files, datasets=None):
+    """Mount and install the http client (the prelude every case run starts with)."""
+    case_mount(files, datasets)
+    _install_http_client()
+
+
 _HELPERS = {
     "run_sql": run_sql,
+    "case_run": case_run,
+    "case_test": case_test,
+    "api_send": api_send,
     "ListNode": ListNode,
     "TreeNode": TreeNode,
     "build_list": build_list,

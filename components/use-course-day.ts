@@ -35,7 +35,7 @@ export function useCourseDay() {
     // The one contract for the day and the week (lib/course/contract.ts): streak, flame, week status and readiness read it.
     const labStates = Object.fromEntries(LABS.map((l) => [l.id, repo.state<LabState>(labKey(l.id))]))
     const doubleDays = doubleDaysFrom(repo.statesWithPrefix<{ date?: string; on?: boolean }>('double:'))
-    const overlayInput = { attempts, entries, mastery, labStates, exercises: EXERCISE_BY_ID, sections: SECTION_BY_ID, review: reviews, doubleDays }
+    const overlayInput = { attempts, entries, mastery, labStates, exercises: EXERCISE_BY_ID, sections: SECTION_BY_ID, review: reviews, doubleDays, state: (k: string) => repo.state(k) }
     const contracts = createContracts(overlayInput)
     // Phase dates follow progress (lib/course/phase.ts): Prep the day after the Sprint list is done.
     const phase = phaseFor(today, overlayInput)
@@ -98,7 +98,7 @@ export function useCourseDay() {
       mocksDone: program.mocks.completed,
       today,
       // From the Sprint, "behind" is the sprint plan's own measure (the calendar weeks no longer order the work).
-      sprintBehind: overlay ? sprintPlanAsOf(today, { attempts, entries, mastery, labStates, exercises: EXERCISE_BY_ID, sections: SECTION_BY_ID, review: reviews, doubleDays }).behindBy : undefined
+      sprintBehind: overlay && phase !== 'career' ? sprintPlanAsOf(today, { attempts, entries, mastery, labStates, exercises: EXERCISE_BY_ID, sections: SECTION_BY_ID, review: reviews, doubleDays }).behindBy : undefined
     })
     return {
       phase,

@@ -2,8 +2,10 @@ import { courseWeekOf, dayType } from '@/data/course/calendar'
 import { GATE_BY_ID } from '@/data/course/gates'
 import { LAB_BY_ID } from '@/data/course/lessons'
 import type { DayPlan } from '@/data/course/schedule'
+import { sweDose } from '@/data/applied/schedule'
 import {
   BIG_TECH_PACK,
+  CAREER_FROM,
   inLight,
   LEVELUP_CAP,
   LEVELUP_END,
@@ -123,6 +125,10 @@ export interface PlanConfig {
   label: string
   /** Builds can be scheduled on this day (default: every day). */
   labsOn?: (date: string) => boolean
+  /** Builds are not required work at all (the career plan's DSA lane: builds stay in the library). */
+  noLabs?: boolean
+  /** No carry-over days after `end`: what is left is reported, not scheduled. */
+  noSpill?: boolean
 }
 
 export const SPRINT_CONFIG: PlanConfig = {
@@ -138,6 +144,28 @@ export const SPRINT_CONFIG: PlanConfig = {
   spillOrder: SPILL_ORDER,
   spillEnd: SPILL_END,
   label: 'Sprint'
+}
+
+/**
+ * The career plan's secondary SWE lane (from CAREER_FROM): the must-know units then the big-tech units, at a fixed
+ * daily dose (lib/applied/plan.ts sweDose): one review item plus the next new reps, checkpoints cold the next day, no
+ * builds, no deadline pressure (what is left on Feb 27 is reported, never piled onto a day).
+ */
+export const SWE_CONFIG: PlanConfig = {
+  key: 'sprint',
+  units: [...SPRINT_UNITS, ...BIG_TECH_PACK],
+  start: CAREER_FROM,
+  end: '2027-02-27',
+  floor: (d) => sweDose(d),
+  cap: (d) => sweDose(d),
+  reviewPerDay: 1,
+  catchUp: true,
+  redos: false,
+  spillOrder: [],
+  spillEnd: '2027-02-27',
+  label: 'SWE lane',
+  noLabs: true,
+  noSpill: true
 }
 
 export const LEVELUP_CONFIG: PlanConfig = {
@@ -207,7 +235,7 @@ export function requiredWork(input: SprintPlanInput, cfg: PlanConfig = SPRINT_CO
           out.push({ kind: 'gate', id: g.gate.id, unitId: id, variants, minutes: variants * Math.max(...g.available.map(mins), 10) })
       }
     }
-    for (const lab of s.unit.labIds) if (LAB_BY_ID[lab] && !LAB_BY_ID[lab].optional && !input.labsDone.has(lab)) out.push({ kind: 'lab', id: lab, unitId: id })
+    if (!cfg.noLabs) for (const lab of s.unit.labIds) if (LAB_BY_ID[lab] && !LAB_BY_ID[lab].optional && !input.labsDone.has(lab)) out.push({ kind: 'lab', id: lab, unitId: id })
   }
   return out
 }
@@ -344,7 +372,7 @@ export function sprintPlan(input: SprintPlanInput, date: string, opts: { double?
   // (catch-up and prerequisites first) and with the same locks and checkpoint timing.
   let rest = work.filter((x) => deferredSet.has(x) || queue.includes(x))
   const behindBy = rest.reduce((n, x) => n + repCount(x), 0)
-  if (rest.length) {
+  if (rest.length && !cfg.noSpill) {
     const from = start > cfg.end ? start : addDays(cfg.end, 1)
     let spillDays = trainingDaysBetween(from, cfg.spillEnd)
     // Past Dec 5 with sprint work still open: it stays first in line, a day's cap at a time.

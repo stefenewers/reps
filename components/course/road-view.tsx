@@ -121,7 +121,7 @@ export default function RoadView() {
             <div className="glass flex shrink-0 items-center gap-5 self-start rounded-2xl px-5 py-3">
               <div>
                 <p className="num text-[22px] font-semibold tracking-tight">{cd.phase === 'course' ? `Week ${current}` : PHASE_LABEL[cd.phase]}</p>
-                <p className="text-[12.5px] text-muted">{cd.phase === 'course' ? 'of 14' : cd.phase === 'sprint' ? `to ${SPRINT_END_LABEL}` : `from ${shortDate(cd.prepStart)}`}</p>
+                <p className="text-[12.5px] text-muted">{cd.phase === 'course' ? 'of 14' : cd.phase === 'sprint' ? `to ${SPRINT_END_LABEL}` : cd.phase === 'career' ? 'offer by Feb 28' : `from ${shortDate(cd.prepStart)}`}</p>
               </div>
               <span aria-hidden="true" className="h-10 w-px bg-line-strong" />
               <div>
@@ -508,7 +508,7 @@ function SprintRoadView({ statuses, weeks, prepStart }: { statuses: UnitStatus[]
           </p>
           <div className="mt-6 rounded-2xl bg-shell p-5 text-shell-ink sm:p-6">
             <p className="num text-[13px] text-shell-muted">
-              {road.left ? `${road.left} must-know reps and checkpoint passes left · ${road.done} of 10 units ready` : 'The must-know list is done'}
+              {road.left ? `${road.left} must-know reps and checkpoint passes left · ${road.done} of ${SPRINT_UNITS.length} units ready` : 'The must-know list is done'}
             </p>
             <SprintTrail nodes={road.nodes} />
           </div>

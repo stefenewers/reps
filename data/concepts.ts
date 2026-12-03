@@ -216,6 +216,13 @@ const SPECS: ConceptSpec[] = [
     shape: ['Say which rows you need, then which table holds each column.', 'Join, filter rows, group, filter groups, then select and sort.', 'Check NULLs, ties and duplicates before submitting.'],
   },
   {
+    id: 'applied',
+    title: 'Applied engineering: APIs, investigation and support',
+    primers: ['http-json', 'debug-evidence', 'integrations-support'],
+    whyItMatters: 'Product and support engineering interviews hand you a broken request, a log or a small codebase and ask what is wrong, how you know, and what you would tell the customer.',
+    shape: ['Reproduce it and state expected vs actual.', 'Find the layer: client, auth, validation, server, data, third party.', 'Cite evidence, fix or escalate, verify, then write the update.'],
+  },
+  {
     id: 'complexity',
     title: 'Complexity and talking it through',
     primers: ['interview-craft'],

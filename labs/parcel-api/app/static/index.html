@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parcel lab</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    form { display: grid; gap: .5rem; margin-bottom: 1rem; }
+    label { display: grid; gap: .2rem; }
+    input, button { font: inherit; padding: .4rem; }
+    #status { min-height: 1.5em; font-weight: 600; }
+    #status.error { color: #b00020; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: .3rem; border-bottom: 1px solid #ddd; }
+  </style>
+</head>
+<body>
+  <h1>Parcel lab</h1>
+  <p>Open DevTools → Network (tick “Preserve log”) and watch each request.</p>
+
+  <form id="create">
+    <label>Sender <input name="sender" required></label>
+    <label>Recipient <input name="recipient" required></label>
+    <label>Weight (kg) <input name="weight_kg" type="number" step="0.1" required></label>
+    <button>Create parcel</button>
+  </form>
+
+  <p id="status" role="status"></p>
+
+  <table>
+    <thead><tr><th>ID</th><th>Recipient</th><th>kg</th><th>Status</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <script>
+    const statusEl = document.getElementById("status")
+
+    function show(message, isError) {
+      statusEl.textContent = message
+      statusEl.className = isError ? "error" : ""
+    }
+
+    // One place that sends a request and turns every outcome into either data or a message.
+    async function call(method, path, body) {
+      let response
+      try {
+        response = await fetch(path, {
+          method,
+          headers: body ? { "Content-Type": "application/json" } : {},
+          body: body ? JSON.stringify(body) : undefined,
+        })
+      } catch (err) {
+        show("Could not reach the server. Is uvicorn running?", true)   // network error: no HTTP response
+        return null
+      }
+      const rid = response.headers.get("X-Request-ID")
+      const data = await response.json().catch(() => null)
+      if (!response.ok) {                                                 // HTTP error: 4xx or 5xx
+        show(`Error ${response.status}: ${JSON.stringify(data && data.detail)} (request id ${rid})`, true)
+        return null
+      }
+      return data
+    }
+
+    async function refresh() {
+      const parcels = await call("GET", "/parcels")
+      if (!parcels) return
+      const rows = document.getElementById("rows")
+      rows.innerHTML = ""
+      for (const p of parcels) {
+        const tr = document.createElement("tr")
+        for (const value of [p.id, p.recipient, p.weight_kg, p.status]) {
+          const td = document.createElement("td")
+          td.textContent = value          // textContent, never innerHTML, for user data
+          tr.appendChild(td)
+        }
+        const actions = document.createElement("td")
+        for (const action of ["advance", "cancel"]) {
+          const button = document.createElement("button")
+          button.textContent = action
+          button.addEventListener("click", async () => {
+            const updated = await call("POST", `/parcels/${p.id}/${action}`)
+            if (updated) show(`Parcel ${updated.id} is now ${updated.status}`)
+            refresh()
+          })
+          actions.appendChild(button)
+        }
+        tr.appendChild(actions)
+        rows.appendChild(tr)
+      }
+    }
+
+    document.getElementById("create").addEventListener("submit", async (event) => {
+      event.preventDefault()                                              // stay on the page
+      const form = new FormData(event.target)
+      const button = event.target.querySelector("button")
+      button.disabled = true                                              // no double submits
+      show("Saving…")
+      const parcel = await call("POST", "/parcels", {
+        sender: form.get("sender"),
+        recipient: form.get("recipient"),
+        weight_kg: Number(form.get("weight_kg")),
+      })
+      button.disabled = false
+      if (parcel) {
+        show(`Created parcel ${parcel.id}`)
+        event.target.reset()
+        refresh()
+      }
+    })
+
+    refresh()
+  </script>
+</body>
+</html>

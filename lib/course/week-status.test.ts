@@ -7,8 +7,8 @@ const fill = (dates: string[], n: number) => Object.fromEntries(dates.map((d) =>
 
 test('the daily target: 10 in week 1, 12 in week 2, 15 in week 3; from Nov 16 Sprint and Prep; nothing on planned rest', () => {
   assert.deepEqual([courseDay('2026-10-26').target, courseDay('2026-11-02').target, courseDay('2026-11-09').target], [10, 12, 15])
-  // Sprint floor 20 (Saturdays 12; the real number comes from what is left), Prep nominal 6 (lib/course/sprint-plan.ts, prep-plan.ts).
-  assert.deepEqual([courseDay('2026-11-16').target, courseDay('2026-11-21').target, courseDay('2027-01-25').target], [20, 12, 6])
+  // Sprint floor 20 (Saturdays 12; the real number comes from what is left); from Dec 3 the career plan's nominal 10 (lib/applied/plan.ts decides the real number).
+  assert.deepEqual([courseDay('2026-11-16').target, courseDay('2026-11-21').target, courseDay('2027-01-25').target], [20, 12, 10])
   // Planned rest: before Nov 16 Sundays and holidays; Sprint: Sundays and Thanksgiving; Prep: Sundays, Dec 24–26, Dec 31, Jan 1.
   for (const d of ['2026-11-01', '2026-11-26', '2026-11-27', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-31', '2027-01-01']) {
     const day = courseDay(d)

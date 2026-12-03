@@ -70,7 +70,8 @@ export function auditApplied(): string[] {
     if (UNIT_BY_ID[unitId] && UNIT_BY_ID[unitId].week >= 13) problems.push(`${lessonId}: scheduled in Week ${UNIT_BY_ID[unitId].week}, where no teaching belongs`)
   }
   const scheduled = new Set(APPLIED_SCHEDULE.map((x) => x.lessonId))
-  for (const id of Object.keys(LESSON_BY_ID)) if (LESSON_BY_ID[id].thread && !scheduled.has(id)) problems.push(`${id}: applied/design lesson is not scheduled`)
+  // The product/support pathway's lessons (ap-*) are scheduled by the career plan (lib/applied/plan.ts), not the course weeks.
+  for (const id of Object.keys(LESSON_BY_ID)) if (LESSON_BY_ID[id].thread && !id.startsWith('ap-') && !scheduled.has(id)) problems.push(`${id}: applied/design lesson is not scheduled`)
 
   // 2. Teach before testing: every lab names what its design questions assume, and each is taught by the deadline.
   for (const lab of LABS) {

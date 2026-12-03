@@ -8,9 +8,9 @@ test('the course: 14 weeks from Oct 26 to Jan 31; weeks 1–3 unchanged, then Sp
   assert.equal(WEEKS.length, 14)
   assert.equal(WEEKS[0].startsOn, '2026-10-26')
   assert.equal(WEEKS[13].endsOn, '2027-01-31')
-  // Before Nov 16: exactly as before. From it: Sprint floors to Dec 17 (20 a day; 12 on Saturdays until Nov 30, then six full days a week, Sundays off; 15 from Dec 1) and Prep's nominal 6 (lib/course/sprint-plan.ts decides the real Sprint number).
+  // Before Nov 16: exactly as before. From it: Sprint floors to Dec 17 (20 a day; 12 on Saturdays until Nov 30, then six full days a week, Sundays off; 15 from Dec 1; the career plan's nominal 10 from Dec 3) and Prep's nominal 6 (lib/course/sprint-plan.ts decides the real Sprint number).
   assert.deepEqual(WEEKS.slice(0, 3).map((w) => w.targetProblems), [50, 60, 75])
-  assert.deepEqual([weekTarget(4), weekTarget(5), weekTarget(6)], [5 * 20 + 12, 3 * 20 + 12, 20 + 5 * 15])
+  assert.deepEqual([weekTarget(4), weekTarget(5), weekTarget(6)], [5 * 20 + 12, 3 * 20 + 12, 20 + 2 * 15 + 3 * 10])
   assert.equal(COURSE_TARGET, WEEKS.reduce((n, w) => n + w.targetProblems, 0))
   assert.deepEqual([1, 2, 3].map(dailyTarget), [10, 12, 15])
 })

@@ -37,7 +37,8 @@ const span = (weeks: (number | undefined)[]) => {
 }
 
 export function library() {
-  const lessons = LESSONS.map((l) => ({ lesson: l, week: taughtWeek(l.id), labs: labsUsing(l.id) }))
+  // The product/support pathway's lessons (ap-*) have their own section on Learn (components/applied/applied-pathway.tsx).
+  const lessons = LESSONS.filter((l) => !l.id.startsWith('ap-')).map((l) => ({ lesson: l, week: taughtWeek(l.id), labs: labsUsing(l.id) }))
   const foundations = byWeek(lessons.filter((x) => !x.lesson.thread))
   const applied = byWeek(lessons.filter((x) => x.lesson.thread === 'applied'))
   const design = byWeek(lessons.filter((x) => x.lesson.thread === 'design'))

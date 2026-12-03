@@ -6,7 +6,7 @@ import { weekState, WEEK_STATE_LABEL } from '@/components/course/road-state'
 import type { useCourseDay } from '@/components/use-course-day'
 import { useReps } from '@/components/reps-provider'
 import { COURSE_TARGET, courseWeekOf, PHASE_LABEL, phaseOf } from '@/data/course/calendar'
-import { isSprintUnit } from '@/data/course/sprint'
+import { isSprintUnit, SPRINT_UNITS } from '@/data/course/sprint'
 import { sprintWeek } from '@/components/course/road-state'
 import { sprintRoad, SprintTrail } from '@/components/course/sprint-road'
 import { WEEKS } from '@/data/course/weeks'
@@ -36,7 +36,7 @@ export default function RoadMini({ cd }: { cd: CourseDayState }) {
             Road to Ready
           </h2>
           <p className="num text-[12.5px] text-shell-muted" data-testid="road-left">
-            {road.left ? `${road.left} must-know reps and checkpoint passes left · ${road.done} of 10 units ready` : 'The must-know list is done'} · {PHASE_LABEL[phase]}
+            {road.left ? `${road.left} must-know reps and checkpoint passes left · ${road.done} of ${SPRINT_UNITS.length} units ready` : 'The must-know list is done'} · {PHASE_LABEL[phase]}
           </p>
         </div>
         <SprintTrail nodes={road.nodes} />
@@ -44,11 +44,11 @@ export default function RoadMini({ cd }: { cd: CourseDayState }) {
           <p className="text-[13px] text-shell-muted" data-testid="road-next">
             {sprintNext.length ? (
               <>
-                {phase === 'sprint' ? 'Sprint, now' : 'Still from the Sprint'}: <span className="text-shell-ink">{sprintNext[0].unit.title}</span>
-                {sprintNext[1] ? <>, then {sprintNext[1].unit.title}</> : null}. Then the big-tech level-up: small doses over the holidays, full days from Jan 19.
+                {phase === 'sprint' ? 'Sprint, now' : phase === 'career' ? 'SWE lane, next' : 'Still from the Sprint'}: <span className="text-shell-ink">{sprintNext[0].unit.title}</span>
+                {sprintNext[1] ? <>, then {sprintNext[1].unit.title}</> : null}. {phase === 'career' ? 'At a steady daily dose after the applied work; the big-tech units follow.' : 'Then the big-tech level-up: small doses over the holidays, full days from Jan 19.'}
               </>
             ) : (
-              'The must-know list is done. Prep: interview practice from ready units; the big-tech level-up (small doses to Jan 18, full days from Jan 19).'
+              phase === 'career' ? 'The must-know list is done. The SWE lane continues with the big-tech units at a steady dose.' : 'The must-know list is done. Prep: interview practice from ready units; the big-tech level-up (small doses to Jan 18, full days from Jan 19).'
             )}
           </p>
           <Link href="/plan" className="inline-flex items-center gap-1.5 rounded-lg bg-shell-2 px-3 py-1.5 text-[13px] font-medium text-shell-ink hover:bg-shell-3">
@@ -108,10 +108,10 @@ export default function RoadMini({ cd }: { cd: CourseDayState }) {
             sprintNext.length ? (
               <span data-testid="road-next">
                 Sprint, now: <span className="text-shell-ink">{sprintNext[0].unit.title}</span>
-                {sprintNext[1] ? <>, then {sprintNext[1].unit.title}</> : null}. Then the big-tech level-up: small doses over the holidays, full days from Jan 19.
+                {sprintNext[1] ? <>, then {sprintNext[1].unit.title}</> : null}. {phase === 'career' ? 'At a steady daily dose after the applied work; the big-tech units follow.' : 'Then the big-tech level-up: small doses over the holidays, full days from Jan 19.'}
               </span>
             ) : (
-              <span data-testid="road-next">The must-know list is done. Prep: interview practice from ready units; the big-tech level-up (small doses to Jan 18, full days from Jan 19).</span>
+              <span data-testid="road-next">{phase === 'career' ? 'The must-know list is done. The SWE lane continues with the big-tech units at a steady dose.' : 'The must-know list is done. Prep: interview practice from ready units; the big-tech level-up (small doses to Jan 18, full days from Jan 19).'}</span>
             )
           ) : next ? (
             <>

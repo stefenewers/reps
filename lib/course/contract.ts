@@ -1,8 +1,10 @@
 import { CAPSTONE_LC } from '@/data/course/capstones'
 import { COURSE_START, courseWeekOf, dailyTarget, dailyTargetOn, dayType, trainingDays, weekDates, weekTarget, type DayType } from '@/data/course/calendar'
+import { addDays } from '@/lib/dates'
 import { inSprint, SPRINT_START } from '@/data/course/sprint'
 import { phaseFor } from '@/lib/course/phase'
 import { sprintDayOn, sprintDueDates, sprintPlanAsOf, type OverlayInput } from '@/lib/course/sprint-day'
+import { careerDayOn, careerRemaining, type CareerInput } from '@/lib/applied/plan'
 import { prepDayOn } from '@/lib/course/prep-plan'
 import { GATE_BY_ID } from '@/data/course/gates'
 import { LABS } from '@/data/course/lessons'
@@ -29,8 +31,10 @@ import type { Attempt, Exercise } from '@/lib/types'
  */
 
 export interface ContractInput {
-  /** Optional: the review queue (from the Sprint, Today's review block). Targets never depend on it. */
+  /** Optional: the review queue (from the Sprint, Today's review block). */
   review?: import('@/lib/types').ReviewItem[]
+  /** Optional: study state (lessons read, case results), for the career plan's applied tasks. */
+  state?: (key: string) => unknown
   attempts: Attempt[]
   entries: SolveEntry[]
   mastery: Record<string, SkillMastery>
@@ -223,10 +227,20 @@ export function createContracts(input: ContractInput) {
     const phase = phaseFor(date, input as OverlayInput)
     const sprintDay = date >= SPRINT_START && (inSprint(date) || date > SPRINT_START) ? sprintDayOn(date, input as OverlayInput) : undefined
     const prepDay = phase === 'prep' ? prepDayOn(date, input as OverlayInput) : undefined
-    const plan = date >= SPRINT_START ? (sprintDay ?? prepDay?.plan) : DAY_PLAN[date]
+    const careerDay = phase === 'career' ? careerDayOn(date, input as CareerInput) : undefined
+    const plan = date >= SPRINT_START ? (phase === 'career' ? careerDay?.swe : (sprintDay ?? prepDay?.plan)) : DAY_PLAN[date]
     const snap = snapshot(date)
     // Before the Sprint: the week's target, as always. Sprint: what is left over the days left. Prep: the day's template.
-    const target = type !== 'training' ? 0 : date < SPRINT_START ? dailyTarget(week) : phase === 'sprint' ? (sprintDay?.target ?? dailyTargetOn(date)) : (prepDay?.target ?? dailyTargetOn(date))
+    const target =
+      type !== 'training'
+        ? 0
+        : date < SPRINT_START
+          ? dailyTarget(week)
+          : phase === 'career'
+            ? (careerDay?.target ?? dailyTargetOn(date))
+            : phase === 'sprint'
+              ? (sprintDay?.target ?? dailyTargetOn(date))
+              : (prepDay?.target ?? dailyTargetOn(date))
     const reps = { done: snap.credits, target, met: snap.credits >= target }
     const weekStart = weekDates(week)[0]
     const due = dueIds(date)
@@ -245,6 +259,8 @@ export function createContracts(input: ContractInput) {
       }))
       // Done labs from earlier days are not today's business; today's and carried open ones are.
       .filter((l) => l.state === 'open' || l.dueDate === date)
+      // The career plan keeps DSA builds in the library: never required from CAREER_FROM.
+      .filter(() => phase !== 'career')
 
     const attemptedGates = snap.statuses.flatMap((s) => s.gates.filter((g) => g.attempted && !g.cleared).map((g) => g.gate.id))
     const gates: ContractGate[] = [...new Set([...due.gates, ...attemptedGates])]
@@ -283,6 +299,7 @@ export function createContracts(input: ContractInput) {
         if (g.state !== 'cleared' && g.state !== 'handled' && !(g.state === 'locked' && waitsOnRetry(g.unitId)))
           remaining.push(`Checkpoint: ${g.title}${g.state === 'locked' ? ' (finish the reps before it first)' : ''}`)
       for (const t of targets) if (t.state === 'open') remaining.push(`Target: LC ${t.lc} ${t.title}`)
+      remaining.push(...careerRemaining(careerDay))
       complete = remaining.length === 0
     }
     return { date, week, type, plan, reps, labs, gates, targets, repair, complete, remaining }
@@ -391,7 +408,10 @@ export function createContracts(input: ContractInput) {
     const doubled = new Set(input.doubleDays ?? [])
     let n = 0
     let later: { date: string; status: 'counted' | 'pending' } | undefined
-    for (const d of [...SCHEDULE.flatMap((w) => w.days.map((x) => x.date))].filter((d) => d <= date).reverse()) {
+    // Every calendar day from the course start (the old schedule's list had no Saturdays and ended Jan 29).
+    const days: string[] = []
+    for (let d = date; d >= COURSE_START; d = addDays(d, -1)) days.push(d)
+    for (const d of days) {
       if (dayType(d) !== 'training') continue
       const c = dayContract(d)
       let status: 'counted' | 'pending'

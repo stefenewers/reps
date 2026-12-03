@@ -1,5 +1,5 @@
 import { addDays, parseLocal } from '@/lib/dates'
-import { inLight, inPrep, inSprint, PREP_REST, SPRINT_REST_WEEKDAY, SATURDAY_SHARE, SPRINT_DOUBLE_DAYS, sprintFloorOn, SPRINT_REST, SPRINT_START, sprintEveryDay } from '@/data/course/sprint'
+import { CAREER_FROM, inLight, inPrep, inSprint, PREP_REST, SPRINT_REST_WEEKDAY, SATURDAY_SHARE, SPRINT_DOUBLE_DAYS, sprintFloorOn, SPRINT_REST, SPRINT_START, sprintEveryDay } from '@/data/course/sprint'
 
 /**
  * Reps 2.0: the 14-week course to the February 1 interview-start checkpoint
@@ -113,6 +113,9 @@ export function dailyTarget(week: number): number {
 /** Prep's nominal rep count for a day: two timed problems and up to four review items (light days: one and three). */
 export const PREP_NOMINAL = 6
 export const PREP_LIGHT_NOMINAL = 4
+/** The career plan's nominal reps (SWE dose + a timed problem + micro-reps): full and light days. */
+export const CAREER_NOMINAL = 10
+export const CAREER_LIGHT_NOMINAL = 4
 
 /**
  * The daily target on a date. Before SPRINT_START: the week's target, exactly as before. In the Sprint: the floor
@@ -120,6 +123,8 @@ export const PREP_LIGHT_NOMINAL = 4
  */
 export function dailyTargetOn(date: string): number {
   if (date < SPRINT_START) return dailyTarget(courseWeekOf(date))
+  // The career plan (lib/applied/plan.ts decides the real number): a nominal full or light day.
+  if (date >= CAREER_FROM) return inLight(date) ? CAREER_LIGHT_NOMINAL : CAREER_NOMINAL
   if (inSprint(date)) return parseLocal(date).getDay() === 6 && !sprintEveryDay(date) ? Math.round(sprintFloorOn(date) * SATURDAY_SHARE) : sprintFloorOn(date)
   return inLight(date) ? PREP_LIGHT_NOMINAL : PREP_NOMINAL
 }
@@ -133,7 +138,7 @@ export function weekTarget(n: number): number {
 export const COURSE_TARGET = Array.from({ length: COURSE_WEEKS }, (_, i) => weekTarget(i + 1)).reduce((a, b) => a + b, 0)
 
 /** Which plan a date belongs to: the 14-week course before Nov 16, then the Sprint, then Prep (data/course/sprint.ts). */
-export function phaseOf(date: string): 'course' | 'sprint' | 'prep' {
-  return date < SPRINT_START ? 'course' : inSprint(date) ? 'sprint' : 'prep'
+export function phaseOf(date: string): 'course' | 'sprint' | 'prep' | 'career' {
+  return date < SPRINT_START ? 'course' : date >= CAREER_FROM ? 'career' : inSprint(date) ? 'sprint' : 'prep'
 }
-export const PHASE_LABEL = { course: '', sprint: 'Sprint', prep: 'Prep' } as const
+export const PHASE_LABEL = { course: '', sprint: 'Sprint', prep: 'Prep', career: 'Career plan' } as const

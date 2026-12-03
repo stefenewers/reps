@@ -108,7 +108,7 @@ function Momentum({ compact = false }: { compact?: boolean }) {
             {cd.streak} day streak
           </span>
           <span className="block text-[11.5px] text-shell-muted">
-            {cd.phase === 'course' ? `Week ${cd.week.number} of 14 · ${cd.week.short}` : cd.phase === 'sprint' ? `Sprint · to ${SPRINT_END_LABEL}` : 'Prep · interview practice'}
+            {cd.phase === 'course' ? `Week ${cd.week.number} of 14 · ${cd.week.short}` : cd.phase === 'sprint' ? `Sprint · to ${SPRINT_END_LABEL}` : cd.phase === 'career' ? 'Career plan · offer by Feb 28' : 'Prep · interview practice'}
           </span>
         </span>
       )}

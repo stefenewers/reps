@@ -1,5 +1,5 @@
 import { LABS } from '@/data/course/lessons'
-import { inSprint, LIGHT_FROM, MOCK_LEAD_DAYS, MOCKS_FROM, PREP_START, SPRINT_START } from '@/data/course/sprint'
+import { CAREER_FROM, inSprint, LIGHT_FROM, MOCK_LEAD_DAYS, MOCKS_FROM, PREP_START, SPRINT_START } from '@/data/course/sprint'
 import { labProgress } from '@/lib/course/labs'
 import { sprintDoneBy, type OverlayInput } from '@/lib/course/sprint-day'
 import { addDays } from '@/lib/dates'
@@ -36,10 +36,12 @@ export const mocksFromFor = (input: OverlayInput): string => {
   return early < LIGHT_FROM && early < MOCKS_FROM ? early : MOCKS_FROM
 }
 
-export type Phase = 'course' | 'sprint' | 'prep'
+export type Phase = 'course' | 'sprint' | 'prep' | 'career'
 
 export function phaseFor(date: string, input: OverlayInput): Phase {
   if (date < SPRINT_START) return 'course'
+  // From Dec 3 the career plan, whatever the Sprint's state: no DSA gate blocks the applied lane.
+  if (date >= CAREER_FROM) return 'career'
   if (date >= prepStartFor(input)) return 'prep'
   return inSprint(date) ? 'sprint' : 'prep'
 }
