@@ -1,8 +1,11 @@
 import { APPLIED_UNITS, CASES, MOCKS, WORKED_CASES } from '@/data/applied'
 import { LIVE_BUGS, LIVE_FROM, LIVE_UNTIL } from '@/data/live'
+import { DRILL_IDS } from '@/data/applied/content-reps'
+import { BUILDS } from '@/data/builds'
+import { buildDoneOn, nextBuild } from '@/lib/builds/score'
 import { helpLevel, LIVE_BUG_BY_ID, liveDoneOn, nextLiveBug } from '@/lib/live/score'
 import { MOCK_CASE_IDS } from '@/data/applied/mocks'
-import { INTERVIEW_FIRST, INTERVIEW_FIRST_UNTIL, isWeekday, MOCK_DAYS, OA_DAYS, periodOn, type CareerPeriod } from '@/data/applied/schedule'
+import { BUILD_DAYS, INTERVIEW_FIRST, INTERVIEW_FIRST_UNTIL, isWeekday, MOCK_DAYS, OA_DAYS, periodOn, type CareerPeriod } from '@/data/applied/schedule'
 import type { AppliedCase } from '@/data/applied/types'
 import { dayType } from '@/data/course/calendar'
 import { LESSON_BY_ID } from '@/data/course/lessons'
@@ -25,7 +28,7 @@ export type CareerInput = OverlayInput & { state?: (key: string) => unknown }
 
 export interface AppliedTask {
   key: string
-  kind: 'lesson' | 'reps' | 'case' | 'retest' | 'worked' | 'mock' | 'interview' | 'live'
+  kind: 'lesson' | 'reps' | 'case' | 'retest' | 'worked' | 'mock' | 'interview' | 'live' | 'build'
   title: string
   minutes: number
   href: string
@@ -228,6 +231,15 @@ export function careerDayOn(date: string, input: CareerInput): CareerDay | undef
 
   // Live debugging on your own laptop (labs/): one session a training day (35 minutes on light days), and the day before
   // an interview as rehearsal. Never on the interview day itself.
+  // Bug drills: two quick fixes a day (10 minutes), A and B interleaved so the pair are different patterns. When every
+  // drill has been passed they come round again, two a day in order. Not on build days (the build is the day's coding).
+  if (date >= LIVE_FROM && !interview?.today && !BUILD_DAYS.includes(date)) {
+    const open = DRILL_IDS.filter((id) => !done.repBefore(id))
+    const k = (daysBetween(LIVE_FROM, date) * 2) % DRILL_IDS.length
+    const ids = [...open, DRILL_IDS[k], DRILL_IDS[(k + 1) % DRILL_IDS.length]].filter((id, i, all) => all.indexOf(id) === i).slice(0, 2)
+    applied.push({ key: `drills:${ids[0]}`, kind: 'reps', title: 'Bug drills: two quick fixes', minutes: 10, href: `/rep/${ids.find((id) => !done.repToday(id)) ?? ids[0]}`, ids, why: 'Read the symptom, find the line, fix it, run the tests: the pattern recognition debugging rounds reward.', done: ids.every((id) => done.repToday(id)) })
+  }
+
   // On a light day the live session takes the case's slot, and a light mock day has no live session (the mock is that day's work).
   if (input.state && date >= LIVE_FROM && date <= LIVE_UNTIL && !interview?.today && !(light && MOCK_DAYS.includes(date))) {
     const state = input.state
@@ -242,9 +254,17 @@ export function careerDayOn(date: string, input: CareerInput): CareerDay | undef
     }
   }
 
+  // SWE four-level build (online-assessment format) on build days: it replaces that day's SWE reps.
+  const buildDay = BUILD_DAYS.includes(date) && !interview?.today
+  if (buildDay && input.state) {
+    const state = input.state
+    const b = BUILDS.find((x) => buildDoneOn(state, x.id, date)) ?? nextBuild(BUILDS, state, date)
+    if (b) applied.push({ key: `build:${b.id}`, kind: 'build', title: `SWE four-level build: ${b.title}`, minutes: b.minutes, href: `/build/${b.id}`, ids: [b.id], why: 'The online-assessment format: four levels in 90 minutes, partial credit, keep earlier levels working.', done: buildDoneOn(state, b.id, date) })
+  }
+
   // SWE lane: the next reps at the day's dose; timed problems on their weekdays; an optional OA on OA days.
   const swePlan = sprintPlan(planInputAsOf(date, input), date, { config: SWE_CONFIG })
-  const swe = swePlan.days.find((d) => d.date === date)
+  const swe = buildDay ? undefined : swePlan.days.find((d) => d.date === date)
   // A light day with a mock or a live session skips the timed problem (either is that day's timed work).
   const timed = isWeekday(date, period.timedDays) && !interview?.today && !(light && (MOCK_DAYS.includes(date) || applied.some((t) => t.kind === 'live'))) ? timedPicks(date, input, readyStatuses(date, input), 1) : []
   const oa = OA_DAYS.includes(date) ? { format: (Math.floor(daysBetween(CAREER_FROM, date) / 14) % 2 ? 'hackerrank' : 'gca') as 'gca' | 'hackerrank' } : undefined
@@ -264,7 +284,7 @@ export const sweMinutes = (swe?: SprintDay) => (swe ? Math.max(swe.minutes.high,
 /** The applied tasks a day requires and which are still open (for the day contract). */
 export function careerRemaining(day: CareerDay | undefined): string[] {
   if (!day) return []
-  return day.applied.filter((t) => !t.done && t.kind !== 'reps' && t.kind !== 'interview').map((t) => (t.kind === 'live' ? t.title : `${t.kind === 'lesson' ? 'Lesson' : t.kind === 'mock' ? 'Mock' : 'Case'}: ${t.title}`))
+  return day.applied.filter((t) => !t.done && t.kind !== 'reps' && t.kind !== 'interview').map((t) => (t.kind === 'live' || t.kind === 'build' ? t.title : `${t.kind === 'lesson' ? 'Lesson' : t.kind === 'mock' ? 'Mock' : 'Case'}: ${t.title}`))
 }
 
 export { addDays }

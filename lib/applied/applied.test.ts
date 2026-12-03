@@ -47,7 +47,9 @@ test('career load is bounded: light days about 60–100 minutes, full days under
     const day = careerDayOn(d, s)
     if (!day) continue
     // Up to four pathway tasks, plus the live debugging session on full days to Dec 17.
-    assert.ok(day.applied.filter((t) => t.kind !== 'live').length <= 4, `${d}: ${day.applied.length} applied tasks`)
+    // Up to four pathway tasks, plus the live session and the 10-minute bug drills.
+    assert.ok(day.applied.filter((t) => t.kind !== 'live' && !t.key.startsWith('drills:')).length <= 4, `${d}: ${day.applied.length} applied tasks`)
+    assert.ok(day.applied.filter((t) => t.key.startsWith('drills:')).every((t) => t.ids.length === 2 && t.minutes === 10), `${d}: two drills`)
     assert.ok(day.applied.filter((t) => t.kind === 'live').length <= 1, `${d}: one live session at most`)
     assert.ok(day.target <= sweDose(d) + 1 + 6, `${d}: target ${day.target}`)
     if (day.light) assert.ok(day.minutes <= 110, `${d}: light day ${day.minutes} min`)
@@ -62,7 +64,7 @@ test('interview override: the day before and the day itself are rehearsal, not n
   assert.ok(before.interview && !before.interview.today)
   assert.ok(day.interview?.today)
   // The day before may include a live debugging session: it is rehearsal of the round itself. The day itself is rest and rehearsal only.
-  assert.ok(before.applied.every((t) => ['lesson', 'worked', 'interview', 'live'].includes(t.kind)), 'rehearsal only')
+  assert.ok(before.applied.every((t) => ['lesson', 'worked', 'interview', 'live'].includes(t.kind) || t.key.startsWith('drills:')), 'rehearsal only')
   assert.ok(day.applied.every((t) => ['lesson', 'worked', 'interview'].includes(t.kind)), 'rehearsal only on the day')
   assert.equal(day.swe, undefined, 'no SWE reps on the interview day')
   assert.ok(!careerDayOn('2026-12-10', s)!.interview, 'back to normal after')
@@ -171,4 +173,22 @@ test('live debugging content: the generated list matches the lab folders, and ev
     assert.ok(b.strong.length >= 4 && b.probes.length >= 3, `${b.id}: debrief`)
   }
   assert.ok(LIVE_BUGS.some((b) => b.minutes === 35) && LIVE_BUGS.some((b) => b.lab.dir === 'dispatch-api'))
+})
+
+test('SWE builds: Wednesdays from Jan 20 replace the SWE reps, the least-practised build comes next, and scoring gives partial credit by level', async () => {
+  const { scoreBuild, nextBuild, buildKey, unlocksNext } = await import('@/lib/builds/score')
+  const { BUILDS } = await import('@/data/builds')
+  const st: Record<string, unknown> = {}
+  const s = withState(st)
+  const day = careerDayOn('2027-01-20', s)!
+  assert.equal(day.applied.find((t) => t.kind === 'build')?.ids[0], BUILDS[0].id)
+  assert.equal(day.swe, undefined, 'the build replaces the SWE reps')
+  assert.ok(!day.applied.some((t) => t.key.startsWith('drills:')), 'no drills on a build day')
+  assert.ok(!careerDayOn('2027-01-21', s)!.applied.some((t) => t.kind === 'build'))
+  st[buildKey(BUILDS[0].id)] = { attempts: [{ date: '2027-01-20', minutes: 90, levels: [1, 0.5, 0, 0], score: 28, levelsPassed: 1 }] }
+  assert.equal(nextBuild(BUILDS, (k) => st[k], '2027-01-27')?.id, BUILDS[1].id)
+  assert.deepEqual(scoreBuild([1, 1, 0.5, 0]), { score: 55, levelsPassed: 2 })
+  assert.deepEqual(scoreBuild([1, 1, 1, 1]), { score: 100, levelsPassed: 4 })
+  assert.equal(unlocksNext([{ passed: true, hidden: false }, { passed: false, hidden: true }]), true, 'hidden tests do not block unlocking')
+  assert.equal(unlocksNext([{ passed: false, hidden: false }]), false)
 })

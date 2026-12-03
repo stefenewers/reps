@@ -53,3 +53,6 @@ export const INTERVIEW_FIRST_UNTIL = '2026-12-12'
 export const INTERVIEW_FIRST = ['unit:p01', 'lessons:p02', 'A01', 'A02', 'ap-p08-junction-product', 'A03', 'D02', 'W01', 'lessons:p08', 'T01', 'A04', 'A05', 'T02', 'W02', 'S01', 'T03', 'A06']
 
 export const isWeekday = (date: string, days: number[]) => days.includes(parseLocal(date).getDay())
+
+/** SWE four-level builds (data/builds): Wednesdays from the first full week after the light days. They replace that day's SWE reps. */
+export const BUILD_DAYS = ['2027-01-20', '2027-01-27', '2027-02-03', '2027-02-10', '2027-02-17', '2027-02-24']

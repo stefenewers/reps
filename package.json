@@ -17,6 +17,7 @@
     "audit:migration": "tsx scripts/audit-migration.ts",
     "audit:applied": "tsx scripts/audit-applied.ts",
     "verify:applied": "tsx scripts/verify-applied.ts",
+    "verify:builds": "tsx scripts/verify-builds.ts",
     "gen:live": "tsx scripts/gen-live.ts"
   },
   "dependencies": {

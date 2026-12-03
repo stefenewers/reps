@@ -5,6 +5,8 @@ import { CAREER_FROM, SPRINT_START } from '@/data/course/sprint'
 import Link from 'next/link'
 import { GlyphTerminal, GlyphTimer } from '@/components/concept-icons'
 import { InterviewTargetFull } from '@/components/interview-target'
+import { BUILDS } from '@/data/builds'
+import { buildKey, type BuildState } from '@/lib/builds/score'
 import { useReps } from '@/components/reps-provider'
 import { MOCKS } from '@/data/mocks'
 import { DAYS, EXERCISE_BY_ID, MODULES } from '@/data/curriculum'
@@ -154,6 +156,24 @@ export default function InterviewView() {
           <InterviewTargetFull />
         </div>
       )}
+
+      <section className="mt-12" data-testid="swe-builds">
+        <h2 className="section-title">Four-level builds (SWE online-assessment format)</h2>
+        <p className="mt-1 max-w-[760px] text-[13.5px] text-muted">One system, 90 minutes, four levels revealed one at a time, partial credit. Scheduled Wednesdays from Jan 20; open any of them any time.</p>
+        <ul className="mt-3 flex flex-wrap gap-2 text-[13.5px]">
+          {BUILDS.map((b) => {
+            const best = (repo.state<BuildState>(buildKey(b.id))?.attempts ?? []).reduce((n, a) => Math.max(n, a.score), -1)
+            return (
+              <li key={b.id}>
+                <Link href={`/build/${b.id}`} className="chip !h-8 !px-3">
+                  {b.title}
+                  {best >= 0 ? ` · best ${best}` : ''}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
 
       {cold.length > 0 && (
         <section className="mt-12">

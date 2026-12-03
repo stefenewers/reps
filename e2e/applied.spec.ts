@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { CASE_BY_ID } from '@/data/applied'
+import { BUILD_BY_ID } from '@/data/builds'
 
 /** The career plan from Dec 3: Today's applied block, the case workspace (API, files, SQL, findings, rubric), mocks, mobile layout. */
 
@@ -132,4 +133,23 @@ test('live debugging: Today lists it, the session briefs, answers questions, sco
   await expect(page.getByTestId('live-probes')).toContainText('Why null and not 0')
   await page.goto('/')
   await expect(page.getByTestId('career-applied')).toContainText('Done')
+})
+
+test('a four-level build: level 1 runs in the browser, a passing level unlocks the next, and submit scores with partial credit', async ({ page }) => {
+  const b = BUILD_BY_ID['b-bank']
+  await at(page, '2027-01-20T10:00:00-05:00')
+  await page.goto('/')
+  await expect(page.getByTestId('career-applied')).toContainText('SWE four-level build')
+  await page.goto('/build/b-bank')
+  await page.getByTestId('build-begin').click()
+  await page.getByTestId('build-run').click()
+  await expect(page.getByTestId('build-results')).toContainText('✗', { timeout: 90_000 })
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.press('Backspace')
+  await page.keyboard.insertText(b.solution)
+  await page.getByTestId('build-run').click()
+  await expect(page.getByRole('tab', { name: 'Level 2' })).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 })
+  await page.getByTestId('build-submit').click()
+  await expect(page.getByTestId('build-score')).toContainText('40 / 100 · 2 of 4 levels complete', { timeout: 30_000 })
 })
