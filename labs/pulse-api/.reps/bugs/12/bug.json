@@ -1,0 +1,17 @@
+{
+  "id": "12",
+  "slug": "webhook-signature",
+  "title": "Webhook signatures never verify",
+  "level": 2,
+  "minutes": 60,
+  "patch": [
+    {
+      "file": "app/webhooks.py",
+      "find": "        headers[\"Pulse-Signature\"] = sign(secret, int(time.time()), body)\n",
+      "replace": "        headers[\"Pulse-Signature\"] = sign(secret, int(time.time()), json.dumps(payload, sort_keys=True))\n"
+    }
+  ],
+  "ticket": "From: Priya Raman, Platform Engineer, Northwind Health\nSubject: Pulse-Signature verification fails for every webhook\n\nWe switched on signature verification for your webhooks this week, following your docs: HMAC-SHA256, keyed with\nour webhook secret, over \"<t>.<raw request body>\", compared with v1 from the Pulse-Signature header. Every single\ndelivery fails, so we had to switch verification off again and our security team is not happy. Our check:\n\n  def verify(raw_body: bytes, header: str, secret: str) -> bool:\n      parts = dict(p.split(\"=\", 1) for p in header.split(\",\"))\n      signed = parts[\"t\"].encode() + b\".\" + raw_body\n      expected = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest()\n      return hmac.compare_digest(expected, parts[\"v1\"])\n\nWe use the test secret from the dashboard, whsec_test_northwind. Is the secret wrong, or are we doing something wrong?",
+  "logs": "2026-12-03 09:41:17 INFO pulse.service synced user=6 provider=fitlink samples=56\n2026-12-03 09:41:17 INFO pulse.webhooks webhook evt_bc5254a2d13d daily.data.updated delivered on attempt 1 (202)\n2026-12-03 09:41:17 INFO pulse.http rid=f9fce54e POST /v1/users/6/sync -> 200 (1.8 ms)\n(no errors on our side: every delivery is accepted with a 202)",
+  "repro": "curl -s -X POST -H 'x-api-key: pk_test_northwind' http://127.0.0.1:8000/v1/users/6/sync   then   curl -s -H 'x-api-key: pk_test_northwind' http://127.0.0.1:8000/v1/webhooks/outbox   (each delivery shows its headers and the exact bytes sent, in \"raw\": verify the last one with the ticket's code)"
+}

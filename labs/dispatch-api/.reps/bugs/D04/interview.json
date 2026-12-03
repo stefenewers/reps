@@ -1,0 +1,80 @@
+{
+  "briefing": "Theo, the dispatch manager at Oakline, says evening orders at Harbor never get a driver and suspects the driver app. Daytime orders are fine. Your turn.",
+  "questions": [
+    {
+      "keys": [
+        "clock in",
+        "driver app",
+        "app",
+        "check in",
+        "clocking"
+      ],
+      "ask": "Does the driver app clock drivers in?",
+      "answer": "Not in this API. Assignment only looks at the shifts table and the stops a driver already has."
+    },
+    {
+      "keys": [
+        "shift",
+        "erin",
+        "hours",
+        "roster"
+      ],
+      "ask": "What is Erin's shift?",
+      "answer": "14:00-21:00 Los Angeles time on Dec 3, 4 and 5. GET /v1/drivers/on-shift?date=2026-12-04 lists her."
+    },
+    {
+      "keys": [
+        "timezone",
+        "time zone",
+        "utc",
+        "offset"
+      ],
+      "ask": "What time zone is Harbor in?",
+      "answer": "America/Los_Angeles: UTC-8 in December."
+    },
+    {
+      "keys": [
+        "fernway",
+        "chicago",
+        "other depots",
+        "daytime"
+      ],
+      "ask": "Do Chicago slots have the problem?",
+      "answer": "Fernway's last window ends at 16:00 Chicago time. They have never reported it."
+    },
+    {
+      "keys": [
+        "worker",
+        "job",
+        "log",
+        "retry",
+        "reason"
+      ],
+      "ask": "What does the worker say?",
+      "answer": "'no driver on shift for OK-1005', on every run."
+    }
+  ],
+  "hints": [
+    "Write the slot in UTC: 18:00-20:00 on Dec 4 in Los Angeles is which day and hour in UTC?",
+    "drivers.covers() looks up the driver's shift for a day. Which day does it ask for?",
+    "In app/domain/drivers.py the day comes from start_utc. Should it be the UTC date or the driver's local date?"
+  ],
+  "rootCause": {
+    "file": "app/domain/drivers.py, covers() (helpers in app/util/times.py)",
+    "summary": "covers() looks up the driver's shift by the UTC date of the slot start. A Los Angeles slot starting at 16:00 or later starts on the next day in UTC, so it fetches Erin's Dec 5 shift, which cannot contain a Dec 4 window, and no driver qualifies. Daytime slots and every Chicago slot start on the same UTC date, so they work."
+  },
+  "fix": "Use the local day in the driver's time zone: `times.local_day(start_utc, driver[\"timezone\"])`. Run the queue again so OK-1005 goes to Erin. Test an evening slot west of UTC, and that a shift on the next local day does not cover it.",
+  "update": "Hi Theo, thanks for the order reference. Erin's app was not the problem. We looked up drivers' shifts by the date in UTC, and in Los Angeles anything from 4 pm onwards is already the next day in UTC, so for your 6-8 pm window we checked tomorrow's shifts and found nobody. It is fixed: OK-1005 is now assigned to Erin, and evening orders will be assigned as quickly as daytime ones. Nothing needs to change in the driver app.",
+  "strong": [
+    "Ran the worker and read the reason ('no driver on shift') instead of chasing the app.",
+    "Converted the window out loud: 18:00 PST on Dec 4 is 02:00 UTC on Dec 5.",
+    "Found the one line that turns an instant into a shift day, and asked 'whose day?'",
+    "Explained why Chicago and daytime slots are unaffected.",
+    "Re-ran the queue for the stuck order and tested both sides of the boundary."
+  ],
+  "probes": [
+    "Should the shift day use the driver's time zone or the depot's? When would they differ?",
+    "How would a night shift that crosses midnight be stored and checked?",
+    "What happens on a daylight-saving change day?"
+  ]
+}

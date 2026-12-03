@@ -1,0 +1,65 @@
+{
+  "briefing": "Sam, the support lead at Acme Fitness, flagged a \"weird user\" in their admin tool. They think it is a test account. Treat it as you would on the job.",
+  "questions": [
+    {
+      "keys": [
+        "whose",
+        "nw_0004",
+        "which team",
+        "northwind"
+      ],
+      "ask": "Whose user is nw_0004?",
+      "answer": "Not Acme's. You can check which team owns it in the database."
+    },
+    {
+      "keys": [
+        "other endpoints",
+        "activity",
+        "data",
+        "see more"
+      ],
+      "ask": "Could they see more than the profile?",
+      "answer": "Their logs show a call to /v1/users/7/activity right after. Find out what it returned."
+    },
+    {
+      "keys": [
+        "escalate",
+        "security",
+        "incident",
+        "who"
+      ],
+      "ask": "Who do I tell about a possible data exposure?",
+      "answer": "Security on-call, immediately, with what you know. That is part of the expected answer."
+    },
+    {
+      "keys": [
+        "test account",
+        "test"
+      ],
+      "ask": "Is it a test account?",
+      "answer": "No. It is a real Northwind user."
+    }
+  ],
+  "hints": [
+    "Call GET /v1/users/7 with the Acme key yourself. Should that work?",
+    "Every query that reads a user must be scoped to the caller's team. Which one is not?",
+    "app/repository.py get_user(): look at the WHERE clause."
+  ],
+  "rootCause": {
+    "file": "app/repository.py, get_user()",
+    "summary": "get_user() looks a user up by id only, ignoring team_id. Every endpoint that loads a user through it (profile, activity, sync) lets any team read any other team's user by guessing ids: a tenant isolation breach, not a display bug."
+  },
+  "fix": "Scope the query: `WHERE id = ? AND team_id = ?`. Because it is a data exposure, escalate to security at once with the request ids, keep the logs, and let security and legal decide on notifying Northwind. Do not tell Acme details about another customer.",
+  "update": "Hi Sam, thank you for flagging this rather than ignoring it. It was not a test account: a bug let your API key read a user belonging to another customer when the id was typed directly. We have fixed it, and our security team is reviewing access logs. Please do not store or share anything that appeared for that id. We will follow up with anything you need to know. (Internal: security escalation sent with request ids 99ab01cd and 99ab01ce; Northwind notification per the incident process.)",
+  "strong": [
+    "Recognised a tenant isolation breach and said \"this is a security incident\" within minutes.",
+    "Checked the blast radius: profile, activity and sync all go through the same lookup.",
+    "Fixed the query and added tests for every route that reads a user with the other team's key.",
+    "Escalated with evidence and kept the other customer's details out of the reply to Acme."
+  ],
+  "probes": [
+    "How would you find out whether anyone else used this?",
+    "What would you put in the escalation?",
+    "How do you stop this class of bug coming back?"
+  ]
+}

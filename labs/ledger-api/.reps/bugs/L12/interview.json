@@ -1,0 +1,67 @@
+{
+  "briefing": "Hana at Lumen Forms cannot create a subscription that starts on Jan 31: the API returns a 500. Feb 1 works. Over to you.",
+  "questions": [
+    {
+      "keys": [
+        "docs",
+        "rule",
+        "period",
+        "end"
+      ],
+      "ask": "What do our docs say a period is?",
+      "answer": "\"A period ends (exclusive) on the same day next month, or on that month's last day when it is shorter (Jan 31 → Feb 28).\""
+    },
+    {
+      "keys": [
+        "other",
+        "affected",
+        "anyone",
+        "customers"
+      ],
+      "ask": "Is anyone else affected?",
+      "answer": "Hana does not know. Think about which start dates could fail, and whether any existing subscription has a wrong period_end."
+    },
+    {
+      "keys": [
+        "workaround",
+        "meanwhile",
+        "today",
+        "urgent"
+      ],
+      "ask": "Do they need a workaround today?",
+      "answer": "No: Jan 31 is weeks away. They would rather wait for the fix than start on Feb 1."
+    },
+    {
+      "keys": [
+        "since",
+        "when",
+        "deploy",
+        "change"
+      ],
+      "ask": "Did this ever work?",
+      "answer": "Hana does not know; this is the first month-end start they have tried."
+    }
+  ],
+  "hints": [
+    "Try a few start dates: Jan 28, 29, 30, 31, and Oct 31. Which fail? What do they have in common?",
+    "The traceback ends in timeutil.add_month(). Read it with d = Jan 31: what is month, and whose length does it clamp to?",
+    "calendar.monthrange(d.year, d.month) is the length of the start month (31 for January), not of the next month (28 for Feb 2027)."
+  ],
+  "rootCause": {
+    "file": "app/timeutil.py, add_month()",
+    "summary": "add_month() clamps the day to the length of the start month instead of the next month. Jan 31 clamps to 31 and date(2027, 2, 31) raises ValueError, which becomes a 500. Any start on a day that does not exist in the next month fails (Jan 29-31, Mar 31, May 31, Aug 31, Oct 31). No wrong data is stored: those requests fail before the insert."
+  },
+  "fix": "Clamp to the next month's length: `min(d.day, calendar.monthrange(year, month)[1])`. Add tests for Jan 31 → Feb 28, a leap year (2028-01-31 → 2028-02-29), Oct 31 → Nov 30 and a plain mid-month date. Mention that the 500 should have been a clear result either way.",
+  "update": "Hi Hana, thanks for the clear examples. There is no rule against month-end starts: our date calculation for the end of the first period used the length of the starting month instead of the next one, so a start date that does not exist in the following month (Jan 30 or 31 into February) crashed with a 500. It is fixed: a subscription starting 2027-01-31 now runs to 2027-02-28, as our docs describe. Nothing was saved by the failed attempts, so please just create Moss & Fern's subscription again with 2027-01-31.",
+  "strong": [
+    "Reproduced, then varied the date to find the boundary (Jan 28 works, Jan 29-31 fail).",
+    "Read the traceback straight to add_month() instead of guessing.",
+    "Tested the edges: Feb in a leap year, 30-day months, December into January.",
+    "Checked that the failed requests stored nothing, so no data needs repair."
+  ],
+  "probes": [
+    "What should the second period of a Jan 31 subscription be: Feb 28 to Mar 28, or to Mar 31?",
+    "Why did this surface as a 500 instead of a 400?",
+    "How would you find other date code with the same mistake?"
+  ]
+}

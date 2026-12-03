@@ -1,0 +1,68 @@
+{
+  "briefing": "Tom, the support manager at Tidewater CRM, says a refund went through for more than the customer paid. Money has already left. I am the engineer on call with you; take it from here.",
+  "questions": [
+    {
+      "keys": [
+        "first refund",
+        "re_0001",
+        "40",
+        "earlier"
+      ],
+      "ask": "What happened with the first refund?",
+      "answer": "$40.00 on Nov 24 (re_0001), for a billing dispute. It is correct and stays."
+    },
+    {
+      "keys": [
+        "processor",
+        "tessera",
+        "card",
+        "bank"
+      ],
+      "ask": "Did the money really go back to the card?",
+      "answer": "Yes. Tessera processed both refunds. GET /v1/processor/charges shows what Tessera recorded."
+    },
+    {
+      "keys": [
+        "other",
+        "how many",
+        "affected",
+        "customers"
+      ],
+      "ask": "Is anyone else affected?",
+      "answer": "Tom does not know. Finding out is part of your job: think about which payments could be in the same state."
+    },
+    {
+      "keys": [
+        "full",
+        "no amount",
+        "default",
+        "omit"
+      ],
+      "ask": "What happens if the amount is left out?",
+      "answer": "The docs say it refunds whatever is still refundable. Try it."
+    }
+  ],
+  "hints": [
+    "Make the same refund on the demo data: $30.00 on pay_0003, which already has $40.00 refunded. Should that be allowed?",
+    "Find where create_refund decides a refund is too large. What does it compare the amount against?",
+    "The limit is what is still refundable (amount minus refunds so far), not the original payment amount."
+  ],
+  "rootCause": {
+    "file": "app/payments.py, create_refund()",
+    "summary": "The service works out what is still refundable (payment amount minus earlier refunds) but then checks the new refund against the original payment amount. Each partial refund on its own is under $49.00, so any sequence of them can add up to more than was captured."
+  },
+  "fix": "Compare against the remaining amount: `if amount > remaining: raise BadRequest(...)`. Then find payments where refunds exceed the amount (`SELECT payment_id, SUM(amount) FROM refunds GROUP BY payment_id` joined to payments) so Tidewater can decide what to do about the $21.00.",
+  "update": "Hi Tom, you were right to expect us to refuse it. Our refund check compared each new refund with the original payment instead of with what was left after earlier refunds, so a second partial refund could take the total above what Blue Heron Bakery paid. That is fixed: a refund larger than the remaining amount now returns a 400 that says how much is left. For pay_0003, $70.00 was refunded on a $49.00 payment. The extra $21.00 has already gone back to the card, so we cannot reverse it on our side: you may want to contact Blue Heron about it. We checked your account and pay_0003 is the only payment refunded beyond its amount. Sorry for the trouble.",
+  "strong": [
+    "Reproduced on pay_0003 with the exact amounts before reading code.",
+    "Said the rule out loud: refunds so far plus this refund must not exceed what was captured.",
+    "Found the variable that was computed and then not used (remaining).",
+    "Tested the edges: refunding exactly what is left works, one cent more fails.",
+    "Looked for other over-refunded payments and was honest that the extra money cannot be pulled back by the API."
+  ],
+  "probes": [
+    "Why did the processor not stop this, and should we rely on it?",
+    "Two agents click refund at the same moment: what could still go wrong?",
+    "How would you find every payment refunded beyond its amount?"
+  ]
+}

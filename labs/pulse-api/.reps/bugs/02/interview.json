@@ -1,0 +1,65 @@
+{
+  "briefing": "Marcus at Northwind says the weekly export is missing Sundays. No errors anywhere. Over to you.",
+  "questions": [
+    {
+      "keys": [
+        "all users",
+        "every user",
+        "which user"
+      ],
+      "ask": "Is it every user?",
+      "answer": "Every user they checked."
+    },
+    {
+      "keys": [
+        "inclusive",
+        "docs",
+        "documented",
+        "exclusive"
+      ],
+      "ask": "What do our docs promise?",
+      "answer": "The docs say: \"start and end are inclusive dates, in the user's time zone.\""
+    },
+    {
+      "keys": [
+        "single day",
+        "one day",
+        "same day"
+      ],
+      "ask": "What does a single-day request return?",
+      "answer": "An empty list, every time."
+    },
+    {
+      "keys": [
+        "error",
+        "status",
+        "500",
+        "logs"
+      ],
+      "ask": "Any errors in the logs?",
+      "answer": "None. Every call is a 200."
+    }
+  ],
+  "hints": [
+    "A single-day request (start = end) returns nothing. What comparison would make that happen?",
+    "Find where the requested range is applied to each day in app/service.py.",
+    "Compare the comparison operators with \"inclusive\" in the docs."
+  ],
+  "rootCause": {
+    "file": "app/service.py, daily_activity()",
+    "summary": "The range filter uses `day < end` instead of `day <= end`, so the end date is always excluded. A single-day range is therefore empty."
+  },
+  "fix": "Make the upper bound inclusive: `first <= day <= last`. Add tests for a two-day range and a single-day range.",
+  "update": "Hi Marcus, you were right: the end date of every range was being left out, so weekly exports were missing the last day and single-day requests came back empty. That is fixed, and ranges are inclusive at both ends as documented. Please re-run any exports from the past weeks to fill in the missing days; the data was always stored correctly.",
+  "strong": [
+    "Turned the report into a minimal reproduction: start = end = 2026-11-30.",
+    "Read the docs first to settle what \"correct\" is (inclusive).",
+    "Found the comparison quickly by following the route to the service.",
+    "Mentioned that past exports are affected and the customer should re-run them."
+  ],
+  "probes": [
+    "How would you tell the customer which past exports to re-run?",
+    "Why did our tests not catch this?",
+    "Are there other endpoints that take a date range?"
+  ]
+}

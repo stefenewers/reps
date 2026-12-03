@@ -1,0 +1,17 @@
+{
+  "id": "D07",
+  "slug": "roster-cache-leak",
+  "title": "Another company's drivers on our dispatcher console",
+  "level": 3,
+  "minutes": 60,
+  "ticket": "From: Theo Marsh, Dispatch Manager, Oakline Furniture\nSubject: strange drivers on our console\n\nAround 6:40 this morning our dispatcher console (it calls GET /v1/drivers/on-shift?date=2026-12-04) listed three\ndrivers we do not employ: Ana Ruiz, Ben Okoro and Carla Mendes, at depots \"Brookside\" and \"Lakeview\", with mobile\nnumbers. A minute later it showed our own Dev and Erin again. Did someone on your side add test drivers to our\naccount? Not urgent, just odd.",
+  "logs": "2026-12-03 14:40:11 INFO dispatch.http rid=3f9c2a10 GET /v1/drivers/on-shift -> 200 (7.0 ms)\n2026-12-03 14:40:33 INFO dispatch.http rid=3f9c2a77 GET /v1/drivers/on-shift -> 200 (1.3 ms)\n2026-12-03 14:41:40 INFO dispatch.http rid=3f9c2b02 GET /v1/drivers/on-shift -> 200 (5.2 ms)\nAPI gateway: rid 3f9c2a10 came with Fernway Market's key; 3f9c2a77 and 3f9c2b02 with Oakline Furniture's.",
+  "repro": "curl -s -H 'x-api-key: pk_test_fernway' 'http://127.0.0.1:8000/v1/drivers/on-shift?date=2026-12-04'  then, within a minute,  curl -s -H 'x-api-key: pk_test_oakline' 'http://127.0.0.1:8000/v1/drivers/on-shift?date=2026-12-04'",
+  "patch": [
+    {
+      "file": "app/domain/drivers.py",
+      "find": "    k = cache.key(\"roster\", tenant[\"id\"], day)\n",
+      "replace": "    k = cache.key(\"roster\", day)\n"
+    }
+  ]
+}

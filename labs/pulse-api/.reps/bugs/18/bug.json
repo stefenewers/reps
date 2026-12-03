@@ -1,0 +1,17 @@
+{
+  "id": "18",
+  "slug": "webhook-type-field",
+  "title": "Webhooks arrive but the customer ignores every one",
+  "level": 1,
+  "minutes": 35,
+  "patch": [
+    {
+      "file": "app/webhooks.py",
+      "find": "    payload = {\"id\": event_id, \"type\": event_type, \"data\": data}\n",
+      "replace": "    payload = {\"id\": event_id, \"event\": event_type, \"data\": data}\n"
+    }
+  ],
+  "ticket": "From: Aisha Bello, Integrations Engineer, Northwind Health\nSubject: your webhooks stopped triggering our refresh\n\nSince yesterday afternoon none of our patient dashboards refresh after a sync. Your webhooks still arrive: our\nendpoint answers 202, and the Pulse-Signature verifies. But our consumer logs this for every delivery and drops it:\n\n  WARN webhook-consumer ignored Pulse webhook evt_3f81c0a2d9e4 with unknown type: None\n\nWe route on body[\"type\"], exactly like the example in your docs, and we have not deployed anything on our side\nsince last week. Did the payload change?",
+  "logs": "2026-12-02 14:20:07 INFO pulse.service synced user=6 provider=fitlink samples=56\n2026-12-02 14:20:07 INFO pulse.webhooks webhook evt_3f81c0a2d9e4 daily.data.updated delivered on attempt 1 (202)\n2026-12-02 14:20:07 INFO pulse.http rid=a40c7e15 POST /v1/users/6/sync -> 200 (1.9 ms)\n(no errors on our side: every delivery is accepted with a 202)",
+  "repro": "curl -s -X POST -H 'x-api-key: pk_test_northwind' http://127.0.0.1:8000/v1/users/6/sync   then   curl -s -H 'x-api-key: pk_test_northwind' http://127.0.0.1:8000/v1/webhooks/outbox   (\"body\" is what Northwind received)"
+}

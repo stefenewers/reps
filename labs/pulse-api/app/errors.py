@@ -17,6 +17,14 @@ class Conflict(Exception):
     """409: the request clashes with the current state (e.g. already connected)."""
 
 
+class RateLimited(Exception):
+    """429: the API key used up its requests for this window. `retry_after` is in seconds."""
+
+    def __init__(self, message: str, retry_after: int):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
 class ProviderError(Exception):
     """502: the wearable provider failed us. `auth` is True when the provider rejected our tokens."""
 

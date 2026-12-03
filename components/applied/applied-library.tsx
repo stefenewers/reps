@@ -67,22 +67,29 @@ export default function AppliedLibrary() {
       <div className="mt-6 rounded-2xl bg-shell px-5 py-4 text-shell-ink" data-testid="live-library">
         <h3 className="text-[15px] font-semibold">Live debugging on your laptop (the most common technical round)</h3>
         <p className="mt-1 text-[13px] text-shell-muted">
-          A running API service in <code>labs/pulse-api</code>, your own editor and terminal, a customer ticket and 60 minutes: reproduce, hypothesis out loud, smallest fix, a regression test, the update. Easiest first.
+          Running services in <code>labs/</code>, your own editor and terminal, a ticket and 35 to 60 minutes: reproduce, hypothesis out loud, smallest fix, a regression test, the update. Easiest first.
         </p>
-        <ul className="mt-2 grid gap-1 text-[13.5px] md:grid-cols-2">
-          {LIVE_BUGS.map((b) => {
-            const done = repo.state<LiveState>(liveKey(b.id))?.attempts ?? []
-            const best = done.reduce((n, a) => Math.max(n, a.score), 0)
-            return (
-              <li key={b.id}>
-                <Link className="underline underline-offset-2" href={`/live/${b.id}`}>
-                  {b.id} · {b.title}
-                </Link>
-                <span className="num text-[12px] text-shell-faint">{done.length ? ` · best ${best}${done.some((a) => a.passed) ? ', passed' : ''}` : ` · level ${b.level}`}</span>
-              </li>
-            )
-          })}
-        </ul>
+        {[...new Set(LIVE_BUGS.map((b) => b.lab.dir))].map((dir) => (
+          <div key={dir} className="mt-3">
+            <p className="text-[12.5px] font-semibold uppercase tracking-wide text-shell-muted">
+              {LIVE_BUGS.find((b) => b.lab.dir === dir)!.lab.name} · <code className="normal-case">labs/{dir}</code>
+            </p>
+            <ul className="mt-1 grid gap-1 text-[13.5px] md:grid-cols-2">
+              {LIVE_BUGS.filter((b) => b.lab.dir === dir).map((b) => {
+                const done = repo.state<LiveState>(liveKey(b.id))?.attempts ?? []
+                const best = done.reduce((n, a) => Math.max(n, a.score), 0)
+                return (
+                  <li key={b.id}>
+                    <Link className="underline underline-offset-2" href={`/live/${b.id}`}>
+                      {b.id} · {b.title}
+                    </Link>
+                    <span className="num text-[12px] text-shell-faint">{done.length ? ` · best ${best}${done.some((a) => a.passed) ? ', passed' : ''}` : ` · ${b.minutes} min, level ${b.level}`}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
       </div>
 
       {WORKED_CASES.length > 0 && (

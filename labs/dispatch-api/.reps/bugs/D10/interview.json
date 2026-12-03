@@ -1,0 +1,67 @@
+{
+  "briefing": "Rosa in Oakline finance says a quarter of their invoices are a cent off and their accounting system rejects them. She wonders about tax or currency conversion. Small bug, real money. Go.",
+  "questions": [
+    {
+      "keys": [
+        "tax",
+        "vat",
+        "currency",
+        "conversion"
+      ],
+      "ask": "Do we add tax or convert currency?",
+      "answer": "Neither. Everything is USD cents."
+    },
+    {
+      "keys": [
+        "which",
+        "how many",
+        "quarter",
+        "pattern",
+        "fernway"
+      ],
+      "ask": "Which orders are affected?",
+      "answer": "About one in four, for both tenants, each exactly one cent out, in either direction."
+    },
+    {
+      "keys": [
+        "right",
+        "correct",
+        "charged",
+        "which number"
+      ],
+      "ask": "Which number is right, the lines or the total?",
+      "answer": "Good question. What does the pricing module promise, and what would an invoice rule say?"
+    },
+    {
+      "keys": [
+        "quote",
+        "before booking",
+        "quotes"
+      ],
+      "ask": "Do quotes have the same problem?",
+      "answer": "Yes: an order stores its quote's lines and total."
+    }
+  ],
+  "hints": [
+    "Recompute one failing order by hand from the rate card. Which lines have fractions of a cent?",
+    "Round each line and then add, versus add the raw values and then round: try both on OK-1004.",
+    "app/domain/pricing.py quote(): how is total_cents computed?"
+  ],
+  "rootCause": {
+    "file": "app/domain/pricing.py, quote() (rounding in app/util/money.py)",
+    "summary": "Each line is rounded to whole cents, but the total rounds the sum of the unrounded values. When the distance and fuel fractions together cross half a cent, the total differs from the sum of the lines by one cent, in either direction."
+  },
+  "fix": "The total is the sum of the rounded lines, as the module docstring says. Test that lines always add up to the total over a range of distances, for quotes and stored orders. Then correct stored orders whose total does not match their lines, and tell finance which were charged a cent too much or too little.",
+  "update": "Hi Rosa, thanks for the worked example. There is no tax or conversion: we rounded each line to the cent but rounded the total separately, so about one invoice in four came out a cent off, one way or the other. It is fixed for all new quotes and orders: the total is now always the sum of the lines. We are correcting the affected orders, including OK-1004 and OK-1005, so they can be posted, and will credit the cent wherever we charged one too many. I'll send you the list today.",
+  "strong": [
+    "Recomputed one order by hand before reading the code.",
+    "Named the cause precisely: round-then-sum versus sum-then-round.",
+    "Decided which number is right from the docstring and invoice practice, not taste.",
+    "Thought about stored orders and charges already made, not only new quotes."
+  ],
+  "probes": [
+    "Why store money as integer cents at all?",
+    "Would Python's round() be a good fix here? (It rounds half to even.)",
+    "How do you correct invoices already sent without confusing the customer?"
+  ]
+}

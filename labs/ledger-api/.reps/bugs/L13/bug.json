@@ -1,0 +1,17 @@
+{
+  "id": "L13",
+  "slug": "refund-webhook",
+  "title": "Refunds from the dashboard never send refund.created",
+  "level": 2,
+  "minutes": 35,
+  "ticket": "From: Hana Kobayashi, Head of Support, Lumen Forms\nSubject: refund webhooks missing for some refunds\n\nOur accounting sync listens for refund.created to book refunds. This morning an agent refunded $20.00 of Moss & Fern's\npayment pay_0002 from our support dashboard. The API returned 200 and the money went back (re_0002), but no\nrefund.created ever arrived, so our books still show the full $149.00. Refunds made by our subscription-cancellation\njob do arrive, every time: it refunded Moss & Fern's unused add-on at 09:44 (re_0003) and that event came straight\nthrough. Both tools call POST /v1/refunds with the same API key. Our endpoint answered 200 to everything you sent\ntoday. Are refund webhooks delayed sometimes?",
+  "logs": "2026-12-02 09:31:12 INFO ledger.http rid=f5306181 POST /v1/refunds -> 200 (3.1 ms)\n2026-12-02 09:44:05 INFO ledger.payments refund re_0003 payment=pay_0002 amount=1000 usd\n2026-12-02 09:44:05 INFO ledger.webhooks webhook evt_ba3f7c0f5f58 refund.created delivered on attempt 1 (200)\n2026-12-02 09:44:05 INFO ledger.http rid=918f850b POST /v1/refunds -> 200 (2.0 ms)\n(09:31 is the dashboard refund re_0002; 09:44 is the cancellation job's refund re_0003)",
+  "repro": "The demo data is from just before the dashboard refund: curl -s -X POST -H 'x-api-key: pk_test_lumen' -H 'content-type: application/json' -d '{\"payment\":\"pay_0002\",\"amount\":2000}' http://127.0.0.1:8000/v1/refunds  then GET /v1/webhooks/outbox",
+  "patch": [
+    {
+      "file": "app/payments.py",
+      "find": "        idempotency.store(conn, merchant[\"id\"], key, result)\n    log.info(\"refund %s payment=%s amount=%s %s\", result[\"id\"], payment_id, amount, p[\"currency\"])\n    webhooks.send(merchant, \"refund.created\", result)\n",
+      "replace": "        idempotency.store(conn, merchant[\"id\"], key, result)\n        log.info(\"refund %s payment=%s amount=%s %s\", result[\"id\"], payment_id, amount, p[\"currency\"])\n        webhooks.send(merchant, \"refund.created\", result)\n"
+    }
+  ]
+}

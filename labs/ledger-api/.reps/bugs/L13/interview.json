@@ -1,0 +1,69 @@
+{
+  "briefing": "Hana at Lumen Forms says refunds made from their support dashboard never send a refund.created webhook, while refunds from their cancellation job always do. Their books are now off. Have a look.",
+  "questions": [
+    {
+      "keys": [
+        "difference",
+        "dashboard",
+        "job",
+        "how",
+        "request"
+      ],
+      "ask": "How do the dashboard and the cancellation job call us differently?",
+      "answer": "Same endpoint and body shape. The cancellation job sends an Idempotency-Key header (the cancellation id); the dashboard does not."
+    },
+    {
+      "keys": [
+        "docs",
+        "events",
+        "which",
+        "every"
+      ],
+      "ask": "What do our docs promise about refund events?",
+      "answer": "\"Events: payment.succeeded, refund.created (every refund, however it was made) and invoice.voided.\""
+    },
+    {
+      "keys": [
+        "money",
+        "refund",
+        "card",
+        "tessera"
+      ],
+      "ask": "Did the money actually go back?",
+      "answer": "Yes. Tessera processed re_0002; only the event is missing."
+    },
+    {
+      "keys": [
+        "retry",
+        "endpoint",
+        "down",
+        "outbox",
+        "delivered"
+      ],
+      "ask": "Could their endpoint have been down?",
+      "answer": "Their endpoint answered 200 all day. GET /v1/webhooks/outbox shows exactly what we sent."
+    }
+  ],
+  "hints": [
+    "Make the dashboard refund, check the outbox, then make one with an Idempotency-Key header. Compare the outbox and the server log for the two.",
+    "The keyless refund logs no 'refund re_...' line at all. Find that log line in app/payments.py: when does it run?",
+    "In create_refund the log line and webhooks.send(...) are indented inside `if key:`, so they only run when an Idempotency-Key was sent."
+  ],
+  "rootCause": {
+    "file": "app/payments.py, create_refund()",
+    "summary": "The log line and the refund.created webhook are indented inside the `if key:` block that stores the idempotent response. A refund made without an Idempotency-Key (Lumen's dashboard) moves money and returns 200 but is never logged or announced; refunds with a key (the cancellation job) are. Nothing is delayed: the events were never sent."
+  },
+  "fix": "Dedent the two lines so only idempotency.store() depends on the key: every refund logs and sends refund.created once (a replay still returns early and sends nothing). Add a test for a keyless refund. Then list Lumen's refunds without an event (for example re_0002) so they can book them, or resend those events.",
+  "update": "Hi Hana, thanks for spotting the pattern between the two tools. Refund events were not delayed: refunds made without an Idempotency-Key header, as your dashboard sends them, never sent refund.created at all. That is fixed: every refund now sends the event, with or without a key. The refunds themselves were always processed correctly. One refund from today is missing its event: re_0002, $20.00 on pay_0002 (Moss & Fern). Please book it by hand, or tell us and we will resend it.",
+  "strong": [
+    "Reproduced both paths and found the difference (the Idempotency-Key header) instead of suspecting delays or retries.",
+    "Noticed that the missing log line was a clue as strong as the missing webhook.",
+    "Kept the fix small: only the idempotency store depends on the key; a replay still sends nothing.",
+    "Listed the refunds that never produced an event so the merchant's books can be repaired."
+  ],
+  "probes": [
+    "Why must a replay with the same key not send the webhook again?",
+    "How would you find every refund that never produced an event?",
+    "Would a webhook outbox table (written in the same transaction as the refund) have helped?"
+  ]
+}

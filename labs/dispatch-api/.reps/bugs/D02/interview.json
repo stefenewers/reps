@@ -1,0 +1,82 @@
+{
+  "briefing": "Malik, on call, says a ten-minute SMS outage dead-lettered every confirmation text in the queue, although we have backoff. The provider wants us to fix our retries. Find out whose problem it is.",
+  "questions": [
+    {
+      "keys": [
+        "provider",
+        "relaytext",
+        "their side",
+        "status page",
+        "down"
+      ],
+      "ask": "Is the provider still down?",
+      "answer": "No, it recovered. In the lab, POST /v1/admin/sms/outage simulates the outage and POST /v1/admin/clock moves time forward."
+    },
+    {
+      "keys": [
+        "backoff",
+        "config",
+        "retry_base",
+        "env",
+        "seconds"
+      ],
+      "ask": "What is the backoff set to?",
+      "answer": "DISPATCH_RETRY_BASE_SECONDS is unset, so the default of 30 applies. The worker log even prints 'retrying in 30s'."
+    },
+    {
+      "keys": [
+        "clock",
+        "time",
+        "frozen",
+        "now"
+      ],
+      "ask": "How does time work in the lab?",
+      "answer": "The lab clock is frozen at 2026-12-03T15:00:00Z until you move it. A job should not run before its run_after."
+    },
+    {
+      "keys": [
+        "dead",
+        "jobs",
+        "table",
+        "attempts",
+        "run_after"
+      ],
+      "ask": "Can I see the jobs?",
+      "answer": "GET /v1/admin/jobs with x-admin-key: adm_test_local shows each job's attempts, run_after and last_error."
+    },
+    {
+      "keys": [
+        "other jobs",
+        "assign",
+        "delayed",
+        "scheduled",
+        "delay"
+      ],
+      "ask": "Are other job kinds affected?",
+      "answer": "Good question. What would happen to a job that was queued with a delay?"
+    }
+  ],
+  "hints": [
+    "The log says 'retrying in 30s' and the next attempt has the same timestamp. So the delay is computed; is it respected?",
+    "Look at a dead job: its run_after is minutes in the future, yet it ran five times. Who decides which jobs are due?",
+    "workers/queue.py run_pending() asks store/jobs.py due() for work. Read its SQL: does it compare run_after with now?"
+  ],
+  "rootCause": {
+    "file": "app/store/jobs.py, due() (backoff in app/workers/queue.py)",
+    "summary": "The query that picks the next jobs filters on status = 'pending' only and ignores run_after. queue.py computes and saves the backoff correctly, but the next pass of the same run picks the job up again at once, so all five attempts happen within a second and any outage longer than that kills every message. Jobs queued with a delay would also run early."
+  },
+  "fix": "Put the time condition back: `WHERE status = 'pending' AND run_after <= ?` with now. Requeue the three dead notify jobs (status pending, attempts 0) so the customers get their confirmations. Test: with the provider down, one run leaves the job pending with attempts 1 and run_after 30 s later; once the clock passes the outage it is sent on attempt 2.",
+  "update": "Malik, it is on our side, not Relaytext's. The backoff was calculated correctly, but the query that picks the next jobs ignored their retry time, so a failed text was retried four more times in the same second and then dead-lettered. Fixed: retries now wait 30s, 60s, 120s and 240s as documented. I requeued the three dead confirmations (FW-1021, FW-1022, OK-1005) and they have gone out. Delayed jobs would also have run early; none were queued. Suggested reply to Relaytext: \"Thanks for the attempt timestamps. The retry burst was a bug in our queue, fixed today; you will see spaced retries from now on.\"",
+  "strong": [
+    "Reproduced the incident with the outage switch and the worker instead of reasoning from the log alone.",
+    "Spotted the contradiction: 'retrying in 30s' followed by a retry in the same second.",
+    "Followed the job from queue.py (correct backoff) to the store query (where the delay is ignored).",
+    "Requeued the dead jobs so the affected customers actually got their texts.",
+    "Pointed out that delayed jobs would run early too, and tested by moving the lab clock."
+  ],
+  "probes": [
+    "What else depends on run_after being respected?",
+    "Should a 503 from the SMS provider be retried indefinitely? What would you cap, and how?",
+    "How would you alert on dead jobs before a customer notices?"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "13",
+  "slug": "token-exposure",
+  "title": "Fitlink tokens in our API responses",
+  "level": 2,
+  "minutes": 60,
+  "patch": [
+    {
+      "file": "app/repository.py",
+      "find": "\"SELECT provider, status, last_synced FROM connections WHERE user_id = ? ORDER BY provider\"",
+      "replace": "\"SELECT * FROM connections WHERE user_id = ? ORDER BY provider\""
+    }
+  ],
+  "ticket": "From: Ines Duarte, Security Engineer, Northwind Health\nSubject: Fitlink credentials in your API responses?\n\nOur data-loss scanner flagged our API gateway logs. Responses from GET /v1/users/{id} contain fields named\naccess_token and refresh_token, with values like fl_at_nw_0001_1 and fl_rt_nw_0001_1. We log full response bodies\nfor 30 days and ship them to our log provider. Example: GET /v1/users/4 this morning.\n\nIs this intended? If these are live Fitlink credentials for our patients, we need to know what to do about the\ncopies in our logs.",
+  "logs": "2026-12-03 08:55:12 INFO pulse.http rid=2b7d90ea GET /v1/users/4 -> 200 (1.3 ms)\n2026-12-03 08:55:14 INFO pulse.http rid=2b7d90eb GET /v1/users/6 -> 200 (1.2 ms)",
+  "repro": "curl -s -H 'x-api-key: pk_test_northwind' http://127.0.0.1:8000/v1/users/4   (then sync user 6 and read it: POST /v1/users/6/sync, GET /v1/users/6)"
+}

@@ -11,11 +11,13 @@ def _row(row):
 # Teams -------------------------------------------------------------------------------------------------------------
 
 def team_by_key(conn: sqlite3.Connection, api_key: str):
-    return _row(conn.execute("SELECT id, name, webhook_url FROM teams WHERE api_key = ?", (api_key,)).fetchone())
+    return _row(conn.execute("SELECT id, name, webhook_url, webhook_secret FROM teams WHERE api_key = ?", (api_key,)).fetchone())
 
 
-def insert_team(conn: sqlite3.Connection, name: str, api_key: str, webhook_url: str | None = None) -> int:
-    return conn.execute("INSERT INTO teams (name, api_key, webhook_url) VALUES (?, ?, ?)", (name, api_key, webhook_url)).lastrowid
+def insert_team(conn: sqlite3.Connection, name: str, api_key: str, webhook_url: str | None = None, webhook_secret: str | None = None) -> int:
+    return conn.execute(
+        "INSERT INTO teams (name, api_key, webhook_url, webhook_secret) VALUES (?, ?, ?, ?)", (name, api_key, webhook_url, webhook_secret)
+    ).lastrowid
 
 
 # Users -------------------------------------------------------------------------------------------------------------

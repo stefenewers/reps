@@ -16,7 +16,8 @@
     "verify:pyodide": "tsx scripts/verify-pyodide.ts",
     "audit:migration": "tsx scripts/audit-migration.ts",
     "audit:applied": "tsx scripts/audit-applied.ts",
-    "verify:applied": "tsx scripts/verify-applied.ts"
+    "verify:applied": "tsx scripts/verify-applied.ts",
+    "gen:live": "tsx scripts/gen-live.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.3",

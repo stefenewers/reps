@@ -1,0 +1,64 @@
+{
+  "briefing": "Northwind is getting every webhook three times. They have started deduping. Figure out why we retry.",
+  "questions": [
+    {
+      "keys": [
+        "status",
+        "return",
+        "202",
+        "endpoint"
+      ],
+      "ask": "What does their endpoint return?",
+      "answer": "202 Accepted, as soon as the job is queued."
+    },
+    {
+      "keys": [
+        "other customers",
+        "acme",
+        "everyone"
+      ],
+      "ask": "Do other customers see duplicates?",
+      "answer": "Acme returns 200 and sees no duplicates."
+    },
+    {
+      "keys": [
+        "dedupe",
+        "idempotency",
+        "key"
+      ],
+      "ask": "Can they dedupe safely?",
+      "answer": "Every attempt carries the same Idempotency-Key header. Check that it does."
+    },
+    {
+      "keys": [
+        "outbox",
+        "see",
+        "deliveries"
+      ],
+      "ask": "Can I see what we sent?",
+      "answer": "GET /v1/webhooks/outbox shows every delivery."
+    }
+  ],
+  "hints": [
+    "Acme returns 200 and is fine; Northwind returns 202. What is different in how we treat them?",
+    "Find where a delivery is judged successful in app/webhooks.py.",
+    "Which status codes mean success?"
+  ],
+  "rootCause": {
+    "file": "app/webhooks.py, deliver()",
+    "summary": "Delivery only counts a 200 as success. 202 Accepted (and any other 2xx) is treated as a failure, so the event is retried until attempts run out and reported as undelivered."
+  },
+  "fix": "Treat any 2xx as delivered: `200 <= status < 300`. Keep retrying 5xx and timeouts, always with the same Idempotency-Key.",
+  "update": "Hi Priya, thanks for the detail about returning 202, that was the key. We only treated 200 as a successful delivery, so your 202 made us retry each event three times. It is fixed: any 2xx now counts as delivered, and each event is sent once. Every retry always carried the same Idempotency-Key, so deduping on that header remains a good safety net.",
+  "strong": [
+    "Compared the customer who sees duplicates with one who does not.",
+    "Checked the outbox to confirm three deliveries with the same key.",
+    "Named the rule (2xx = success) and fixed it in one place.",
+    "Tested both sides: 202 delivers once, 503 still retries with one key."
+  ],
+  "probes": [
+    "Should we retry on 4xx?",
+    "Why does an Idempotency-Key matter even after this fix?",
+    "How would you add backoff between retries?"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "10",
+  "slug": "calorie-truncation",
+  "title": "Calories a little lower than the Fitlink app",
+  "level": 1,
+  "minutes": 35,
+  "patch": [
+    {
+      "file": "app/providers/fitlink.py",
+      "find": "        \"calories\": float(raw[\"calories\"]),\n",
+      "replace": "        \"calories\": int(raw[\"calories\"]),\n"
+    }
+  ],
+  "ticket": "From: Dana Ortiz, Product Manager, Northwind Health\nSubject: calories don't match the Fitlink app\n\nOur dietitians noticed that daily calories on our dashboard (from your /activity) are always a bit lower than\nwhat the patient sees in the Fitlink app. Patient nw_0001 (your user 4):\n\n  Nov 28   Fitlink app 352.2 kcal   your API 350.0\n  Nov 30   Fitlink app 241.8 kcal   your API 241.0\n\nSteps and distance match exactly. It is a small difference but the dietitians use these numbers for meal plans\nand now they don't trust them.",
+  "logs": "2026-12-03 07:30:02 INFO pulse.http rid=5a7c21e0 GET /v1/users/4/activity -> 200 (1.4 ms)\n(no errors)\nFitlink API reference, samples: \"calories: number. Active energy in kcal for the interval, one decimal place.\"",
+  "repro": "curl -s -H 'x-api-key: pk_test_northwind' 'http://127.0.0.1:8000/v1/users/4/activity?start=2026-11-28&end=2026-11-30'"
+}

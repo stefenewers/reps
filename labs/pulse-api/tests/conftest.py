@@ -54,7 +54,7 @@ def client(tmp_path, monkeypatch, fake, deliveries):
     monkeypatch.setenv("PULSE_DB", str(tmp_path / "test.db"))
     monkeypatch.setenv("PULSE_SEED", "0")
     conn = db.connect()
-    repository.insert_team(conn, "Northwind Health", "pk_test_northwind", "https://example.test/hooks")
+    repository.insert_team(conn, "Northwind Health", "pk_test_northwind", "https://example.test/hooks", "whsec_test_northwind")
     repository.insert_team(conn, "Acme Fitness", "pk_test_acme", "https://example.test/acme")
     conn.commit()
     conn.close()

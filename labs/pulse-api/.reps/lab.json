@@ -1,0 +1,1 @@
+{ "name": "Pulse API", "db": "pulse.db", "serve": "uvicorn app.main:app --reload" }

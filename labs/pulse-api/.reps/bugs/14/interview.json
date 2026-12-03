@@ -1,0 +1,81 @@
+{
+  "briefing": "Hana from account management says ops raised Northwind's rate limit to 600 a minute, but Northwind is still capped at 120. Ops are sure the variable is set. Find out why, and tell Hana what to tell Northwind.",
+  "questions": [
+    {
+      "keys": [
+        "runbook",
+        "documented",
+        "docs",
+        "variable",
+        "name"
+      ],
+      "ask": "What does the runbook say?",
+      "answer": "\"Set PULSE_RATE_LIMIT (requests per minute per API key) in the server's environment and restart.\" The README says the same."
+    },
+    {
+      "keys": [
+        "set",
+        "env",
+        "environment",
+        "checked",
+        "box"
+      ],
+      "ask": "How do we know it is set?",
+      "answer": "Ops ran `env | grep PULSE` on the box: PULSE_RATE_LIMIT=600. Start your server the same way."
+    },
+    {
+      "keys": [
+        "restart",
+        "reload",
+        "running",
+        "process"
+      ],
+      "ask": "Was the server really restarted?",
+      "answer": "Yes: the startup log at 09:00 is in the ticket."
+    },
+    {
+      "keys": [
+        "per customer",
+        "only northwind",
+        "per team",
+        "everyone"
+      ],
+      "ask": "Does it apply to every customer?",
+      "answer": "Yes, the limit is the same for every key. That is fine for this week."
+    },
+    {
+      "keys": [
+        "when",
+        "change",
+        "before",
+        "worked",
+        "deploy"
+      ],
+      "ask": "Has raising it ever worked?",
+      "answer": "Ops raised it for Acme in October and it worked. The rate limiter was tidied up in November."
+    }
+  ],
+  "hints": [
+    "Start the server with PULSE_RATE_LIMIT=600 and read the first lines it logs. What limit does it think it has?",
+    "The value comes out as the default. Where is the environment read?",
+    "app/ratelimit.py limit(): compare the variable name it reads, character by character, with the runbook."
+  ],
+  "rootCause": {
+    "file": "app/ratelimit.py, limit()",
+    "summary": "limit() reads PULSE_RATELIMIT (no underscore) while the runbook, the README and ops use PULSE_RATE_LIMIT. The variable ops set is never read, so the default of 120 silently applies. The startup log line showed 120 all along."
+  },
+  "fix": "Read the documented name, `PULSE_RATE_LIMIT`, and test that setting it changes the limit both up and down. Worth adding: fail loudly or warn at startup when a PULSE_ variable is set but unknown, so a misspelt setting is not silent.",
+  "update": "For Hana to pass on: Hi Priya, sorry for the delay on your backfill. The higher limit we agreed was configured correctly by our team, but a bug meant the server read the setting under a slightly different name and kept the default of 120 requests a minute. That is fixed and deployed, and your key now allows 600 requests per minute until Friday as agreed. You can restart the backfill now; Retry-After on any 429 tells you exactly how long to wait.",
+  "strong": [
+    "Reproduced exactly the way ops ran it, with the variable set, instead of trusting \"it is set\".",
+    "Read the startup log first: \"the server itself says 120\".",
+    "Traced the value from the environment to the limiter and found the name mismatch.",
+    "Tested both directions (raise and lower) through the environment, not by patching the constant.",
+    "Suggested a guard so a misspelt setting cannot fail silently again."
+  ],
+  "probes": [
+    "How would you make a misspelt setting fail loudly?",
+    "Why might reading the environment once at startup be better or worse than on every request?",
+    "Should rate limits be per customer, and where would that setting live?"
+  ]
+}

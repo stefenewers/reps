@@ -3,6 +3,7 @@
   "slug": "end-date",
   "title": "The last day of every range is missing",
   "level": 1,
+  "minutes": 60,
   "patch": [
     {
       "file": "app/service.py",

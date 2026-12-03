@@ -1,0 +1,22 @@
+{
+  "id": "D06",
+  "slug": "cancel-en-route",
+  "title": "An order was cancelled while the van was on its way",
+  "level": 2,
+  "minutes": 60,
+  "ticket": "From: Grace Huang, Store Operations, Fernway Market\nSubject: order cancelled at the door\n\nThis morning our driver Ana arrived with FW-1001 and her app showed the order as cancelled. The customer had cancelled\non our website (which calls POST /v1/orders/FW-1001/cancel) while Ana was already on the road, and got a $5.56\nrefund. Our dashboard showed FW-1001 as \"out for delivery\" when they cancelled. We were told an order cannot be\ncancelled once the van has left. What happened?",
+  "logs": "2026-12-03 14:41:27 INFO dispatch.orders order FW-1001 cancelled from=out_for_delivery refund=556\n2026-12-03 14:41:27 INFO dispatch.http rid=b7e5a201 POST /v1/orders/FW-1001/cancel -> 200 (2.5 ms)",
+  "repro": "curl -s -H 'x-api-key: pk_test_fernway' http://127.0.0.1:8000/v1/orders/FW-1001  then  curl -s -X POST -H 'x-api-key: pk_test_fernway' http://127.0.0.1:8000/v1/orders/FW-1001/cancel",
+  "patch": [
+    {
+      "file": "app/domain/orders.py",
+      "find": "    status.require(order[\"status\"], \"cancelled\")\n",
+      "replace": "    if order[\"status\"] in (\"delivered\", \"cancelled\"):\n        raise Conflict(f\"order {ref} is already {order['status']}\")\n"
+    },
+    {
+      "file": "app/domain/orders.py",
+      "find": "from app.core.errors import BadRequest, NotFound, RetryLater\n",
+      "replace": "from app.core.errors import BadRequest, Conflict, NotFound, RetryLater\n"
+    }
+  ]
+}

@@ -3,6 +3,7 @@
   "slug": "timezone-days",
   "title": "Evening activity lands on the next day",
   "level": 3,
+  "minutes": 60,
   "patch": [
     {
       "file": "app/timeutil.py",

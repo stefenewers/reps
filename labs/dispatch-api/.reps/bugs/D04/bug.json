@@ -1,0 +1,17 @@
+{
+  "id": "D04",
+  "slug": "evening-shift",
+  "title": "Evening deliveries on the West Coast never get a driver",
+  "level": 3,
+  "minutes": 60,
+  "ticket": "From: Theo Marsh, Dispatch Manager, Oakline Furniture\nSubject: evening orders at Harbor have no driver\n\nSince we opened the 6-8 pm window at Harbor, those orders never get a driver. OK-1005 (Fri Dec 4, 18:00-20:00) has been\n\"scheduled\" since last night, while daytime orders are assigned within minutes. Erin Walsh works 14:00-21:00 every day\nthis week and her shifts are in your system. Our guess is that Erin's driver app is not clocking her in for the\nevening; it has been flaky lately. Can you check?",
+  "logs": "2026-12-03 14:05:00 INFO dispatch.worker job 2 assign_driver done on attempt 1: FW-1021 -> driver 1\n2026-12-03 14:05:00 INFO dispatch.worker job 4 assign_driver done on attempt 1: FW-1022 -> driver 1\n2026-12-03 14:05:00 WARNING dispatch.worker job 6 assign_driver attempt 1 failed: RetryLater: no driver on shift for OK-1005 (slot 22, 2026-12-04 18:00-20:00); retrying in 30s",
+  "repro": "curl -s -X POST -H 'x-admin-key: adm_test_local' http://127.0.0.1:8000/v1/admin/jobs/run  then  curl -s -H 'x-api-key: pk_test_oakline' http://127.0.0.1:8000/v1/orders/OK-1005",
+  "patch": [
+    {
+      "file": "app/domain/drivers.py",
+      "find": "    day = times.local_day(start_utc, driver[\"timezone\"])\n",
+      "replace": "    day = start_utc.date().isoformat()\n"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "L05",
+  "slug": "proration-timezone",
+  "title": "Evening upgrades are prorated a day short",
+  "level": 2,
+  "minutes": 60,
+  "ticket": "From: Hana Kobayashi, Head of Support, Lumen Forms\nSubject: upgrade proration is a day short\n\nHarbor Yoga Studio (sub_0001, Starter, period Nov 15 - Dec 15) asked to move to Pro. My agent made the change at 6:30 pm\non Dec 1, our time (we are in Los Angeles):\n  POST /v1/subscriptions/sub_0001/change_plan  {\"plan\": \"pro\", \"proration_date\": \"2026-12-01T18:30:00-08:00\"}\nThe new invoice says \"13 of 30 days\" and $30.33, and its memo says \"Plan change on 2026-12-02\". From Dec 1 to Dec 15 is\n14 days, which by my maths is $32.67 (credit $13.53, charge $46.20). Changes made during the day look right to us.\nCustomers notice when their invoice disagrees with our pricing page.",
+  "logs": "2026-12-02 02:30:04 INFO ledger.subscriptions plan change sub_0001 starter -> pro on 2026-12-02 (13 of 30 days) invoice=in_0040\n2026-12-02 02:30:04 INFO ledger.http rid=31b8e6f0 POST /v1/subscriptions/sub_0001/change_plan -> 200 (2.7 ms)",
+  "repro": "The demo data has sub_0001 on Starter, as before the change: curl -s -X POST -H 'x-api-key: pk_test_lumen' -H 'content-type: application/json' -d '{\"plan\":\"pro\",\"proration_date\":\"2026-12-01T18:30:00-08:00\"}' http://127.0.0.1:8000/v1/subscriptions/sub_0001/change_plan",
+  "patch": [
+    {
+      "file": "app/subscriptions.py",
+      "find": "    day = timeutil.local_date(when, merchant[\"timezone\"])\n",
+      "replace": "    day = when.date()\n"
+    }
+  ]
+}

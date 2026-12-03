@@ -1,0 +1,65 @@
+{
+  "briefing": "Dana says evening walks for West Coast patients show up on the next day. New York looks mostly right. Clinicians compare days, so they care.",
+  "questions": [
+    {
+      "keys": [
+        "time zone",
+        "timezone",
+        "zone",
+        "user 4"
+      ],
+      "ask": "What time zone is user 4 in?",
+      "answer": "America/Los_Angeles. It is on the user record."
+    },
+    {
+      "keys": [
+        "new york",
+        "east",
+        "mostly"
+      ],
+      "ask": "Why would New York look mostly right?",
+      "answer": "Good question. What happens to a 9:30 pm walk in New York versus Los Angeles?"
+    },
+    {
+      "keys": [
+        "stored",
+        "utc",
+        "timestamp",
+        "format"
+      ],
+      "ask": "How are timestamps stored?",
+      "answer": "In UTC, as Fitlink sends them, e.g. 2026-11-29T05:30:00Z."
+    },
+    {
+      "keys": [
+        "docs",
+        "promise",
+        "local"
+      ],
+      "ask": "What do our docs promise?",
+      "answer": "\"Days are calendar days in the user's own time zone.\""
+    }
+  ],
+  "hints": [
+    "Convert 2026-11-29T05:30:00Z to Los Angeles time. Which day is it?",
+    "Find where a timestamp becomes a day for the activity summary.",
+    "app/timeutil.py local_day(): is the time zone used at all?"
+  ],
+  "rootCause": {
+    "file": "app/timeutil.py, local_day()",
+    "summary": "local_day() takes the first ten characters of the UTC timestamp, which is the UTC date, and ignores the user's time zone. Activity after 4 pm in Los Angeles (UTC-8) lands on the next day; in New York only activity after 7 pm does, so it looks \"mostly right\"."
+  },
+  "fix": "Convert before taking the date: `parse_ts(ts).astimezone(ZoneInfo(tz)).date().isoformat()`. Test a West Coast evening and a time zone east of UTC.",
+  "update": "Hi Dana, thanks for the precise example. We were grouping activity by the UTC date instead of each patient's own time zone, so evening activity on the West Coast (after about 4 pm) was counted on the next day. It is fixed, and all days, including past ones, are now computed in the patient's time zone the next time you request them. No data was lost.",
+  "strong": [
+    "Did the time zone arithmetic out loud: \"05:30 UTC is 9:30 pm the day before in Los Angeles.\"",
+    "Explained the \"New York mostly right\" clue (a smaller offset hides more).",
+    "Found the single function that turns a timestamp into a day.",
+    "Tested a negative and a positive UTC offset."
+  ],
+  "probes": [
+    "What happens on a daylight-saving change day?",
+    "Why store UTC at all?",
+    "What if a user changes time zone?"
+  ]
+}

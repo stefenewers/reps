@@ -1,0 +1,79 @@
+{
+  "briefing": "Leo, a mobile engineer at Northwind, says a retried connect request returns a 500 and their app tells patients the connection failed. Short one: reproduce it, fix it, and tell Leo what his app should expect.",
+  "questions": [
+    {
+      "keys": [
+        "retry",
+        "timeout",
+        "twice",
+        "same"
+      ],
+      "ask": "Is the retry exactly the same request?",
+      "answer": "Same user, same provider. The tokens may differ: the app asks Fitlink for a fresh pair before retrying."
+    },
+    {
+      "keys": [
+        "connected",
+        "status",
+        "state",
+        "data"
+      ],
+      "ask": "Is the patient actually connected?",
+      "answer": "Yes. GET /v1/users/4 shows one fitlink connection, status active, and syncs work."
+    },
+    {
+      "keys": [
+        "docs",
+        "documented",
+        "expect",
+        "409",
+        "contract"
+      ],
+      "ask": "What do our docs say a duplicate connect returns?",
+      "answer": "\"409 Conflict if the user is already connected to that provider.\" Clients are told to treat 409 as already connected."
+    },
+    {
+      "keys": [
+        "other",
+        "users",
+        "provider",
+        "everyone"
+      ],
+      "ask": "Is it only this user?",
+      "answer": "Any user who is already connected, as far as we know. Leo only noticed with retries."
+    },
+    {
+      "keys": [
+        "deploy",
+        "change",
+        "recent",
+        "when"
+      ],
+      "ask": "Did anything change recently?",
+      "answer": "A small refactor of connect_provider went out last week."
+    }
+  ],
+  "hints": [
+    "The first attempt succeeded. What does the database already hold when the retry arrives?",
+    "The traceback ends in a UNIQUE constraint. Where should we have noticed the existing connection before inserting?",
+    "app/service.py connect_provider(): compare it with create_user(), which handles the same situation for users."
+  ],
+  "rootCause": {
+    "file": "app/service.py, connect_provider()",
+    "summary": "connect_provider() no longer checks for an existing connection before inserting. The database's UNIQUE (user_id, provider) constraint rejects the second insert with an IntegrityError, which nothing catches, so a duplicate connect is a 500 instead of the documented 409."
+  },
+  "fix": "Put the check back before the insert: `if repository.get_connection(conn, user_id, provider): raise Conflict(...)`, which main.py maps to 409. Keep the UNIQUE constraint: it is the safety net for two requests racing. Test that a second connect is a 409 and the first connection still syncs.",
+  "update": "Hi Leo, thanks for the request id. A retried connect for a patient who is already connected should have returned 409 Conflict (\"already connected\"), as our docs describe, but a change last week made it return a 500 instead. That is fixed. The first connection was never affected: nw_0001 has been connected and syncing all along. For your app: treat a 409 on connect as \"already connected\" and show success. Sorry for the confusing errors your patients saw.",
+  "strong": [
+    "Reproduced with one curl against an already-connected user before opening any code.",
+    "Read the traceback to the constraint and said why: \"the second insert hits UNIQUE (user_id, provider).\"",
+    "Checked the docs for the expected status (409) instead of inventing one.",
+    "Kept the database constraint as a safety net and mentioned the race between two simultaneous requests.",
+    "Told the customer what their client should do with a 409, not just that it is fixed."
+  ],
+  "probes": [
+    "Two connect requests arrive at the same moment: what happens now, and is that acceptable?",
+    "Should a reconnect with new tokens replace the old ones instead of returning 409?",
+    "Which other endpoints could turn a constraint error into a 500?"
+  ]
+}

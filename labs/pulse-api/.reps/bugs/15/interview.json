@@ -1,0 +1,80 @@
+{
+  "briefing": "Priya says new patients' activity stays empty for a few minutes after a sync, even though the webhook says data arrived. She thinks we send the webhook too early, or that Fitlink is slow. Test her theory before you adopt it.",
+  "questions": [
+    {
+      "keys": [
+        "webhook",
+        "commit",
+        "before",
+        "race",
+        "order"
+      ],
+      "ask": "Do we send the webhook before the data is committed?",
+      "answer": "Good thing to check. In this service the webhook goes out inside the sync request, just before the commit. Would that explain a curl two minutes later?"
+    },
+    {
+      "keys": [
+        "fitlink",
+        "slow",
+        "provider",
+        "delay"
+      ],
+      "ask": "Could Fitlink be slow?",
+      "answer": "The sync response says samples: 56. Where are those samples once the sync returns?"
+    },
+    {
+      "keys": [
+        "tuesday",
+        "change",
+        "deploy",
+        "release",
+        "since"
+      ],
+      "ask": "What changed on Tuesday?",
+      "answer": "Tuesday's release notes: \"Faster /activity responses for dashboards.\""
+    },
+    {
+      "keys": [
+        "five minutes",
+        "how long",
+        "always",
+        "exactly"
+      ],
+      "ask": "Is it always about five minutes?",
+      "answer": "Priya says it is never more than five minutes, and sometimes less."
+    },
+    {
+      "keys": [
+        "database",
+        "stored",
+        "sqlite",
+        "rows"
+      ],
+      "ask": "Can I look in the database?",
+      "answer": "Yes: pulse.db. Look right after the sync."
+    }
+  ],
+  "hints": [
+    "Right after the sync, count user 6's rows in the samples table. If the data is there, the webhook theory is out. What is answering the second GET?",
+    "Look at the durations in the logs: the stale responses take 0.4 ms. Find what made /activity faster on Tuesday, and how a sync is supposed to make it forget old answers.",
+    "Read cache.invalidate_user()'s signature in app/cache.py, then the line in service.sync() that calls it. Make sure your test uses a user id that is not equal to the team id."
+  ],
+  "rootCause": {
+    "file": "app/service.py sync() and app/cache.py",
+    "summary": "Tuesday's activity cache keys entries by (team_id, user_id, start, end) and is cleared per user after a sync with invalidate_user(team_id, user_id). sync() passes the arguments in the wrong order (user_id, team_id), so it never matches anything and the old (empty) week is served until the 5-minute TTL expires. The webhook and Fitlink were both fine: the data was in the database the whole time."
+  },
+  "fix": "Call `cache.invalidate_user(team[\"id\"], user_id)` (keyword arguments make the mistake impossible). Test with a user whose id differs from the team id: cache a week, sync new samples, and expect the new totals immediately. A test where both ids are 1 passes with the bug too.",
+  "update": "Hi Priya, thanks for the detailed timeline, it ruled things out quickly. It was not the webhook timing or Fitlink: the data was saved before we notified you. Since Tuesday we cache activity responses to make dashboards faster, and a bug meant a sync did not clear that cache, so you were served the previous (empty) answer for up to five minutes. That is fixed: data is visible as soon as the webhook arrives. Nothing needs to change on your side, and no data was lost or delayed in storage.",
+  "strong": [
+    "Took the customer's theory seriously, then tested it: \"if the rows are in the database right after the sync, it is not a commit race.\"",
+    "Explained why a two-minute-later curl rules out a race of milliseconds.",
+    "Used the log durations and the five-minute clue to suspect a cache with a TTL.",
+    "Read both sides of the cache contract and spotted the argument order.",
+    "Wrote a test where the ids differ, and said why a test with user 1 in team 1 would pass with the bug."
+  ],
+  "probes": [
+    "Is there still a real race between the webhook and the commit? How would you fix it?",
+    "What else should clear the activity cache besides a sync?",
+    "Your first test passed with the bug still in. Why, and what does that teach you about test data?"
+  ]
+}

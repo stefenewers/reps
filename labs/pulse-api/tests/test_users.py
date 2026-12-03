@@ -24,6 +24,10 @@ def test_duplicate_and_bad_timezone(client, make_user):
     assert r.status_code == 400 and "timezone" in r.json()["detail"]
 
 
+def test_timezone_spaces_are_ignored(client, make_user):
+    assert make_user("u1", " Europe/Berlin ")["timezone"] == "Europe/Berlin"
+
+
 def test_unknown_user_is_404(client):
     assert client.get("/v1/users/999", headers=NORTHWIND).status_code == 404
 

@@ -1,0 +1,17 @@
+{
+  "id": "L06",
+  "slug": "currency-mismatch",
+  "title": "A EUR invoice was paid with a USD charge",
+  "level": 2,
+  "minutes": 60,
+  "ticket": "From: Sofia Marino, Finance Lead, Kestrel Docs\nSubject: EUR invoice \"paid\" with a USD charge\n\nAtelier Lindqvist (cus_0034) has a December invoice in_0037 for EUR 99.00. Their bank statement shows a charge of\nUSD 99.00 from us, and your API says in_0037 is paid. We found the trigger on our side: a config change on Nov 30 made\nour checkout send \"currency\": \"usd\" with every payment. We have reverted it. But we expected your API to refuse a\npayment in a different currency from the invoice, not to mark a EUR 99.00 invoice paid with USD 99.00.\nWhich of our invoices are affected, and what should we do about them?",
+  "logs": "2026-12-01 09:14:22 INFO ledger.payments payment pay_0004 succeeded invoice=in_0037 amount=9900 usd charge=ch_0004\n2026-12-01 09:14:22 INFO ledger.webhooks webhook evt_7a2f0c91d6e4 payment.succeeded delivered on attempt 1 (200)\n2026-12-01 09:14:22 INFO ledger.http rid=c3e81f52 POST /v1/payments -> 200 (2.4 ms)",
+  "repro": "The demo data is from just before the payment: curl -s -X POST -H 'x-api-key: pk_test_kestrel' -H 'content-type: application/json' -d '{\"invoice\":\"in_0037\",\"currency\":\"usd\"}' http://127.0.0.1:8000/v1/payments  then GET /v1/processor/charges",
+  "patch": [
+    {
+      "file": "app/payments.py",
+      "find": "    if currency != inv[\"currency\"]:\n        raise BadRequest(f\"currency {currency} does not match the invoice currency {inv['currency']}\")\n",
+      "replace": ""
+    }
+  ]
+}

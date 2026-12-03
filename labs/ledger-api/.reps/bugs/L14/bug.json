@@ -1,0 +1,17 @@
+{
+  "id": "L14",
+  "slug": "declined-counts-as-paid",
+  "title": "After a declined card the invoice says there is nothing to pay",
+  "level": 2,
+  "minutes": 35,
+  "ticket": "From: Tom Whitaker, Support Manager, Tidewater CRM\nSubject: customer can't pay after their card was declined\n\nWillow Creek Vet (cus_0011) tried to pay their December renewal, in_0014 ($49.00), at our checkout this morning. Their\nfirst card was declined (insufficient funds), so they entered a different card and tried again. Your API answered\n409 \"invoice in_0014 has nothing to pay\". GET /v1/invoices/in_0014 now says amount_paid 4900, amount_due 0, but status\nis still \"open\". Tessera shows no charge for them, and our collections job will keep chasing them for an invoice they\ncannot pay. Their checkout passes the card as \"source\" (tok_declined, then tok_visa, in test mode). What happened?",
+  "logs": "2026-12-02 08:12:30 WARNING ledger.payments payment pay_0004 declined invoice=in_0014: insufficient_funds\n2026-12-02 08:12:30 INFO ledger.http rid=f96694e8 POST /v1/payments -> 402 (4.8 ms)\n2026-12-02 08:13:02 INFO ledger.http rid=3229ba14 POST /v1/payments -> 409 (1.6 ms)\n2026-12-02 08:20:47 INFO ledger.http rid=38a8f050 GET /v1/invoices/in_0014 -> 200 (1.4 ms)",
+  "repro": "The demo data is from before the declined attempt: curl -s -X POST -H 'x-api-key: pk_test_tidewater' -H 'content-type: application/json' -d '{\"invoice\":\"in_0014\",\"source\":\"tok_declined\"}' http://127.0.0.1:8000/v1/payments  then the same with \"source\":\"tok_visa\", and GET /v1/invoices/in_0014",
+  "patch": [
+    {
+      "file": "app/repository.py",
+      "find": "    sql = \"SELECT COALESCE(SUM(amount), 0) FROM payments WHERE invoice_id = ? AND status = 'succeeded'\"\n",
+      "replace": "    sql = \"SELECT COALESCE(SUM(amount), 0) FROM payments WHERE invoice_id = ?\"\n"
+    }
+  ]
+}

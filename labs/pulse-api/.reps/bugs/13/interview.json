@@ -1,0 +1,79 @@
+{
+  "briefing": "A security engineer at Northwind says our user endpoint returns Fitlink tokens. Treat it as you would on the job.",
+  "questions": [
+    {
+      "keys": [
+        "live",
+        "real",
+        "valid",
+        "work"
+      ],
+      "ask": "Are these live credentials?",
+      "answer": "Yes. They are the tokens we use to pull each patient's data from Fitlink."
+    },
+    {
+      "keys": [
+        "which endpoints",
+        "where",
+        "other",
+        "list",
+        "connect"
+      ],
+      "ask": "Which responses contain them?",
+      "answer": "Find out: anything that returns a user, including the connect response."
+    },
+    {
+      "keys": [
+        "escalate",
+        "security",
+        "incident",
+        "who"
+      ],
+      "ask": "Who do I tell?",
+      "answer": "Security on-call, as soon as you have confirmed it. That is part of the expected answer."
+    },
+    {
+      "keys": [
+        "their tokens",
+        "already had",
+        "gave us",
+        "customer"
+      ],
+      "ask": "Didn't Northwind give us these tokens in the first place?",
+      "answer": "For the first pair, yes. But we refresh tokens every hour, and the refreshed ones were never theirs. Check user 6 after a sync."
+    },
+    {
+      "keys": [
+        "since",
+        "when",
+        "how long",
+        "change"
+      ],
+      "ask": "Since when?",
+      "answer": "A refactor of the connections query shipped on Nov 30."
+    }
+  ],
+  "hints": [
+    "Call GET /v1/users/4 yourself. Which fields should a customer see for a connection?",
+    "Follow get_user() to the query that loads the connections list.",
+    "app/repository.py connections_for_user(): what does SELECT * bring along?"
+  ],
+  "rootCause": {
+    "file": "app/repository.py, connections_for_user()",
+    "summary": "The connections query selects every column (SELECT *) instead of the public ones, so every response that returns a user also returns each connection's Fitlink access and refresh tokens, including tokens we minted by refreshing that the customer never had. It is a credential exposure, not a formatting bug."
+  },
+  "fix": "Select only the public columns: `SELECT provider, status, last_synced FROM connections ...`, and test that no response that returns a user contains token fields. Then treat it as an incident: escalate to security, revoke and rotate the exposed Fitlink tokens with the provider, and tell Northwind which copies to purge.",
+  "update": "Hi Ines, thank you for catching this. You are right: since Nov 30 our user endpoint included each patient's Fitlink access and refresh tokens in its responses. That should never have happened. It is fixed, and responses now contain only the provider, status and last sync time. We are revoking the exposed tokens with Fitlink so the copies in your logs no longer work; affected patients' data will keep syncing without action from them. Please delete those fields from your logs and your log provider. Our security team will follow up with the full list of affected users and timings. (Internal: security escalation opened with request ids 2b7d90ea and 2b7d90eb; token revocation and re-issue requested for all connections returned since Nov 30.)",
+  "strong": [
+    "Confirmed the exposure with one request and said \"this is a security incident\" straight away.",
+    "Checked the blast radius: every route that returns a user, including the connect response.",
+    "Noticed that refreshed tokens were never the customer's, so it is worse than echoing back what they sent.",
+    "Fixed the query with an explicit column list and a test that looks for token fields.",
+    "Escalated, asked for token revocation, and gave the customer concrete clean-up steps without overpromising."
+  ],
+  "probes": [
+    "Why is SELECT * risky in a repository that feeds API responses?",
+    "What would you put in the escalation?",
+    "How do you revoke the tokens without breaking every patient's sync?"
+  ]
+}

@@ -3,6 +3,7 @@
   "slug": "pagination",
   "title": "The user export is missing a user on every page",
   "level": 2,
+  "minutes": 60,
   "patch": [
     {
       "file": "app/service.py",

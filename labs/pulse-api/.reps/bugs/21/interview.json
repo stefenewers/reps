@@ -1,0 +1,79 @@
+{
+  "briefing": "Dana says Northwind's weekly chart sometimes shows only Monday, and a reload a few minutes later fixes it. Short one: make it happen on purpose, find out why the order of requests matters, fix it, and explain it to Dana.",
+  "questions": [
+    {
+      "keys": [
+        "order",
+        "first",
+        "check-in",
+        "sequence",
+        "before"
+      ],
+      "ask": "Does it depend on what was loaded before?",
+      "answer": "Dana thinks so: it happens when the Monday check-in card was opened first for the same patient."
+    },
+    {
+      "keys": [
+        "few minutes",
+        "wait",
+        "reload",
+        "later",
+        "time"
+      ],
+      "ask": "How long until it fixes itself?",
+      "answer": "About five minutes, Dana says. Sooner reloads still show only Monday."
+    },
+    {
+      "keys": [
+        "cache",
+        "cached",
+        "ttl"
+      ],
+      "ask": "Do we cache activity responses?",
+      "answer": "Yes: app/cache.py keeps activity responses for 300 seconds, cleared for a user on sync."
+    },
+    {
+      "keys": [
+        "fast",
+        "0.3",
+        "latency",
+        "ms"
+      ],
+      "ask": "Why is the second request in the logs so fast?",
+      "answer": "Good observation: 0.3 ms against 2.6 ms for the first. What would make it that fast?"
+    },
+    {
+      "keys": [
+        "other",
+        "patients",
+        "users",
+        "everyone"
+      ],
+      "ask": "Is it one patient or many?",
+      "answer": "Any patient, as long as the check-in card is opened first. Dana sent nw_0002 as the example."
+    }
+  ],
+  "hints": [
+    "Make the two requests in the order Dana describes, then in the opposite order. Compare the results.",
+    "The answer for the week is the answer for one day. Where could a previous response be reused?",
+    "app/service.py daily_activity(): what does the cache key contain, and what does the docstring of app/cache.py say it should contain?"
+  ],
+  "rootCause": {
+    "file": "app/service.py, daily_activity()",
+    "summary": "The activity cache key is (team, user, start) without the end date. Two requests with the same start but different ends share one cache entry, so whichever range is asked first is returned for the other until the entry expires five minutes later."
+  },
+  "fix": "Put the end date back into the key: `key = (team[\"id\"], user_id, first.isoformat(), last.isoformat())`, as app/cache.py documents. Test both orders: a single day then the week, and the week then a single day, each returning its own days.",
+  "update": "Hi Dana, thanks for spotting the check-in pattern: it was exactly right. To answer repeated requests quickly we keep recent activity responses for a few minutes, and a change on our side made the Monday-only response and the full-week response share one saved answer when they started on the same day. So whichever loaded first was shown for both until it expired. That is fixed, and the data itself was never wrong: patients were wearing their watches. Nothing needs to change on your side. Please let clinicians know the gaps they saw were a display issue on our end.",
+  "strong": [
+    "Turned \"sometimes\" into a reliable two-request repro by following the customer's hint about order.",
+    "Read the latency in the logs (0.3 ms) as a cache hit and went straight to the cache.",
+    "Compared the key with what the cache documents it should be.",
+    "Tested both orders, not just the one in the ticket.",
+    "Told the customer the stored data was never wrong, which is what clinicians actually needed to hear."
+  ],
+  "probes": [
+    "Name other inputs that would need to be in this key if the endpoint grew new parameters (units, provider).",
+    "How would you design a cache key so a missing field is hard to miss?",
+    "Would you have caught this with a metric? Which one?"
+  ]
+}

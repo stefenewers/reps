@@ -1,0 +1,65 @@
+{
+  "briefing": "Northwind's roster sync is two users short every night. No errors. Let's find out why.",
+  "questions": [
+    {
+      "keys": [
+        "which",
+        "missing",
+        "same ones"
+      ],
+      "ask": "Which users are missing?",
+      "answer": "nw_0051 and nw_0102, every night."
+    },
+    {
+      "keys": [
+        "limit",
+        "page size",
+        "50",
+        "different"
+      ],
+      "ask": "Does the page size matter?",
+      "answer": "They use 50. They have not tried another size."
+    },
+    {
+      "keys": [
+        "cursor",
+        "unchanged",
+        "modify",
+        "their code"
+      ],
+      "ask": "Could their client be changing the cursor?",
+      "answer": "They pass next_cursor back unchanged. You can check what it decodes to."
+    },
+    {
+      "keys": [
+        "count",
+        "total",
+        "how many"
+      ],
+      "ask": "How many users do they have?",
+      "answer": "120 Northwind users, nw_0001 to nw_0120."
+    }
+  ],
+  "hints": [
+    "Page through yourself with limit=50 and print the first and last id of each page.",
+    "Decode a next_cursor (it is base64): which id does it point at, and is that the last id on the page?",
+    "list_users fetches limit + 1 rows to know if there is more. Which row should the cursor point to?"
+  ],
+  "rootCause": {
+    "file": "app/service.py, list_users()",
+    "summary": "The service fetches one extra row to know whether another page exists, then builds next_cursor from that extra row instead of the last row it returned. The next page starts after the extra row, so one user is skipped at every page boundary."
+  },
+  "fix": "Build the cursor from the last row on the page: `pagination.encode(page[-1][\"id\"])`. Test with several pages, including an exact multiple of the page size.",
+  "update": "Hi Priya, thanks, your list of missing users made this quick. Our pagination skipped one user at each page boundary (the first user of every page after the first), which is why nw_0051 and nw_0102 were always missing. It is fixed; no code change is needed on your side, and tonight's sync will include all 120 users. No user data was affected, only the listing.",
+  "strong": [
+    "Reproduced with the customer's exact page size and counted the results.",
+    "Looked at page boundaries: \"the missing ids are always the first of a page.\"",
+    "Decoded the cursor instead of guessing.",
+    "Tested an exact multiple of the page size, where off-by-one bugs like to hide."
+  ],
+  "probes": [
+    "Why fetch limit + 1 rows at all?",
+    "What happens if a user is deleted between two page requests?",
+    "Would offset pagination have had this problem?"
+  ]
+}

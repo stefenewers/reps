@@ -1,0 +1,81 @@
+{
+  "briefing": "Grace says two Brookside orders for tomorrow have no driver, although Ana and Ben have room. There may be more than one cause here: keep going until the numbers add up.",
+  "questions": [
+    {
+      "keys": [
+        "max",
+        "limit",
+        "7",
+        "8",
+        "config",
+        "dispatch_max_stops"
+      ],
+      "ask": "What is the stop limit set to?",
+      "answer": "DISPATCH_MAX_STOPS is not set anywhere, so the default applies. Read it in app/core/config.py."
+    },
+    {
+      "keys": [
+        "cancelled",
+        "fw-1011",
+        "cancel"
+      ],
+      "ask": "What happened to FW-1011?",
+      "answer": "Cancelled by the customer yesterday. It keeps Ana as its driver, for history."
+    },
+    {
+      "keys": [
+        "ana",
+        "ben",
+        "stops",
+        "how many",
+        "count"
+      ],
+      "ask": "How many stops do they really have?",
+      "answer": "Ana 6 live plus FW-1011 cancelled; Ben 7. GET /v1/orders?date=2026-12-04 lets you count."
+    },
+    {
+      "keys": [
+        "one",
+        "both",
+        "fixed",
+        "enough",
+        "done"
+      ],
+      "ask": "If one fix gets FW-1021 assigned, am I done?",
+      "answer": "Is FW-1022 assigned too? Does the console count match reality?"
+    },
+    {
+      "keys": [
+        "other depots",
+        "lakeview",
+        "oakline",
+        "elsewhere"
+      ],
+      "ask": "Is it only Brookside?",
+      "answer": "Brookside is the only depot where drivers are near the limit tomorrow."
+    }
+  ],
+  "hints": [
+    "Two numbers are wrong: the load the system counts for Ana, and how that load is compared with the limit. Check each against the ticket.",
+    "Load: app/store/orders.py live_stops_for_driver(). Does it skip cancelled orders, as its docstring says?",
+    "Limit: app/domain/drivers.py has_room(). With 7 stops and a limit of 8, is there room for one more?"
+  ],
+  "rootCause": {
+    "file": "app/store/orders.py live_stops_for_driver() and app/domain/drivers.py has_room()",
+    "summary": "Two defects that stack. The load query counts cancelled orders (they keep their driver_id for history), so Ana counts as 7 instead of 6. And has_room() uses `load + 1 < max`, so a driver can only reach max - 1 stops (7 of 8). Together both drivers look full. Fixing only the comparison clears this ticket but leaves Ana's count wrong; fixing only the query assigns FW-1021 and leaves FW-1022 stuck."
+  },
+  "fix": "Skip cancelled orders in the load query (`AND o.status != 'cancelled'`) and allow exactly max stops (`load + 1 <= max`). Run the queue again: FW-1021 and FW-1022 go to Ana (7, then 8). One test per defect: a cancelled stop does not count; a driver can take exactly max stops and no more.",
+  "update": "Hi Grace, thanks for the counts, they were exactly right. There were two faults: cancelled deliveries were still counted against a driver's van, and our limit check stopped one short of the 8 stops a van can take. Together they made both Ana and Ben look full. Both are fixed, FW-1021 and FW-1022 are assigned, and the console shows Ana's real count. Nothing was set differently for your account: the limit is 8, as agreed.",
+  "strong": [
+    "Reproduced with the worker and compared the system's counts with the ticket's (Ana 7 vs 6).",
+    "Did not stop at the first fix: checked both orders were assigned and the console count was right.",
+    "Did the boundary arithmetic out loud: 7 stops, limit 8, one more is allowed.",
+    "Wrote one test per defect so each is caught on its own.",
+    "Ruled out the config theory by reading the default instead of guessing."
+  ],
+  "probes": [
+    "Why keep driver_id on cancelled orders at all?",
+    "Which fix alone would have closed the ticket, and why is that dangerous?",
+    "How do you test a limit so an off-by-one cannot hide?"
+  ]
+}

@@ -3,6 +3,7 @@
   "slug": "distance-units",
   "title": "Distances 1,000 times too small for new connections",
   "level": 2,
+  "minutes": 60,
   "patch": [
     {
       "file": "app/providers/fitlink.py",

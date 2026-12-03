@@ -3,6 +3,7 @@
   "slug": "tenant-leak",
   "title": "A customer can read another customer's user",
   "level": 3,
+  "minutes": 60,
   "patch": [
     {
       "file": "app/repository.py",

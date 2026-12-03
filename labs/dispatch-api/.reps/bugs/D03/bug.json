@@ -1,0 +1,17 @@
+{
+  "id": "D03",
+  "slug": "stale-availability",
+  "title": "A slot still shows a free place after it is booked",
+  "level": 3,
+  "minutes": 60,
+  "ticket": "From: Jamal Brooks, Sales Operations Lead, Oakline Furniture\nSubject: \"1 left\" that is not there\n\nOur sales reps book delivery slots over the phone, straight into POST /v1/orders with a slot_id, and their screen shows\navailability from GET /v1/slots. This morning Harbor, Fri Dec 4, 10:00-14:00 (slot 20) said 1 place left. A rep booked\nit (201), refreshed: still 1 left. So the next rep promised the same window to another customer and got 409 \"slot 20\nis full\". About a minute later the screen is right again. We think your CDN is caching the API: we already send\nCache-Control: no-cache. Can you turn the CDN off for us?",
+  "logs": "2026-12-03 14:21:40 INFO dispatch.http rid=7d01c2aa GET /v1/slots -> 200 (6.4 ms)\n2026-12-03 14:21:52 INFO dispatch.orders order OK-1006 booked slot=20 tenant=2 total=1059\n2026-12-03 14:21:52 INFO dispatch.http rid=7d01c2b4 POST /v1/orders -> 201 (2.6 ms)\n2026-12-03 14:21:55 INFO dispatch.http rid=7d01c2b9 GET /v1/slots -> 200 (1.3 ms)\n2026-12-03 14:22:31 INFO dispatch.http rid=9e44f013 POST /v1/orders -> 409 (1.8 ms)",
+  "repro": "curl -s -H 'x-api-key: pk_test_oakline' 'http://127.0.0.1:8000/v1/slots?depot_id=3&date=2026-12-04'  then  curl -s -X POST -H 'x-api-key: pk_test_oakline' -H 'content-type: application/json' http://127.0.0.1:8000/v1/orders -d '{\"slot_id\":20,\"customer_name\":\"Paula Grant\",\"customer_phone\":\"+15625550160\",\"address\":\"88 Oriel Rd\",\"lat\":33.78,\"lng\":-118.20}'  then read the slots again",
+  "patch": [
+    {
+      "file": "app/domain/orders.py",
+      "find": "    cache.delete(slots.availability_key(tenant_id, slot[\"depot_id\"], slot[\"day\"]))\n",
+      "replace": "    cache.delete(slots.availability_key(tenant_id, slot[\"day\"], slot[\"depot_id\"]))\n"
+    }
+  ]
+}

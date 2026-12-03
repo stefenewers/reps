@@ -1,0 +1,17 @@
+{
+  "id": "L10",
+  "slug": "webhook-signature",
+  "title": "Some webhooks fail signature verification",
+  "level": 3,
+  "minutes": 60,
+  "ticket": "From: Jonas Becker, Backend Engineer, Kestrel Docs\nSubject: some webhooks fail signature verification\n\nSince we turned on signature checks, about one in ten of your webhooks fails. We verify exactly as your docs say: HMAC-SHA256\nwith our secret over \"<t>.<raw body>\", compare with v1, and reject a t more than 5 minutes from our clock:\n\n    t, v1 = (part.split(\"=\", 1)[1] for part in headers[\"Ledger-Signature\"].split(\",\"))\n    raw = body.decode(\"utf-8\")                    # the raw request body, untouched\n    expected = hmac.new(b\"whsec_kestrel_demo\", f\"{t}.{raw}\".encode(), hashlib.sha256).hexdigest()\n    ok = hmac.compare_digest(expected, v1) and abs(time.time() - int(t)) <= 300\n\nWe first suspected clock skew, but our servers are NTP-synced and failing events arrive within a second of t. The latest\nfailure was payment.succeeded for Mareike Grünwald's invoice in_0038 (EUR 49.00). Studio Okonkwo's in_0039, paid a minute\nlater, verified fine. Did you rotate our secret (whsec_kestrel_demo)?",
+  "logs": "2026-12-02 08:15:03 INFO ledger.payments payment pay_0004 succeeded invoice=in_0038 amount=4900 eur charge=ch_0004\n2026-12-02 08:15:03 INFO ledger.webhooks webhook evt_acc5b6fd3a51 payment.succeeded delivered on attempt 1 (200)\n2026-12-02 08:15:03 INFO ledger.http rid=6bcf7461 POST /v1/payments -> 200 (3.5 ms)\n2026-12-02 08:16:10 INFO ledger.payments payment pay_0005 succeeded invoice=in_0039 amount=1900 eur charge=ch_0005\n2026-12-02 08:16:10 INFO ledger.webhooks webhook evt_c9aadc3be4fe payment.succeeded delivered on attempt 1 (200)\n2026-12-02 08:16:10 INFO ledger.http rid=2300cc0c POST /v1/payments -> 200 (2.0 ms)\nKestrel's verifier: 2026-12-02T08:15:03Z WARN rejected evt_acc5b6fd3a51: signature mismatch (t=1796199303, now=1796199303)",
+  "repro": "The demo data is from just before both payments: curl -s -X POST -H 'x-api-key: pk_test_kestrel' -H 'content-type: application/json' -d '{\"invoice\":\"in_0038\"}' http://127.0.0.1:8000/v1/payments  then GET /v1/webhooks/outbox and check the last delivery's raw_body with the ticket's verifier; repeat with in_0039",
+  "patch": [
+    {
+      "file": "app/webhooks.py",
+      "find": "    signature = sign(merchant[\"webhook_secret\"], now, body)\n",
+      "replace": "    signature = sign(merchant[\"webhook_secret\"], now, json.dumps(event, ensure_ascii=False))\n"
+    }
+  ]
+}

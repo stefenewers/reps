@@ -1,0 +1,67 @@
+{
+  "briefing": "Nadia at Tidewater says filtering invoices by customer returns every customer's invoices. Their QA caught it before any statement was emailed. Short one: take it.",
+  "questions": [
+    {
+      "keys": [
+        "docs",
+        "parameter",
+        "name",
+        "contract"
+      ],
+      "ask": "What do our docs say the parameter is called?",
+      "answer": "\"GET /v1/invoices?status=&customer=&limit=&cursor=\": the parameter is customer, and it takes a customer id like cus_0006."
+    },
+    {
+      "keys": [
+        "sent",
+        "emailed",
+        "leaked",
+        "customers saw"
+      ],
+      "ask": "Did any customer see another customer's invoices?",
+      "answer": "No. QA caught it before the first statement went out. Nadia would like to know if anything else of theirs uses the filter."
+    },
+    {
+      "keys": [
+        "error",
+        "400",
+        "unknown",
+        "ignored"
+      ],
+      "ask": "Did the API return an error?",
+      "answer": "No, a 200 with a full page. That is what worries Nadia: nothing told them the filter was ignored."
+    },
+    {
+      "keys": [
+        "since",
+        "when",
+        "deploy",
+        "always"
+      ],
+      "ask": "Did this ever work?",
+      "answer": "They have only just started using it, so Nadia does not know."
+    }
+  ],
+  "hints": [
+    "Run Nadia's request, then the same with status only. Do the two responses differ at all?",
+    "Follow the request from the route in app/main.py into billing.list_invoices. Which query parameters does the route actually declare? Compare with /docs.",
+    "The route declares customer_id, not customer. FastAPI fills a parameter only from a query key with the same name and silently ignores unknown keys, so ?customer= never reaches the code."
+  ],
+  "rootCause": {
+    "file": "app/main.py, list_invoices()",
+    "summary": "The route declares the query parameter as customer_id while the docs (and every client) send customer. FastAPI ignores query keys it does not know, so the filter is always None and the endpoint returns every invoice of the merchant, with no error. The service and the SQL filter underneath are correct."
+  },
+  "fix": "Name the parameter what the docs promise: `customer: str | None = None`, passed to billing.list_invoices. (If clients might already send customer_id, accept it too with an alias for a while.) Add a test that lists with ?customer= and gets only that customer's invoices. Tell Nadia it is safe to use, and say what else of theirs called it.",
+  "update": "Hi Nadia, thanks for catching this before anything went out. The invoice list endpoint declared its customer filter under a different name (customer_id) from the one in our docs (customer), and unknown query parameters are ignored without an error, so the filter never applied. It is fixed: GET /v1/invoices?customer=cus_0006&status=open now returns in_0009, in_0006 and in_0005 only. Nothing changed in your data. If any other job of yours lists invoices with ?customer=, it was getting all of your invoices too, so it is worth re-running.",
+  "strong": [
+    "Reproduced and compared with and without the filter, so it was clear the filter was ignored, not wrong.",
+    "Checked the contract (docs, /docs) before reading the service and SQL.",
+    "Explained why there was no error: unknown query keys are silently ignored.",
+    "Asked whether any statement had gone out, and treated a mixed-customer statement as a privacy issue."
+  ],
+  "probes": [
+    "Should the API reject unknown query parameters? What would that break?",
+    "How would you rename a public parameter without breaking clients that already use the old name?",
+    "Which test would have caught this before release?"
+  ]
+}

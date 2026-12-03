@@ -1,0 +1,22 @@
+{
+  "id": "D09",
+  "slug": "van-capacity",
+  "title": "Orders left without a driver while vans have room",
+  "level": 3,
+  "minutes": 60,
+  "ticket": "From: Grace Huang, Store Operations, Fernway Market\nSubject: FW-1021 and FW-1022 have no driver\n\nTwo orders for tomorrow at Brookside (Fri Dec 4, 12:00-14:00), FW-1021 and FW-1022, are still \"scheduled\" with no\ndriver after last night's assignment run. Our vans take 8 stops. Ana Ruiz has 6 deliveries tomorrow (a seventh,\nFW-1011, was cancelled) and Ben Okoro has 7, so between them there is room for both. Your system says \"no driver with\nroom\", and the on-shift console even shows Ana with 7 stops. Is the limit set to 7 for our account? We never asked.",
+  "logs": "2026-12-03 02:00:01 INFO dispatch.worker job 1 notify done on attempt 1: sms rt_msg_000025\n2026-12-03 02:00:01 WARNING dispatch.worker job 2 assign_driver attempt 1 failed: RetryLater: no driver with room for FW-1021 (slot 14, 2026-12-04 12:00-14:00); retrying in 30s\n2026-12-03 02:00:01 INFO dispatch.worker job 3 notify done on attempt 1: sms rt_msg_000026\n2026-12-03 02:00:01 WARNING dispatch.worker job 4 assign_driver attempt 1 failed: RetryLater: no driver with room for FW-1022 (slot 14, 2026-12-04 12:00-14:00); retrying in 30s",
+  "repro": "curl -s -X POST -H 'x-admin-key: adm_test_local' http://127.0.0.1:8000/v1/admin/jobs/run  then  curl -s -H 'x-api-key: pk_test_fernway' 'http://127.0.0.1:8000/v1/drivers/on-shift?date=2026-12-04'",
+  "patch": [
+    {
+      "file": "app/store/orders.py",
+      "find": "WHERE o.driver_id = ? AND s.day = ? AND o.status != 'cancelled'\",\n",
+      "replace": "WHERE o.driver_id = ? AND s.day = ?\",\n"
+    },
+    {
+      "file": "app/domain/drivers.py",
+      "find": "    return load + 1 <= get_settings().max_stops_per_driver\n",
+      "replace": "    return load + 1 < get_settings().max_stops_per_driver\n"
+    }
+  ]
+}

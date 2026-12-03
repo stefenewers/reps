@@ -1,0 +1,82 @@
+{
+  "briefing": "Ravi, a data engineer at Northwind, says users created since Tuesday come back with created_at: null and it broke their warehouse load. Short one: reproduce it, find where created_at is supposed to come from, fix it, and tell Ravi what happens to the rows already affected.",
+  "questions": [
+    {
+      "keys": [
+        "old",
+        "before",
+        "existing",
+        "which users",
+        "all"
+      ],
+      "ask": "Is it every user or only new ones?",
+      "answer": "In production only users created since Tuesday's release. In the lab the demo data is rebuilt on every server start, so every demo user counts as new."
+    },
+    {
+      "keys": [
+        "release",
+        "deploy",
+        "change",
+        "migration",
+        "tuesday"
+      ],
+      "ask": "What went out on Tuesday?",
+      "answer": "A schema migration on the users table, made for an upcoming bulk-import feature. Nothing in the user endpoints changed."
+    },
+    {
+      "keys": [
+        "docs",
+        "promise",
+        "contract",
+        "always",
+        "format"
+      ],
+      "ask": "What do the docs promise for created_at?",
+      "answer": "Always set, ISO 8601 UTC, like 2026-12-01T09:30:00Z. It is in the \"Users\" line of the README."
+    },
+    {
+      "keys": [
+        "database",
+        "sqlite",
+        "stored",
+        "row",
+        "table"
+      ],
+      "ask": "Can I look at the database?",
+      "answer": "Yes: pulse.db in the lab folder (sqlite3 pulse.db). The users table has a created_at column."
+    },
+    {
+      "keys": [
+        "who sets",
+        "insert",
+        "code",
+        "where"
+      ],
+      "ask": "Does our code set created_at when it inserts a user?",
+      "answer": "Good question to answer yourself: read repository.insert_user()."
+    }
+  ],
+  "hints": [
+    "Create a user and read the response. Then look at the row in the database: is the null coming from the database or from the code that reads it?",
+    "repository.insert_user() never passes created_at. So who was supposed to fill it in?",
+    "app/db.py: compare the created_at column with the other columns that have a DEFAULT."
+  ],
+  "rootCause": {
+    "file": "app/db.py, SCHEMA (users.created_at)",
+    "summary": "The users table lost its DEFAULT and NOT NULL on created_at. insert_user() has always relied on the database to fill created_at in, so every user inserted since the change is stored with NULL, which the API returns as null."
+  },
+  "fix": "Put the column back: `created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))`, so the database both fills it in and refuses a missing value. Rows already stored with NULL need a backfill (for example from the first request log for that user, or the migration time), and a real deploy needs a migration because CREATE TABLE IF NOT EXISTS does not alter an existing table. Test that a new user has an ISO 8601 created_at.",
+  "update": "Hi Ravi, thanks for the example row. Tuesday's release changed our users table so that it no longer filled in created_at for new users, which is why users created since then came back with created_at: null. That is fixed: new users get created_at again, as the docs promise. Users created between Tuesday and today still have a null in our database; we are backfilling them with the time they were created and will confirm when that is done, after which your load can resume. Users from before Tuesday were never affected.",
+  "strong": [
+    "Reproduced with one create and looked at the stored row before reading code, which showed the null was in the data, not in serialization.",
+    "Asked where created_at is meant to come from and followed it to the schema default.",
+    "Restored NOT NULL as well as the DEFAULT, so a missing value fails loudly instead of leaking null to customers.",
+    "Named the affected window (users created since Tuesday) and planned a backfill, not just a code fix.",
+    "Mentioned that CREATE TABLE IF NOT EXISTS will not change an existing production table: a migration is needed."
+  ],
+  "probes": [
+    "How would you backfill created_at for the users stored with NULL, and what would you tell Ravi about those values?",
+    "Should created_at be set by the database or by the application? What are the trade-offs?",
+    "How could a test or a check in CI have caught a schema change like this before release?"
+  ]
+}

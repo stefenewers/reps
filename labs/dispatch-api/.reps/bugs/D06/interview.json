@@ -1,0 +1,68 @@
+{
+  "briefing": "Grace from Fernway store operations says a customer cancelled while the van was on its way, and got a refund. They were told that cannot happen. Over to you.",
+  "questions": [
+    {
+      "keys": [
+        "docs",
+        "status machine",
+        "allowed",
+        "rules",
+        "transitions"
+      ],
+      "ask": "What are the rules?",
+      "answer": "Once an order is out_for_delivery it can only end as delivered or failed. app/domain/status.py has the table."
+    },
+    {
+      "keys": [
+        "refund",
+        "money",
+        "how much",
+        "5.56"
+      ],
+      "ask": "How was the refund worked out?",
+      "answer": "Half the price: a late cancellation, less than 2 hours before the window."
+    },
+    {
+      "keys": [
+        "other statuses",
+        "delivered",
+        "failed",
+        "assigned"
+      ],
+      "ask": "Can a delivered order be cancelled?",
+      "answer": "No, the API refuses that. Try the other statuses."
+    },
+    {
+      "keys": [
+        "goods",
+        "groceries",
+        "what happened",
+        "now"
+      ],
+      "ask": "What happened to the delivery?",
+      "answer": "Ana brought the groceries back. Store ops want to know whether to re-deliver."
+    }
+  ],
+  "hints": [
+    "The table in status.py does not allow out_for_delivery -> cancelled. So is the table being used?",
+    "Read orders.cancel() in app/domain/orders.py: how does it decide whether a cancel is allowed?",
+    "Every other status change calls status.require(). cancel() has its own check that only knows two statuses."
+  ],
+  "rootCause": {
+    "file": "app/domain/orders.py, cancel() (rules in app/domain/status.py)",
+    "summary": "cancel() does not ask the status machine. It has its own guard that only refuses delivered and already-cancelled orders, so an order that is out_for_delivery can be cancelled and refunded while the goods are in the van. status.py is correct; cancel() bypasses it."
+  },
+  "fix": "Use the status machine: `status.require(order[\"status\"], \"cancelled\")`, and delete the hand-written guard. Test that out_for_delivery is refused (409) and that assigned and failed orders can still be cancelled.",
+  "update": "Hi Grace, thanks for flagging this with the order number. Our cancel endpoint used its own incomplete check instead of the status rules, so it allowed cancelling an order that was already out for delivery. It is fixed: once the van has left, a cancel request is refused with a 409, and your website can tell the customer the order is already on its way. For FW-1001 the $5.56 refund has gone through; whether to re-deliver is your call, and we can help either way.",
+  "strong": [
+    "Reproduced with FW-1001 and used the log line 'cancelled from=out_for_delivery'.",
+    "Checked the rules table first, found it right, and asked why it was not applied.",
+    "Fixed by routing through status.require() instead of extending the ad-hoc guard.",
+    "Tested what must be refused and what must still work (assigned, failed)."
+  ],
+  "probes": [
+    "What should the website show the customer when cancel returns 409?",
+    "Where else could code change a status without status.require()?",
+    "Should cancelling an assigned order the night before be free?"
+  ]
+}

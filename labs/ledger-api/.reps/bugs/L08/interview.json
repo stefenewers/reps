@@ -1,0 +1,77 @@
+{
+  "briefing": "Nadia at Tidewater got a strange response to a payment request: it looks like someone else's payment. She thinks it is a cache. Treat it as you would on the job.",
+  "questions": [
+    {
+      "keys": [
+        "cache",
+        "cdn",
+        "proxy",
+        "stale"
+      ],
+      "ask": "Is there a cache or CDN in front of the API?",
+      "answer": "No. Requests go straight to the service."
+    },
+    {
+      "keys": [
+        "whose",
+        "in_0002",
+        "pay_0002",
+        "which merchant"
+      ],
+      "ask": "Whose payment is pay_0002?",
+      "answer": "Not Tidewater's. You can check which merchant owns it in the database."
+    },
+    {
+      "keys": [
+        "escalate",
+        "security",
+        "incident",
+        "who"
+      ],
+      "ask": "Who do I tell about a possible data exposure?",
+      "answer": "Security on-call, immediately, with what you know. That is part of the expected answer."
+    },
+    {
+      "keys": [
+        "other merchants",
+        "same key",
+        "plugin",
+        "collide"
+      ],
+      "ask": "Could other merchants use the same keys?",
+      "answer": "Many merchants use that plugin, so order-1000 upwards will collide often."
+    },
+    {
+      "keys": [
+        "money",
+        "charged",
+        "moved"
+      ],
+      "ask": "Did any money move?",
+      "answer": "Find out: compare Tessera's record (GET /v1/processor/charges) for both merchants."
+    }
+  ],
+  "hints": [
+    "Send the same request with a key nobody has used. Then with order-1042 again. What does the log say each time?",
+    "\"idempotent replay\": where does create_payment() look up a stored response, and what does it look it up by?",
+    "app/repository.py get_idempotent(): the docstring of app/idempotency.py says keys belong to a merchant. Does the query?"
+  ],
+  "rootCause": {
+    "file": "app/repository.py, get_idempotent() (called from app/idempotency.py)",
+    "summary": "Idempotency keys are stored per (merchant, key), but the lookup searches by key alone. When Tidewater reuses a key that Lumen Forms already used, the service replays Lumen's stored response: another merchant's payment, with their customer's name and email, while Tidewater's invoice stays unpaid. It is a cross-tenant data exposure, and it also silently blocks payments."
+  },
+  "fix": "Scope the lookup: `WHERE merchant_id = ? AND key = ?`. Add a test where two merchants use the same key. Escalate to security at once with the request ids (f19c03ab, f19c0431) and the replayed payment id, keep the logs, and search them for other cross-merchant replays. Security and legal decide on notifying Lumen Forms; do not tell Tidewater anything about the other merchant.",
+  "update": "Hi Nadia, thank you for reporting this rather than working around it. It was not a cache: a bug in how we look up idempotency keys meant that a key another account had used could return that account's stored response. Your payment was never attempted, and no money moved on your side. It is fixed: keys are now private to each account, and you can retry in_0008 with the same key. Please do not store or forward the details that appeared in that response. Our security team is reviewing this and will follow up with anything you need to know.\n\n(Internal, security escalation: cross-tenant idempotency replay in POST /v1/payments and /v1/refunds. Tidewater (acct_0002) received Lumen Forms' (acct_0001) pay_0002 response, including the billing name and email of cus_0002, in requests f19c03ab and f19c0431 on Dec 2. Fixed in repository.get_idempotent. Logs kept; searching for other 'idempotent replay' lines where the stored response's merchant differs. Lumen notification per the incident process.)",
+  "strong": [
+    "Ruled out the cache with evidence (the log says idempotent replay) instead of agreeing with the customer.",
+    "Recognised another merchant's customer data in the response and said \"this is a security incident\" early.",
+    "Checked the blast radius: refunds use the same lookup, and the customer's own payment silently never happened.",
+    "Fixed the query, tested two merchants with one key, and escalated with request ids.",
+    "Kept the other merchant's details out of the reply to Tidewater."
+  ],
+  "probes": [
+    "How would you find out whether this happened to anyone else?",
+    "What goes in the escalation, and what stays out of the customer reply?",
+    "Should a key reused with a different request body be replayed at all?"
+  ]
+}

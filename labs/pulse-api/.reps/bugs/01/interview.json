@@ -1,0 +1,69 @@
+{
+  "briefing": "Priya from Northwind says their weekly report job gets a 500 for one user. I am the engineer on call with you. Start wherever you like; talk me through it.",
+  "questions": [
+    {
+      "keys": [
+        "which user",
+        "user id",
+        "other users",
+        "everyone"
+      ],
+      "ask": "Is it only this user?",
+      "answer": "Only user 4 as far as they know. The same job works for everyone else."
+    },
+    {
+      "keys": [
+        "when",
+        "started",
+        "thursday",
+        "change",
+        "deploy"
+      ],
+      "ask": "Did anything change recently?",
+      "answer": "No deploys this week. The job has run unchanged for months."
+    },
+    {
+      "keys": [
+        "range",
+        "dates",
+        "nov 20",
+        "smaller"
+      ],
+      "ask": "Does a smaller date range work?",
+      "answer": "Priya says Nov 20 to Nov 25 works. Nov 20 to Nov 27 fails."
+    },
+    {
+      "keys": [
+        "request id",
+        "rid",
+        "logs",
+        "traceback"
+      ],
+      "ask": "Do we have logs for the failing request?",
+      "answer": "Yes: the traceback in the ticket is from request 7d2e90b1."
+    }
+  ],
+  "hints": [
+    "The range that fails includes Nov 26 and Nov 27; the one that works does not. What is different about those days for this user?",
+    "Read the traceback bottom up: which value is None, and where does it come from?",
+    "A day with no heart-rate readings is real (the watch was charging). The average should skip missing readings, and be null when there are none."
+  ],
+  "rootCause": {
+    "file": "app/service.py, daily_activity()",
+    "summary": "Samples without a heart rate (watch off the wrist) are stored as null. The daily average sums the list without skipping None, so any day with a missing reading raises TypeError and the whole request is a 500."
+  },
+  "fix": "Average only the readings that exist: `hrs = [h for h in d[\"heart_rate\"] if h is not None]`, and return null when the list is empty. Do not drop the day: steps and distance are still real.",
+  "update": "Hi Priya, thanks for the request id, it took us straight to it. Days where a user wore no watch for part of the day (no heart-rate readings) made our activity endpoint fail instead of returning a null average. User 4 had one such day, Nov 26. It is fixed: those days now return steps and distance as normal with avg_heart_rate null. No data was lost, and you can re-run the report now. Sorry for the disruption before Monday.",
+  "strong": [
+    "Reproduced the 500 with the exact request before opening any file.",
+    "Narrowed with the date range: \"Nov 20-25 works, 20-27 fails, so something on the 26th or 27th.\"",
+    "Read the traceback to the line, then checked the data: \"there are null heart rates on Nov 26.\"",
+    "Fixed the average, kept the day, and asked \"is null the right output, or zero?\" (null: zero would be a false reading).",
+    "Added a test with a null-only day and a mixed day."
+  ],
+  "probes": [
+    "Why null and not 0 for the average?",
+    "Where else do we use heart_rate that could fail the same way?",
+    "How would you have found this if there was no traceback in the logs?"
+  ]
+}

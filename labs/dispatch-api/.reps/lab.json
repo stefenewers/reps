@@ -1,0 +1,1 @@
+{ "name": "Dispatch API", "db": "dispatch.db", "serve": "uvicorn app.main:app --reload" }

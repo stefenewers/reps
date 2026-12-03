@@ -1,0 +1,67 @@
+{
+  "briefing": "Hana at Lumen Forms says plan changes made in the evening are prorated a day short. Lumen is in Los Angeles. Take it from here.",
+  "questions": [
+    {
+      "keys": [
+        "time zone",
+        "timezone",
+        "zone",
+        "merchant"
+      ],
+      "ask": "What time zone is Lumen in?",
+      "answer": "America/Los_Angeles. It is on the merchant record."
+    },
+    {
+      "keys": [
+        "docs",
+        "day",
+        "period",
+        "calendar"
+      ],
+      "ask": "What do our docs say a billing day is?",
+      "answer": "\"Periods are calendar dates in the merchant's time zone.\""
+    },
+    {
+      "keys": [
+        "morning",
+        "during the day",
+        "noon",
+        "earlier"
+      ],
+      "ask": "What time of day is it right?",
+      "answer": "Hana says changes made during their working day look fine."
+    },
+    {
+      "keys": [
+        "log",
+        "02:30",
+        "utc",
+        "server time"
+      ],
+      "ask": "Why does the log say 02:30?",
+      "answer": "Our servers log in UTC."
+    }
+  ],
+  "hints": [
+    "Convert 2026-12-01T18:30:00-08:00 to UTC. Which calendar day is it there?",
+    "Follow change_plan() in app/subscriptions.py: where does the timestamp become a day?",
+    "parse_ts() returns UTC. Taking .date() of it gives the UTC date, not Lumen's date: timeutil.local_date() exists for this."
+  ],
+  "rootCause": {
+    "file": "app/subscriptions.py, change_plan() (with app/timeutil.py parse_ts())",
+    "summary": "parse_ts() normalizes the proration timestamp to UTC, and change_plan() takes .date() of that, so the change day is the UTC date. After 4 pm in Los Angeles (UTC-8) the UTC date is already tomorrow, so evening changes lose a day of proration; in Berlin, changes just after midnight would gain one."
+  },
+  "fix": "Convert to the merchant's day: `day = timeutil.local_date(when, merchant[\"timezone\"])`. Test an evening change west of UTC and an early-morning change east of UTC.",
+  "update": "Hi Hana, thanks for the exact request, it made this easy to reproduce. We were working out the day of a plan change in UTC instead of in your time zone, so any change after 4 pm in Los Angeles was counted as the next day and prorated one day short. It is fixed: the change day is now your local date. For Harbor Yoga, a change at 6:30 pm on Dec 1 is now 14 of 30 days, $32.67, matching your maths. Proration invoices made before the fix in the evening undercharged upgrades (and under-credited downgrades) by one day; we can send you the list.",
+  "strong": [
+    "Converted the timestamp to UTC out loud and connected it to the memo's Dec 2.",
+    "Used the \"during the day looks right\" clue to suspect time zones early.",
+    "Found that a helper (local_date) already existed and used it.",
+    "Tested both sides of UTC, not only the customer's case."
+  ],
+  "probes": [
+    "What happens on a daylight-saving change day?",
+    "What if no proration_date is sent?",
+    "How would you find the proration invoices already affected?"
+  ]
+}

@@ -226,22 +226,27 @@ export function careerDayOn(date: string, input: CareerInput): CareerDay | undef
     }
   }
 
-  // Live debugging on your own laptop (labs/pulse-api): one session a full day, and the day before an interview as rehearsal.
-  if (input.state && date >= LIVE_FROM && date <= LIVE_UNTIL && !light && !interview?.today) {
+  // Live debugging on your own laptop (labs/): one session a training day (35 minutes on light days), and the day before
+  // an interview as rehearsal. Never on the interview day itself.
+  // On a light day the live session takes the case's slot, and a light mock day has no live session (the mock is that day's work).
+  if (input.state && date >= LIVE_FROM && date <= LIVE_UNTIL && !interview?.today && !(light && MOCK_DAYS.includes(date))) {
     const state = input.state
-    const id = LIVE_BUGS.find((b) => liveDoneOn(state, b.id, date))?.id ?? nextLiveBug(state, date)
-    const bug = id ? LIVE_BUG_BY_ID[id] : undefined
-    if (bug) {
-      const level = helpLevel(state, date)
-      applied.push({ key: `live:${bug.id}`, kind: 'live', title: `Live debugging on your laptop: ${bug.title}`, minutes: 60, href: `/live/${bug.id}`, ids: [bug.id], why: `Bug ${bug.id}, ${level === 'guided' ? 'guided' : level === 'prompted' ? 'prompted' : 'interview conditions'}: reproduce, hypothesis out loud, smallest fix, a regression test, the customer update.`, done: liveDoneOn(state, bug.id, date) })
+    const today = LIVE_BUGS.find((b) => liveDoneOn(state, b.id, date))
+    const pick = today ? { id: today.id, rerun: false } : nextLiveBug(state, date, { light })
+    const bug = pick ? LIVE_BUG_BY_ID[pick.id] : undefined
+    if (bug && pick) {
+      const level = pick.rerun ? 'interview' : helpLevel(state, date)
+      const how = level === 'guided' ? 'guided' : level === 'prompted' ? 'prompted' : 'interview conditions'
+      if (light) applied.splice(0, applied.length, ...applied.filter((t) => t.kind !== 'case' || t.done))
+      applied.push({ key: `live:${bug.id}`, kind: 'live', title: `${pick.rerun ? 'Cold rerun' : 'Live debugging'} on your laptop: ${bug.title}`, minutes: bug.minutes, href: `/live/${bug.id}`, ids: [bug.id], why: `${bug.lab.name}, bug ${bug.id}, ${how}: reproduce, hypothesis out loud, smallest fix, a regression test, the update.`, done: liveDoneOn(state, bug.id, date) })
     }
   }
 
   // SWE lane: the next reps at the day's dose; timed problems on their weekdays; an optional OA on OA days.
   const swePlan = sprintPlan(planInputAsOf(date, input), date, { config: SWE_CONFIG })
   const swe = swePlan.days.find((d) => d.date === date)
-  // A light day with a mock skips the timed problem (the mock is that day's timed work).
-  const timed = isWeekday(date, period.timedDays) && !interview?.today && !(light && MOCK_DAYS.includes(date)) ? timedPicks(date, input, readyStatuses(date, input), 1) : []
+  // A light day with a mock or a live session skips the timed problem (either is that day's timed work).
+  const timed = isWeekday(date, period.timedDays) && !interview?.today && !(light && (MOCK_DAYS.includes(date) || applied.some((t) => t.kind === 'live'))) ? timedPicks(date, input, readyStatuses(date, input), 1) : []
   const oa = OA_DAYS.includes(date) ? { format: (Math.floor(daysBetween(CAREER_FROM, date) / 14) % 2 ? 'hackerrank' : 'gca') as 'gca' | 'hackerrank' } : undefined
   const story = storyFor(date, input.state)
   // Only production reps (code, output, reorder) are qualifying reps; choice and explain reps are listed but never counted.

@@ -1,0 +1,17 @@
+{
+  "id": "L01",
+  "slug": "over-refund",
+  "title": "A refund went through for more than the customer paid",
+  "level": 1,
+  "minutes": 35,
+  "ticket": "From: Tom Whitaker, Support Manager, Tidewater CRM\nSubject: refunded more than the customer paid\n\nBlue Heron Bakery (cus_0005) paid their November invoice in_0004, $49.00, as pay_0003. On Nov 24 one of my agents\nrefunded $40.00 of it (re_0001) after a billing dispute. Today a second agent, who had not seen the first refund,\nrefunded another $30.00 from our admin tool (POST /v1/refunds with \"amount\": 3000). It went through.\nGET /v1/payments/pay_0003 now says amount_refunded 7000 on a 4900 payment: we gave back $21.00 more than we took.\nOur tool relies on your API to refuse a refund that is too large. Is that not how it works?",
+  "logs": "2026-12-02 10:41:09 INFO ledger.payments refund re_0002 payment=pay_0003 amount=3000 usd\n2026-12-02 10:41:09 INFO ledger.webhooks webhook evt_4c1e9a07b2d3 refund.created delivered on attempt 1 (200)\n2026-12-02 10:41:09 INFO ledger.http rid=8e21c4d0 POST /v1/refunds -> 200 (3.6 ms)\n2026-12-02 10:41:30 INFO ledger.http rid=8e21c4f7 GET /v1/payments/pay_0003 -> 200 (1.4 ms)",
+  "repro": "The demo data is from just before the second refund: curl -s -X POST -H 'x-api-key: pk_test_tidewater' -H 'content-type: application/json' -d '{\"payment\":\"pay_0003\",\"amount\":3000}' http://127.0.0.1:8000/v1/refunds  then GET /v1/payments/pay_0003",
+  "patch": [
+    {
+      "file": "app/payments.py",
+      "find": "    if amount > remaining:\n",
+      "replace": "    if amount > p[\"amount\"]:\n"
+    }
+  ]
+}

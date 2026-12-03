@@ -1,0 +1,17 @@
+{
+  "id": "16",
+  "slug": "future-sample-cursor",
+  "title": "One patient's data stopped on Dec 1",
+  "level": 3,
+  "minutes": 60,
+  "patch": [
+    {
+      "file": "app/service.py",
+      "find": "    latest = max([s[\"ts\"] for s in samples], default=c[\"last_synced\"])\n",
+      "replace": "    latest = max([s[\"ts\"] for s in fetched], default=c[\"last_synced\"])\n"
+    }
+  ],
+  "ticket": "From: Dana Ortiz, Product Manager, Northwind Health\nSubject: Fitlink lagging for one patient?\n\nPatient nw_0004 (your user 7) walked every day this week, and the Fitlink app on her phone shows her steps for\nDec 2. But POST /v1/users/7/sync returns 200 with samples: 0 every time, and /activity stops at Dec 1. Her\nconnection shows status active. Every other patient is fine. Fitlink's status page is green, so I assume their\nAPI is lagging for her account specifically. Could you chase Fitlink for us?",
+  "logs": "2026-12-02 03:10:03 WARNING pulse.service sync user=7 provider=fitlink: ignored 1 sample(s) dated in the future (latest 2036-02-07T06:28:16Z)\n2026-12-02 03:10:03 INFO pulse.service synced user=7 provider=fitlink samples=56\n2026-12-02 03:10:03 INFO pulse.webhooks webhook evt_597a965da525 daily.data.updated delivered on attempt 1 (202)\n2026-12-03 03:10:02 INFO pulse.service synced user=7 provider=fitlink samples=0\n2026-12-03 03:10:02 INFO pulse.webhooks webhook evt_de9112fade13 daily.data.updated delivered on attempt 1 (202)\n2026-12-03 11:26:40 INFO pulse.service synced user=7 provider=fitlink samples=0\n2026-12-03 11:26:40 INFO pulse.http rid=b7a28eac POST /v1/users/7/sync -> 200 (1.6 ms)",
+  "repro": "curl -s -X POST -H 'x-api-key: pk_test_northwind' http://127.0.0.1:8000/v1/users/7/sync   then   curl -s -H 'x-api-key: pk_test_northwind' 'http://127.0.0.1:8000/v1/users/7/activity?start=2026-12-01&end=2026-12-02'   and   curl -s -H 'x-api-key: pk_test_northwind' http://127.0.0.1:8000/v1/users/7"
+}

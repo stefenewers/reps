@@ -1,0 +1,67 @@
+{
+  "briefing": "Sofia at Kestrel Docs says a customer paying with an expired card gets a 500 'internal error' instead of a decline, so their checkout tells people to try again later. Over to you.",
+  "questions": [
+    {
+      "keys": [
+        "docs",
+        "402",
+        "declined",
+        "contract"
+      ],
+      "ask": "What do our docs say a declined card returns?",
+      "answer": "\"A declined card is a 402 whose detail names the decline code.\" Test cards: tok_declined (insufficient_funds), tok_expired (expired_card)."
+    },
+    {
+      "keys": [
+        "tessera",
+        "processor",
+        "response",
+        "expired_card"
+      ],
+      "ask": "What does Tessera send back for an expired card?",
+      "answer": "A 402 with {\"error\": {\"code\": \"expired_card\"}}. Insufficient funds is {\"code\": \"card_declined\", \"decline_code\": \"insufficient_funds\"}. You can see both in app/processor/fake.py."
+    },
+    {
+      "keys": [
+        "charged",
+        "money",
+        "retries",
+        "tried"
+      ],
+      "ask": "Was the customer charged by the retries?",
+      "answer": "No: every attempt was declined at Tessera. Check GET /v1/processor/charges."
+    },
+    {
+      "keys": [
+        "pending",
+        "pay_0004",
+        "record",
+        "left"
+      ],
+      "ask": "What did we record for the failed attempt?",
+      "answer": "Look it up: GET /v1/payments/pay_0004."
+    }
+  ],
+  "hints": [
+    "Reproduce both declines. Then GET /v1/payments/pay_0004: what state was the expired attempt left in?",
+    "The traceback ends in _post() in app/processor/client.py. Compare the body Tessera sends for tok_expired and tok_declined in app/processor/fake.py.",
+    "_post() reads data[\"error\"][\"decline_code\"], which only some declines carry. An expired card has just a code, so the lookup raises KeyError, which becomes a 500 and leaves the payment pending."
+  ],
+  "rootCause": {
+    "file": "app/processor/client.py, _post()",
+    "summary": "On a 402 the client indexes data['error']['decline_code'], but Tessera only sends decline_code for some declines; an expired card comes back with just code 'expired_card'. The KeyError escapes as a 500 before payments.py can record the decline, so the payment attempt is left 'pending' instead of 'failed' with a failure_code, and the merchant cannot tell the customer why."
+  },
+  "fix": "Read the reason defensively: `data[\"error\"].get(\"decline_code\") or data[\"error\"][\"code\"]`, so every 402 becomes CardDeclined and a 402 with 'the card was declined: expired_card'. Add a test with tok_expired. Then mark the payments left pending by the 500s as failed (none of them charged anything).",
+  "update": "Hi Sofia, thanks for the side-by-side comparison. Expired cards come back from the card processor in a slightly different shape from other declines, and our code expected a field that only some declines carry, so it failed with an internal error instead of reporting the decline. It is fixed: an expired card now returns a 402 with \"the card was declined: expired_card\", so your checkout can ask for a new card. Studio Okonkwo was not charged by any of the attempts, and in_0039 is still open for them to pay. We are also cleaning up the attempts that were left as pending on our side.",
+  "strong": [
+    "Reproduced both cards and compared the processor's two responses instead of guessing.",
+    "Read the traceback to client.py and fixed the parsing, not by catching KeyError in the route.",
+    "Noticed the side effect: the attempt was left pending, not failed, and planned the cleanup.",
+    "Confirmed nobody was charged before telling the merchant."
+  ],
+  "probes": [
+    "Why is a 500 worse than a 402 for a checkout, beyond the message?",
+    "Which other processor responses could the client be parsing too strictly?",
+    "How should a payment left pending by a crash be resolved, and who checks with the processor?"
+  ]
+}

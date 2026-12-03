@@ -1,0 +1,17 @@
+{
+  "id": "L09",
+  "slug": "double-charge",
+  "title": "A customer was charged twice for one payment",
+  "level": 3,
+  "minutes": 60,
+  "ticket": "From: Tom Whitaker, Support Manager, Tidewater CRM\nSubject: customer charged twice\n\nWe collected Rivera Plumbing's December renewal (in_0007, $149.00) this morning with one click in our billing screen.\nTheir bank shows two charges of $149.00 from us, seconds apart. Your API shows one payment, pay_0004. They are angry,\nand it is not the first time a customer has told us this. We checked our side: one POST /v1/payments, one request id.\nTessera's status page showed elevated latency this morning, so we assume this is Tessera's fault. Can you confirm, and\nget Rivera their money back?",
+  "logs": "2026-12-02 15:02:41 WARNING ledger.processor tessera timeout on POST /v1/charges (attempt 1 of 3, key auto_19db2897ed6c): read timed out after 10.0 s\n2026-12-02 15:02:41 INFO ledger.payments payment pay_0004 succeeded invoice=in_0007 amount=14900 usd charge=ch_0005\n2026-12-02 15:02:41 INFO ledger.webhooks webhook evt_b2e00a0f3ddb payment.succeeded delivered on attempt 1 (200)\n2026-12-02 15:02:41 INFO ledger.http rid=b32557ba POST /v1/payments -> 200 (3.7 ms)",
+  "repro": "The demo data is from just before the payment: curl -s -X POST -H 'x-api-key: pk_test_tidewater' -H 'content-type: application/json' -d '{\"invoice\":\"in_0007\"}' http://127.0.0.1:8000/v1/payments  then GET /v1/processor/charges (Tessera's record)",
+  "patch": [
+    {
+      "file": "app/payments.py",
+      "find": ", idempotency_key=ids.fmt(\"pay\", pid))",
+      "replace": ")"
+    }
+  ]
+}

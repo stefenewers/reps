@@ -1,0 +1,68 @@
+{
+  "briefing": "Dana, a PM at Northwind, says distances look broken for some patients. Clinicians see this. Take it from here.",
+  "questions": [
+    {
+      "keys": [
+        "which",
+        "how many",
+        "some",
+        "patients",
+        "users"
+      ],
+      "ask": "Which users are affected?",
+      "answer": "Dana thinks only people who connected last week. User 5 is one; user 4 looks fine."
+    },
+    {
+      "keys": [
+        "steps",
+        "calories",
+        "other fields"
+      ],
+      "ask": "Are steps and calories right?",
+      "answer": "Steps look normal. Nobody checked calories."
+    },
+    {
+      "keys": [
+        "changelog",
+        "fitlink",
+        "provider",
+        "change",
+        "version"
+      ],
+      "ask": "Did Fitlink change anything?",
+      "answer": "Their public changelog is in the logs section of the ticket."
+    },
+    {
+      "keys": [
+        "raw",
+        "database",
+        "stored",
+        "sqlite"
+      ],
+      "ask": "Can I look at the stored data?",
+      "answer": "Yes: `sqlite3 pulse.db` or Python. Samples are stored in metres."
+    }
+  ],
+  "hints": [
+    "Compare one sample for user 4 and user 5 in the database: how big is distance_m?",
+    "Fitlink sends a unit with every sample. Where do we read it?",
+    "app/providers/fitlink.py normalize() and app/units.py."
+  ],
+  "rootCause": {
+    "file": "app/providers/fitlink.py, normalize()",
+    "summary": "Fitlink v2.4 sends distance in kilometres for new connections and says so in the `unit` field. We ignored the unit and stored the number as metres, so new connections were 1,000 times too small."
+  },
+  "fix": "Convert with the unit the provider sends: `units.m_from_provider(raw[\"distance\"][\"value\"], raw[\"distance\"][\"unit\"])`. Then the stored data for affected users must be re-synced or corrected: the fix alone does not repair rows already written.",
+  "update": "Hi Dana, thanks for the clear example. Fitlink started sending distance in kilometres for newly connected watches on Nov 20, and we were reading those values as metres, so distances were 1,000 times too small for those patients. Steps and calories were not affected. We have fixed the conversion and are re-processing the affected patients' data now; I will confirm when it is done (today). Nothing needs to change on your side.",
+  "strong": [
+    "Compared an affected and an unaffected user side by side.",
+    "Went to the raw stored value before reading code: \"distance_m is 5.8 for user 5 and 5800 for user 4.\"",
+    "Read the provider changelog and connected it to the unit field.",
+    "Said out loud that existing rows are still wrong and need a backfill, and kept the customer update honest about it."
+  ],
+  "probes": [
+    "How do you fix the rows already stored?",
+    "How would you find every affected user?",
+    "What would stop the next unit change from slipping through?"
+  ]
+}

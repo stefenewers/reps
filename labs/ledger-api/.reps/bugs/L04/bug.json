@@ -1,0 +1,17 @@
+{
+  "id": "L04",
+  "slug": "tax-after-discount",
+  "title": "Too much tax on an invoice with a coupon",
+  "level": 2,
+  "minutes": 60,
+  "ticket": "From: Leo Marchetti, Finance Operations, Lumen Forms\nSubject: tax too high on an invoice with a coupon\n\nPinecrest Dental (cus_0003) is moving to our annual Pro plan with the ANNUAL20 coupon (20% off). Invoice in_0003 says:\n  subtotal 99000, discount 19800, tax 7178, total 86378\nTheir office manager says the tax is wrong, and I agree: they pay $792.00 after the coupon, 7.25% of that is $57.42, so\nthe total should be $849.42, not $863.78. Your docs say tax is charged on the amount after discounts. They will not pay\nuntil it is fixed, and I am worried about every other invoice we have sent with a coupon.",
+  "logs": "2026-12-02 16:22:40 INFO ledger.http rid=0c5e2b19 GET /v1/invoices/in_0003 -> 200 (1.7 ms)",
+  "repro": "curl -s -H 'x-api-key: pk_test_lumen' http://127.0.0.1:8000/v1/invoices/in_0003",
+  "patch": [
+    {
+      "file": "app/billing.py",
+      "find": "    tax = money.bps_of(taxable, inv[\"tax_rate_bps\"])\n",
+      "replace": "    tax = money.bps_of(subtotal, inv[\"tax_rate_bps\"])\n"
+    }
+  ]
+}

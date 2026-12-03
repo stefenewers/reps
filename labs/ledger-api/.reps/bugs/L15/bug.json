@@ -1,0 +1,17 @@
+{
+  "id": "L15",
+  "slug": "expired-card-500",
+  "title": "An expired card gets an internal error instead of a decline",
+  "level": 2,
+  "minutes": 35,
+  "ticket": "From: Sofia Marino, Finance Lead, Kestrel Docs\nSubject: expired card -> \"internal error\" at checkout\n\nStudio Okonkwo (cus_0036) tried to pay in_0039 (EUR 19.00) with a card that had expired. Our checkout got a 500\n{\"detail\":\"internal error\"} from POST /v1/payments and showed \"Something went wrong, try again later\", so they tried\nthree more times before writing to us. When Mareike Grünwald's card was declined for insufficient funds a minute later\n(in_0038), we got a proper 402 \"the card was declined: insufficient_funds\" and our checkout asked for another card.\nWe need the same for expired cards so we can say \"your card has expired\". Test-mode card: tok_expired.",
+  "logs": "2026-12-02 11:47:20 ERROR ledger.http rid=b14ff020 POST /v1/payments -> unhandled error\nTraceback (most recent call last):\n  ...\n  File \"app/main.py\", line 152, in create_payment\n    return payments.create_payment(conn, merchant, idempotency_key, body.invoice, body.currency, body.source)\n  File \"app/payments.py\", line 54, in create_payment\n    charge = tessera.charge(amount, currency, source or customer[\"card\"], account, invoice_id, idempotency_key=ids.fmt(\"pay\", pid))\n  File \"app/processor/client.py\", line 37, in charge\n    return _post(\"/v1/charges\", body, idempotency_key)\n  File \"app/processor/client.py\", line 53, in _post\n    raise CardDeclined(data[\"error\"][\"decline_code\"])\nKeyError: 'decline_code'\n2026-12-02 11:47:20 INFO ledger.http rid=b14ff020 POST /v1/payments -> 500 (9.9 ms)\n2026-12-02 11:48:31 WARNING ledger.payments payment pay_0005 declined invoice=in_0038: insufficient_funds\n2026-12-02 11:48:31 INFO ledger.http rid=4b6f44cd POST /v1/payments -> 402 (3.3 ms)",
+  "repro": "The demo data is from before both attempts: curl -s -X POST -H 'x-api-key: pk_test_kestrel' -H 'content-type: application/json' -d '{\"invoice\":\"in_0039\",\"source\":\"tok_expired\"}' http://127.0.0.1:8000/v1/payments  then the same for in_0038 with \"source\":\"tok_declined\", and GET /v1/payments/pay_0004",
+  "patch": [
+    {
+      "file": "app/processor/client.py",
+      "find": "            raise CardDeclined(data[\"error\"].get(\"decline_code\") or data[\"error\"][\"code\"])\n",
+      "replace": "            raise CardDeclined(data[\"error\"][\"decline_code\"])\n"
+    }
+  ]
+}

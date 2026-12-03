@@ -1,0 +1,78 @@
+{
+  "briefing": "Jamal from Oakline sales ops says the availability screen shows a place that was just booked, for about a minute. He wants us to switch off our CDN. Let's see what is really going on.",
+  "questions": [
+    {
+      "keys": [
+        "cdn",
+        "proxy",
+        "cache-control",
+        "headers",
+        "edge"
+      ],
+      "ask": "Is there a CDN in front of the API?",
+      "answer": "Not for /v1. Requests go straight to the app: the request log shows every call reaching it."
+    },
+    {
+      "keys": [
+        "minute",
+        "how long",
+        "expires",
+        "ttl",
+        "fixes itself"
+      ],
+      "ask": "How long does it stay wrong?",
+      "answer": "About a minute, then it corrects itself."
+    },
+    {
+      "keys": [
+        "hold",
+        "holds",
+        "checkout"
+      ],
+      "ask": "Do they use holds?",
+      "answer": "No. The reps book straight into a slot with slot_id."
+    },
+    {
+      "keys": [
+        "cancel",
+        "cancellation",
+        "other direction"
+      ],
+      "ask": "Does cancelling show the same delay?",
+      "answer": "They have not tried. You can."
+    },
+    {
+      "keys": [
+        "other depots",
+        "fernway",
+        "everyone",
+        "only harbor"
+      ],
+      "ask": "Is it only Harbor?",
+      "answer": "No reports from Fernway yet. Assume every tenant that books by slot_id is affected."
+    }
+  ],
+  "hints": [
+    "'Right again after a minute' is the signature of a cache with a TTL. Where does the app cache availability?",
+    "domain/slots.py caches availability under availability_key(...). Who deletes that key when a booking changes the count?",
+    "Compare the arguments of availability_key() where it is defined and read (slots.py) with where orders.py deletes it."
+  ],
+  "rootCause": {
+    "file": "app/domain/orders.py, _slot_changed() (key defined in app/domain/slots.py, cache in app/cache.py)",
+    "summary": "Bookings and cancellations invalidate cached availability with availability_key(tenant_id, day, depot_id), but the key is built as (tenant_id, depot_id, day). The delete targets a key that never exists, so the stale entry lives until its 60-second TTL runs out. Holds use the right key, which is why the hold-based checkout looked fine."
+  },
+  "fix": "Pass the arguments in the right order (better, by keyword) so the delete hits the key the reader set. Test: read availability, book, read again at once (one fewer), cancel, read again (back up).",
+  "update": "Hi Jamal, thanks for the exact timings. It was not a CDN: our own server keeps availability in a short-lived cache, and a booking was supposed to clear that entry but cleared the wrong one, so the screen stayed out of date for up to a minute. It is fixed, and availability now changes the moment a booking or cancellation goes through. No bookings were lost or doubled: the second order was correctly refused. The no-cache header makes no difference either way.",
+  "strong": [
+    "Reproduced in three requests: read, book, read again.",
+    "Read 'right after a minute' as a TTL and looked for the app's cache instead of the CDN.",
+    "Compared the key the reader writes with the key the writer deletes.",
+    "Noted that capacity was still enforced (the 409), so no orders were harmed: a display bug with a sales cost.",
+    "Tested cancellation as well as booking."
+  ],
+  "probes": [
+    "Why did the 409 still happen correctly with a stale screen?",
+    "How would you make this mistake impossible (key helpers, keyword arguments, one invalidation function)?",
+    "Would shortening the TTL be an acceptable fix? Why not?"
+  ]
+}

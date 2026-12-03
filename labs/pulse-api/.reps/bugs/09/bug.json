@@ -1,0 +1,17 @@
+{
+  "id": "09",
+  "slug": "duplicate-connect",
+  "title": "Reconnecting a watch returns a 500",
+  "level": 1,
+  "minutes": 35,
+  "patch": [
+    {
+      "file": "app/service.py",
+      "find": "    if repository.get_connection(conn, user_id, provider):\n        raise Conflict(f\"user {user_id} is already connected to {provider}\")\n",
+      "replace": ""
+    }
+  ],
+  "ticket": "From: Leo Varga, Mobile Engineer, Northwind Health\nSubject: 500 when a patient's connect request is retried\n\nOur app calls POST /v1/users/{id}/connections/fitlink when a patient links their Fitlink watch. On a slow phone\nconnection the request can time out, and the app retries it. When the first attempt had actually gone through,\nthe retry gets a 500 {\"detail\": \"internal error\", \"request_id\": \"...\"} and the app tells the patient\n\"Connection failed\", so they try again (and again). Example: user 4 (nw_0001) this morning, request id 0ffacc11.\nAs far as we can see the patient IS connected: GET /v1/users/4 shows fitlink, status active.\nWhat should our app expect when it sends the same connect twice?",
+  "logs": "2026-12-03 08:12:40 INFO pulse.http rid=9b1e0c47 POST /v1/users/4/connections/fitlink -> 201 (3.8 ms)\n2026-12-03 08:12:51 ERROR pulse.http rid=0ffacc11 POST /v1/users/4/connections/fitlink -> unhandled error\nTraceback (most recent call last):\n  ...\n  File \"app/service.py\", line 52, in connect_provider\n    repository.insert_connection(conn, user_id, provider, access_token, refresh_token)\n  File \"app/repository.py\", line 48, in insert_connection\n    return conn.execute(\nsqlite3.IntegrityError: UNIQUE constraint failed: connections.user_id, connections.provider\n2026-12-03 08:12:51 INFO pulse.http rid=0ffacc11 POST /v1/users/4/connections/fitlink -> 500 (5.2 ms)",
+  "repro": "curl -s -i -X POST -H 'x-api-key: pk_test_northwind' -H 'content-type: application/json' -d '{\"access_token\": \"fl_at_retry\", \"refresh_token\": \"fl_rt_retry\"}' http://127.0.0.1:8000/v1/users/4/connections/fitlink"
+}

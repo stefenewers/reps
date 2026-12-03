@@ -1,0 +1,67 @@
+{
+  "briefing": "Nadia at Tidewater says their open-invoice export is five invoices short, the same five every time. No errors. Find out why.",
+  "questions": [
+    {
+      "keys": [
+        "which",
+        "missing",
+        "same"
+      ],
+      "ask": "Which invoices are missing?",
+      "answer": "in_0007 to in_0011, every run. All from the Dec 1 renewal run."
+    },
+    {
+      "keys": [
+        "limit",
+        "page size",
+        "25",
+        "different"
+      ],
+      "ask": "Does the page size matter?",
+      "answer": "They use 25. They have not tried another size."
+    },
+    {
+      "keys": [
+        "renewal",
+        "run",
+        "created",
+        "same time",
+        "batch"
+      ],
+      "ask": "How was the renewal run created?",
+      "answer": "One batch job at midnight New York time on Dec 1. Look at the invoices' created_at."
+    },
+    {
+      "keys": [
+        "cursor",
+        "decode",
+        "contains",
+        "unchanged"
+      ],
+      "ask": "What is in the cursor?",
+      "answer": "It is base64. Decode it and see."
+    }
+  ],
+  "hints": [
+    "Page through with limit=25 and look at created_at on both pages. What do the last item of page 1 and the missing ones have in common?",
+    "Decode next_cursor. Then read the WHERE clause that uses it in app/repository.py invoices_page().",
+    "Ordering is by (created_at, id) but the cursor condition only compares created_at: rows that share the boundary timestamp are skipped."
+  ],
+  "rootCause": {
+    "file": "app/repository.py, invoices_page()",
+    "summary": "The page is ordered by (created_at, id), and the cursor carries both, but the next page's condition is only created_at < cursor time. The renewal run created 30 invoices in the same second, so the five that share the boundary timestamp with the last item of page 1 are never returned. Tests create invoices a second apart, so they never had ties."
+  },
+  "fix": "Compare the full sort key: `AND (created_at < ? OR (created_at = ? AND id < ?))`. Test with many invoices that share one created_at, across several pages and with a status filter.",
+  "update": "Hi Nadia, thanks for listing the missing ids, that was the key clue. Our pagination skipped invoices that were created in the same second as the last invoice on the previous page, which happens with a batch like your Dec 1 renewal run. It is fixed; you do not need to change anything, and your next export will include all 32 open invoices. Invoices in_0007 to in_0011 never got your reminder, so you may want to send those today. No invoice data was changed, only the listing.",
+  "strong": [
+    "Paged through with the customer's exact parameters and counted.",
+    "Noticed the missing ones share a created_at with the page boundary.",
+    "Decoded the cursor instead of guessing what it held.",
+    "Wrote a test with frozen time, where ties actually happen."
+  ],
+  "probes": [
+    "Why sort by id as well as created_at?",
+    "What happens if an invoice changes status between two page requests?",
+    "Would offset pagination have avoided this, and what would it cost?"
+  ]
+}

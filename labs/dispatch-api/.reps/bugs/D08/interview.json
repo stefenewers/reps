@@ -1,0 +1,82 @@
+{
+  "briefing": "Leo, a mobile developer at Fernway, says retried bookings create duplicate orders although his app sends an Idempotency-Key. He half-blames his own timeout. Let's find out.",
+  "questions": [
+    {
+      "keys": [
+        "header",
+        "name",
+        "spelling",
+        "case",
+        "exactly"
+      ],
+      "ask": "What exactly is the header they send?",
+      "answer": "Idempotency-Key: app-7c41e2, as in our docs. HTTP header names are case-insensitive."
+    },
+    {
+      "keys": [
+        "expire",
+        "ttl",
+        "how long",
+        "kept",
+        "seconds"
+      ],
+      "ask": "How long do we keep keys?",
+      "answer": "Forever: the idempotency table has no expiry."
+    },
+    {
+      "keys": [
+        "timeout",
+        "retry",
+        "their app",
+        "aggressive",
+        "10"
+      ],
+      "ask": "Is their retry wrong?",
+      "answer": "Retrying with the same key is exactly what we ask clients to do."
+    },
+    {
+      "keys": [
+        "table",
+        "database",
+        "stored",
+        "idempotency",
+        "sqlite"
+      ],
+      "ask": "Is anything in the idempotency table?",
+      "answer": "Look: sqlite3 dispatch.db 'select * from idempotency'."
+    },
+    {
+      "keys": [
+        "refund",
+        "charged",
+        "twice",
+        "money"
+      ],
+      "ask": "What about the double charge?",
+      "answer": "Finance will refund the duplicates once we know which orders they are."
+    }
+  ],
+  "hints": [
+    "After a booking with the key, is there a row in the idempotency table? If not, did the key ever reach orders.create()?",
+    "Print idempotency_key at the top of create_order() in app/api/orders.py.",
+    "Look at the Header(...) declaration. What does convert_underscores=False do to the header name FastAPI looks for?"
+  ],
+  "rootCause": {
+    "file": "app/api/orders.py, create_order() (logic in app/domain/orders.py)",
+    "summary": "The header parameter is declared with convert_underscores=False, so FastAPI looks for a header literally named 'idempotency_key'. Clients send 'Idempotency-Key', which never matches, so the key is always None: nothing is saved and every retry books again. The idempotency logic in the domain is correct; it never receives a key."
+  },
+  "fix": "Drop convert_underscores=False (or declare alias=\"Idempotency-Key\") so the documented header is read. Test: two POSTs with the same key give one order (201, then 200 with the same ref); different keys give two. Then find duplicates since the change (same tenant, slot and phone, seconds apart) and cancel and refund the second of each pair.",
+  "update": "Hi Leo, your retry logic is right, and the key is meant to make retries safe. Our API was reading the key from a header with a different name from the documented Idempotency-Key, so it never saw it and every retry booked again. It is fixed: a retry with the same key now returns the original order with a 200. We have identified the duplicates created since Monday (including Hana Lee's FW-1024) and are cancelling and fully refunding the second order of each pair today; I will send you the list. No change is needed in your app.",
+  "strong": [
+    "Reproduced with two identical curl calls and counted the orders.",
+    "Checked the idempotency table: empty, so the key never arrived.",
+    "Printed the parameter at the route instead of debugging domain logic that was never reached.",
+    "Knew, or looked up, what convert_underscores does in FastAPI.",
+    "Planned the clean-up of duplicates and refunds, not just the code fix."
+  ],
+  "probes": [
+    "Why does the replay return 200 rather than 201?",
+    "What should happen if a retry reuses a key with a different body?",
+    "How would you find every duplicate created since Monday?"
+  ]
+}

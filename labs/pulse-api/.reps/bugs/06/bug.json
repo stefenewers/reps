@@ -3,6 +3,7 @@
   "slug": "token-refresh",
   "title": "Connections fall into error about an hour after connecting",
   "level": 3,
+  "minutes": 60,
   "patch": [
     {
       "file": "app/providers/fitlink.py",

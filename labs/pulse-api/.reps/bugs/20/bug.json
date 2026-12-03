@@ -1,0 +1,17 @@
+{
+  "id": "20",
+  "slug": "client-id-spaces",
+  "title": "A roster import created duplicate patients",
+  "level": 2,
+  "minutes": 35,
+  "patch": [
+    {
+      "file": "app/main.py",
+      "find": "    @field_validator(\"client_user_id\", \"timezone\", mode=\"before\")\n",
+      "replace": "    @field_validator(\"timezone\", mode=\"before\")\n"
+    }
+  ],
+  "ticket": "From: Marcus Bell, Data Analyst, Northwind Health\nSubject: duplicate patients after yesterday's roster import\n\nYesterday we re-imported our clinic roster from a CSV. The import calls POST /v1/users for every row and treats a\n409 as \"already there, skip\", which your docs say we get for an existing client_user_id. Most rows did get 409. But\nfor some patients we now have TWO users: nw_0002 is your user 5 (connected, with data) and also a brand-new user\nwhose client_user_id is \"nw_0002 \" with a trailing space (the clinic's export pads some ids). Our app found the new\none first and showed an empty history to the patient's clinician.\n\nYour docs say spaces around client_user_id are ignored. Has that changed?",
+  "logs": "2026-12-02 16:05:31 INFO pulse.http rid=91c4e0a1 POST /v1/users -> 409 (1.4 ms)\n2026-12-02 16:05:31 INFO pulse.service user created id=128 team=2\n2026-12-02 16:05:31 INFO pulse.http rid=91c4e0a2 POST /v1/users -> 201 (2.2 ms)\n2026-12-02 16:05:31 INFO pulse.http rid=91c4e0a3 POST /v1/users -> 409 (1.3 ms)\n2026-12-02 16:05:31 INFO pulse.service user created id=129 team=2\n2026-12-02 16:05:31 INFO pulse.http rid=91c4e0a4 POST /v1/users -> 201 (2.0 ms)",
+  "repro": "curl -s -i -X POST -H 'x-api-key: pk_test_northwind' -H 'content-type: application/json' -d '{\"client_user_id\": \"nw_0002 \", \"timezone\": \"America/Los_Angeles\"}' http://127.0.0.1:8000/v1/users   (compare the same request without the space)"
+}

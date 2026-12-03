@@ -2,9 +2,9 @@
 
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useReps } from '@/components/reps-provider'
-import { COMMON_QUESTIONS, LIVE_BUG_BY_ID, LIVE_STEPS, NUDGES, type HelpLevel, type LiveBug, type LiveQuestion } from '@/data/live'
+import { COMMON_QUESTIONS, LIVE_BUG_BY_ID, LIVE_STEPS, nudgesFor, type HelpLevel, type LiveBug, type LiveQuestion } from '@/data/live'
 import { helpLevel, liveKey, parseResultCode, scoreAttempt, SELF_CHECKS, type LiveAttempt, type LiveState } from '@/lib/live/score'
 
 const LEVEL: Record<HelpLevel, { label: string; line: string }> = {
@@ -38,7 +38,10 @@ function Session({ bug }: { bug: LiveBug }) {
   const key = liveKey(bug.id)
   const saved = repo.state<LiveState>(key) ?? {}
   const attempts = saved.attempts ?? []
-  const level = useMemo(() => helpLevel((k) => repo.state(k), today), [repo, today])
+  // A bug passed before comes back cold: interview conditions, whatever the overall level.
+  const rerun = attempts.some((a) => a.passed && a.date < today)
+  const level: HelpLevel = rerun ? 'interview' : helpLevel((k) => repo.state(k), today)
+  const limit = bug.minutes * 60
   const [draft, setDraft] = useState(saved.draft ?? {})
   const [now, setNow] = useState(() => Date.now())
   const [question, setQuestion] = useState('')
@@ -66,7 +69,9 @@ function Session({ bug }: { bug: LiveBug }) {
   if (!started && !result) {
     return (
       <section className="mx-auto flex max-w-[760px] flex-col gap-4" data-testid="live-start">
-        <p className="label">Live debugging · Bug {bug.id} · on your laptop</p>
+        <p className="label">
+          {rerun ? 'Cold rerun' : 'Live debugging'} · {bug.lab.name} · Bug {bug.id} · on your laptop
+        </p>
         <h1 className="font-display text-[30px] font-semibold tracking-tight">{bug.title}</h1>
         <p className="tag tag-plain self-start" data-testid="live-level">
           {LEVEL[level].label}
@@ -74,11 +79,11 @@ function Session({ bug }: { bug: LiveBug }) {
         <p className="text-[14px] text-ink-2">{LEVEL[level].line}</p>
         <div className="rounded-2xl bg-surface px-5 py-4 text-[14px]">
           <p className="font-semibold">Set up (in a terminal, from the repository)</p>
-          <pre className="mono mt-2 overflow-x-auto whitespace-pre text-[12.5px]">{`cd labs/pulse-api
+          <pre className="mono mt-2 overflow-x-auto whitespace-pre text-[12.5px]">{`cd labs/${bug.lab.dir}
 source .venv/bin/activate        # first time: see the lab README
 python reps.py start ${bug.id}
-uvicorn app.main:app --reload    # in a second terminal`}</pre>
-          <p className="mt-2 text-[12.5px] text-muted">60 minutes, including the customer update. Docs and search are fine; AI is off. Talk out loud the whole time, even alone: that is what is graded.</p>
+${bug.lab.serve}    # in a second terminal`}</pre>
+          <p className="mt-2 text-[12.5px] text-muted">{bug.minutes} minutes, including the update. Docs and search are fine; AI is off. Talk out loud the whole time, even alone: that is what is graded.</p>
         </div>
         {attempts.length > 0 && (
           <p className="text-[13px] text-muted">
@@ -97,7 +102,7 @@ uvicorn app.main:app --reload    # in a second terminal`}</pre>
     if ('error' in parsed) return setCodeError(parsed.error)
     if ((draft.update ?? '').trim().length < 80) return setCodeError('Write the customer update first (a few sentences).')
     const usedMinutes = Math.max(parsed.minutes, minutes)
-    const { score, passed } = scoreAttempt({ ...parsed, minutes: usedMinutes, self: marks, hints, level })
+    const { score, passed } = scoreAttempt({ ...parsed, minutes: usedMinutes, limit: bug.minutes, self: marks, hints, level })
     const attempt: LiveAttempt = { date: today, level, minutes: usedMinutes, fixed: parsed.fixed, suite: parsed.suite, regression: parsed.regression, hints, self: marks, score, passed }
     setResult(attempt)
     void repo.setState(key, { attempts: [...attempts, attempt], draft: undefined })
@@ -105,7 +110,7 @@ uvicorn app.main:app --reload    # in a second terminal`}</pre>
 
   if (result) return <Debrief bug={bug} a={result} update={draft.update ?? ''} />
 
-  const nudges = NUDGES[level].filter((n) => n.at <= minutes)
+  const nudges = nudgesFor(level, bug.minutes).filter((n) => n.at <= minutes)
   return (
     <div className="flex flex-col gap-4" data-testid="live-session" data-level={level}>
       <div className="sticky top-0 z-10 -mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 bg-canvas/95 px-2 py-2 backdrop-blur-sm">
@@ -113,8 +118,8 @@ uvicorn app.main:app --reload    # in a second terminal`}</pre>
           Bug {bug.id} · {bug.title}
         </h1>
         <span className="tag tag-plain">{LEVEL[level].label}</span>
-        <span className={`num text-[14px] ${elapsed > 3600 ? 'text-repair' : ''}`} data-testid="live-clock">
-          {fmt(elapsed)} / 60:00
+        <span className={`num text-[14px] ${elapsed > limit ? 'text-repair' : ''}`} data-testid="live-clock">
+          {fmt(elapsed)} / {bug.minutes}:00
         </span>
       </div>
 
@@ -263,7 +268,7 @@ function Debrief({ bug, a, update }: { bug: LiveBug; a: LiveAttempt; update: str
           {row(a.suite, 'The existing suite still passes')}
           {row(a.regression, 'Your test catches the bug')}
           {SELF_CHECKS.map((c, i) => row(a.self[i], c.label))}
-          {row(a.minutes <= 60, 'Inside 60 minutes')}
+          {row(a.minutes <= bug.minutes, `Inside ${bug.minutes} minutes`)}
         </ul>
       </div>
       <div>
@@ -301,7 +306,7 @@ function Debrief({ bug, a, update }: { bug: LiveBug; a: LiveAttempt; update: str
         </ol>
       </div>
       <p className="text-[13px] text-muted">
-        Before the next bug: <code>python reps.py reset</code>. <Link href="/" className="underline">Back to Today</Link>
+        Before the next bug: <code>python reps.py reset</code> in <code>labs/{bug.lab.dir}</code>. <Link href="/" className="underline">Back to Today</Link>
       </p>
     </section>
   )

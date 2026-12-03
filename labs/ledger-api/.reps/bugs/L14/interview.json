@@ -1,0 +1,67 @@
+{
+  "briefing": "Tom at Tidewater says a customer whose card was declined cannot pay with another card: the API says the invoice has nothing to pay, although nobody paid it. Take it from here.",
+  "questions": [
+    {
+      "keys": [
+        "charged",
+        "money",
+        "tessera",
+        "processor"
+      ],
+      "ask": "Was the customer charged anything?",
+      "answer": "No. GET /v1/processor/charges shows no charge for in_0014."
+    },
+    {
+      "keys": [
+        "docs",
+        "amount_paid",
+        "counts",
+        "paid"
+      ],
+      "ask": "What do our docs say amount_paid means?",
+      "answer": "\"amount_paid counts succeeded payments only; amount_due is what is left to pay on an open invoice.\""
+    },
+    {
+      "keys": [
+        "other",
+        "affected",
+        "anyone",
+        "how many"
+      ],
+      "ask": "Is anyone else affected?",
+      "answer": "Tom does not know. Any invoice with a declined attempt would be in the same state: finding them is part of the job."
+    },
+    {
+      "keys": [
+        "first payment",
+        "pay_0004",
+        "declined",
+        "record"
+      ],
+      "ask": "What did we record for the declined attempt?",
+      "answer": "Look it up: GET /v1/payments/pay_0004."
+    }
+  ],
+  "hints": [
+    "Replay both requests. Before the second one, GET the invoice and GET /v1/payments/pay_0004. What does each say?",
+    "amount_due is total minus amount_paid, computed in billing.totals(). Where does amount_paid come from?",
+    "repository.paid_total() sums every payment on the invoice, including the failed one. It must count status = 'succeeded' only."
+  ],
+  "rootCause": {
+    "file": "app/repository.py, paid_total()",
+    "summary": "paid_total() sums the amount of every payment row on the invoice, whatever its status. A declined attempt is kept as a failed payment, so it counts as paid: amount_due drops to 0, the next attempt is refused with 409 'nothing to pay', and the invoice stays open because no payment succeeded. Totals are computed on read, so nothing stored is wrong."
+  },
+  "fix": "Count only money that moved: `... WHERE invoice_id = ? AND status = 'succeeded'`. Add a test: decline, then pay with another card, and the invoice ends paid with one charge. Because totals are computed on every read, in_0014 and any other invoice with a declined attempt show the right amount_due as soon as the fix ships.",
+  "update": "Hi Tom, thanks for the exact sequence, it reproduced first time. We were counting the declined attempt as money received when working out what was left to pay, so after the decline in_0014 looked fully paid and the retry was refused. Willow Creek Vet was never charged. It is fixed: only successful payments count. in_0014 shows $49.00 due again, so they can pay with their new card now. Any other invoice of yours with a declined attempt was affected the same way and is now correct too; nothing needs to change on your side.",
+  "strong": [
+    "Reproduced both steps and looked at the failed payment record before reading code.",
+    "Read amount_paid from the docs and traced it to the one query that computes it.",
+    "Fixed the query rather than special-casing the 409 or deleting the failed payment.",
+    "Noted that totals are computed on read, so the fix repairs every affected invoice at once."
+  ],
+  "probes": [
+    "Why keep failed payment attempts at all?",
+    "What should a 'pending' payment (charge in flight) count as?",
+    "How would you find every invoice that was blocked like this?"
+  ]
+}

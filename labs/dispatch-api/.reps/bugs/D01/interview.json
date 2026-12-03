@@ -1,0 +1,82 @@
+{
+  "briefing": "Rosa in finance at Oakline says Saturday quotes carry a weekend surcharge their contract does not have, and she thinks we changed the multiplier. I am the on-call engineer with you. Take it from the top.",
+  "questions": [
+    {
+      "keys": [
+        "contract",
+        "account",
+        "switched off",
+        "override",
+        "setting",
+        "flag"
+      ],
+      "ask": "How is surge turned off for Oakline?",
+      "answer": "Customer Success set surge_pricing to false in Oakline's tenant flags (the flags column on the tenants table)."
+    },
+    {
+      "keys": [
+        "multiplier",
+        "rate",
+        "release",
+        "changed",
+        "deploy"
+      ],
+      "ask": "Did we change the weekend rate?",
+      "answer": "The Dec 1 release note is in the logs. WEEKEND_SURGE_RATE still says 0.15, and Fernway is meant to pay it."
+    },
+    {
+      "keys": [
+        "fernway",
+        "other tenants",
+        "everyone",
+        "others"
+      ],
+      "ask": "Do other tenants see the surcharge?",
+      "answer": "Fernway does, and should: surge is on by default and their contract includes it."
+    },
+    {
+      "keys": [
+        "weekday",
+        "friday",
+        "saturday",
+        "sunday",
+        "weekend"
+      ],
+      "ask": "Is it only weekends?",
+      "answer": "Yes. Friday quotes to the same address are fine."
+    },
+    {
+      "keys": [
+        "env",
+        "environment",
+        "dispatch_flag",
+        "variable"
+      ],
+      "ask": "Is a flag set in the environment?",
+      "answer": "Not for surge, in production or in the lab. Check what the code does when nothing is set."
+    }
+  ],
+  "hints": [
+    "The surcharge amount is right for a surcharge; the question is why the line is there at all. What decides whether surge applies?",
+    "pricing.quote() asks flags.enabled(\"surge_pricing\", tenant). Call GET /v1/flags with the Oakline key: what does it say?",
+    "In app/core/flags.py, what does `overrides.get(name) or ...` return when the tenant's value is False?"
+  ],
+  "rootCause": {
+    "file": "app/core/flags.py, enabled() (called from app/domain/pricing.py)",
+    "summary": "The tenant override is read with `overrides.get(name) or env_bool(...)`. A tenant value of False is falsy, so the lookup falls through to the environment and then the default (True). Any flag a tenant has explicitly switched off is silently on again: for Oakline, the weekend surcharge."
+  },
+  "fix": "Fall through only when the tenant has no value: `override = overrides.get(name)`, `if override is not None: return bool(override)`, then the environment, then the default. Test a tenant False against a default True (and against DISPATCH_FLAG_SURGE_PRICING=1). Then find weekend orders priced with the surcharge since Dec 1 and refund the difference.",
+  "update": "Hi Rosa, thanks for the side-by-side quotes, they made this quick. You were right that the surcharge should not be there, but the rate did not change: a change on Dec 1 made our system ignore account settings that switch a feature off, so the weekend surcharge came back on for your account. It is fixed, and Saturday quotes no longer include it. We are checking every Oakline order booked since Dec 1 for a weekend surcharge and will refund any we find; I will send you the list by tomorrow. Nothing to change on your side.",
+  "strong": [
+    "Reproduced with the two quotes (Saturday and Friday) before reading code.",
+    "Asked where \"switched off on our account\" lives, and checked it with GET /v1/flags or the tenants table.",
+    "Followed pricing.quote() into flags.enabled() instead of stopping at the rate constants named in the release note.",
+    "Named the bug class: a falsy value treated as missing (`or` instead of `is not None`).",
+    "Noticed every tenant-disabled flag is affected (eta_sms, auto_assign), and planned refunds for orders already charged."
+  ],
+  "probes": [
+    "Which other tenant settings could be silently ignored the same way?",
+    "How would you find the orders that were overcharged since Dec 1?",
+    "What test would have caught this before the release?"
+  ]
+}

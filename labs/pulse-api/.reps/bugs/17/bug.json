@@ -1,0 +1,17 @@
+{
+  "id": "17",
+  "slug": "null-created-at",
+  "title": "New users come back with created_at: null",
+  "level": 1,
+  "minutes": 35,
+  "patch": [
+    {
+      "file": "app/db.py",
+      "find": "    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),\n",
+      "replace": "    created_at TEXT,\n"
+    }
+  ],
+  "ticket": "From: Ravi Menon, Data Engineer, Northwind Health\nSubject: created_at is null for new users\n\nOur nightly warehouse load copies GET /v1/users into our warehouse, where created_at is a required column. Since\nTuesday night the load fails on every user we created after Tuesday's release, because created_at comes back as\nnull. Example: nw_0121, created yesterday morning:\n\n  {\"id\": 128, \"team_id\": 2, \"client_user_id\": \"nw_0121\", \"timezone\": \"America/New_York\", \"created_at\": null, ...}\n\nUsers from before Tuesday look fine. Your docs say created_at is always set. We have paused the load; our\nenrolment report is due Friday.",
+  "logs": "2026-12-02 10:14:51 INFO pulse.service user created id=128 team=2\n2026-12-02 10:14:51 INFO pulse.http rid=6a0e3f19 POST /v1/users -> 201 (2.3 ms)\n2026-12-03 02:00:01 INFO pulse.http rid=d71c2b40 GET /v1/users -> 200 (2.1 ms)\n2026-12-03 02:00:01 INFO pulse.http rid=d71c2b41 GET /v1/users -> 200 (1.9 ms)\n(no errors on our side)\nNorthwind's loader, pasted by Ravi: NotNullViolation: null value in column \"created_at\" of relation \"pulse_users\"\nviolates not-null constraint. DETAIL: Failing row contains (128, nw_0121, America/New_York, null).",
+  "repro": "curl -s -X POST -H 'x-api-key: pk_test_northwind' -H 'content-type: application/json' -d '{\"client_user_id\": \"nw_0121\", \"timezone\": \"America/New_York\"}' http://127.0.0.1:8000/v1/users   (the demo data is rebuilt on every start, so the demo users are \"new\" too: curl -s -H 'x-api-key: pk_test_northwind' 'http://127.0.0.1:8000/v1/users?limit=2')"
+}

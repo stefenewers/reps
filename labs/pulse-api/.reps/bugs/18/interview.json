@@ -1,0 +1,81 @@
+{
+  "briefing": "Aisha from Northwind says our webhooks still arrive and verify, but their consumer ignores every one with \"unknown type: None\". Short one: look at exactly what we send, compare it with what we promise, fix it, and think about who else is affected.",
+  "questions": [
+    {
+      "keys": [
+        "when",
+        "started",
+        "deploy",
+        "release",
+        "change"
+      ],
+      "ask": "Did anything change on our side?",
+      "answer": "A small clean-up of app/webhooks.py went out yesterday at noon. Nobody thought it changed the payload."
+    },
+    {
+      "keys": [
+        "docs",
+        "example",
+        "documented",
+        "contract",
+        "schema"
+      ],
+      "ask": "What do our docs say a webhook body looks like?",
+      "answer": "{\"id\": \"evt_...\", \"type\": \"daily.data.updated\", \"data\": {\"user_id\", \"provider\", \"samples\"}}. It is in the README under \"Webhook body\"."
+    },
+    {
+      "keys": [
+        "signature",
+        "verify",
+        "delivered",
+        "202"
+      ],
+      "ask": "Are the deliveries themselves fine?",
+      "answer": "Yes: they arrive, they answer 202, and the signatures verify. Only the content is a problem."
+    },
+    {
+      "keys": [
+        "other",
+        "customers",
+        "acme",
+        "everyone"
+      ],
+      "ask": "Are other customers affected?",
+      "answer": "Every team with a webhook gets the same payload. Acme has not complained yet; they may not route on type."
+    },
+    {
+      "keys": [
+        "see",
+        "outbox",
+        "body",
+        "raw",
+        "sent"
+      ],
+      "ask": "Can I see exactly what was sent?",
+      "answer": "Yes: GET /v1/webhooks/outbox shows each delivery's headers, parsed body and the exact bytes in raw."
+    }
+  ],
+  "hints": [
+    "Trigger a sync and read the delivery in the outbox. Compare it, key by key, with the documented body.",
+    "Their code reads body[\"type\"] and gets None. Which key holds the event type in what we sent?",
+    "app/webhooks.py deliver(): how is the payload built?"
+  ],
+  "rootCause": {
+    "file": "app/webhooks.py, deliver()",
+    "summary": "The payload's event type key was renamed from \"type\" to \"event\". The documented contract says \"type\", so any consumer that routes on body[\"type\"] gets None and drops every event, even though delivery and signature are fine."
+  },
+  "fix": "Send the documented key again: `payload = {\"id\": event_id, \"type\": event_type, \"data\": data}`. If you worry that someone has already adapted to \"event\" since yesterday, send both for a while and announce removing \"event\". Add a test that pins the body's keys, so the contract cannot change by accident again.",
+  "update": "Hi Aisha, you were right that the payload changed. A clean-up on our side yesterday at noon renamed the \"type\" field in webhook bodies to \"event\", so your consumer could not see the event type. That is fixed: webhooks carry \"type\" again, exactly as documented, and nothing needs to change on your side. Events sent between yesterday noon and the fix were delivered but ignored by your consumer, so please refresh affected dashboards once (or re-run a sync for those patients) to catch up. Sorry for the disruption; we have added a check so the webhook format cannot change without notice.",
+  "strong": [
+    "Reproduced by triggering a sync and reading the outbox body, before opening any code.",
+    "Compared what we send with the documented contract instead of assuming the customer's parser was wrong.",
+    "Thought about consumers who may have adapted to the wrong key since yesterday (send both for a while).",
+    "Added a test that pins the payload keys so the contract is protected.",
+    "Told the customer which events were missed and how to catch up."
+  ],
+  "probes": [
+    "Some customer has already changed their code to read \"event\". How do you roll this fix out without breaking them?",
+    "How would you version a webhook payload so a change like this is deliberate?",
+    "The events sent since yesterday were delivered but ignored. Should we redeliver them?"
+  ]
+}

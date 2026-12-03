@@ -1,0 +1,67 @@
+{
+  "briefing": "Tomas at Acme says our Retry-After header keeps sending their client back too early, and the retries paged their on-call. Quick one: is our header right?",
+  "questions": [
+    {
+      "keys": [
+        "limit",
+        "how many",
+        "rate",
+        "120"
+      ],
+      "ask": "What is the limit?",
+      "answer": "120 requests per minute per API key, by default."
+    },
+    {
+      "keys": [
+        "window",
+        "reset",
+        "minute",
+        "rolling"
+      ],
+      "ask": "How does the window work?",
+      "answer": "A key's window opens with its first request and lasts 60 seconds. It is described at the top of app/ratelimit.py."
+    },
+    {
+      "keys": [
+        "docs",
+        "spec",
+        "rfc",
+        "seconds",
+        "meaning"
+      ],
+      "ask": "What should Retry-After mean?",
+      "answer": "Seconds until the client may retry and succeed (RFC 9110 delay-seconds). Our docs promise the same."
+    },
+    {
+      "keys": [
+        "other",
+        "customers",
+        "northwind"
+      ],
+      "ask": "Do other customers see this?",
+      "answer": "Northwind rarely hits the limit, so nobody else has reported it."
+    }
+  ],
+  "hints": [
+    "Hit the limit yourself and read the header. Then wait that long and try again.",
+    "The values double: 2, 4, 8, 16, 32. What quantity grows like that while the client keeps waiting?",
+    "app/ratelimit.py check(): is retry_after the time left in the window, or the time already spent in it?"
+  ],
+  "rootCause": {
+    "file": "app/ratelimit.py, check()",
+    "summary": "Retry-After is computed as the time since the window opened (now - start) instead of the time until it resets (start + WINDOW - now). Early in a window it is a second or two, so clients retry, are rejected again, and wait a little longer each time until the window really ends."
+  },
+  "fix": "Send the time left: `math.ceil(window[0] + WINDOW - now)`, at least 1. Test with a fake clock that waiting exactly Retry-After seconds gets a 200.",
+  "update": "Hi Tomas, you read our docs correctly and our header was wrong. Retry-After reported how long the current one-minute window had been running instead of how long was left in it, so your client retried too early and was rejected again. It is fixed: Retry-After now says how many seconds until the limit resets, and waiting that long will succeed. No change is needed on your side, and your import should see at most one 429 per burst. Sorry about the 2 am page.",
+  "strong": [
+    "Reproduced by hitting the limit and reading the header before touching code.",
+    "Recognised the doubling pattern as \"elapsed time, not remaining time\".",
+    "Used the spec (RFC 9110) to define correct, not their own guess.",
+    "Tested with a controllable clock instead of sleeping in tests."
+  ],
+  "probes": [
+    "Why does a fixed window allow up to twice the limit across a boundary?",
+    "Would you also send X-RateLimit-Remaining, and on which responses?",
+    "What should a client do if Retry-After is missing?"
+  ]
+}

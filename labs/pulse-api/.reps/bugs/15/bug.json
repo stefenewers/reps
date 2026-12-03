@@ -1,0 +1,17 @@
+{
+  "id": "15",
+  "slug": "stale-cache",
+  "title": "Activity stays empty for minutes after a sync",
+  "level": 3,
+  "minutes": 60,
+  "patch": [
+    {
+      "file": "app/service.py",
+      "find": "    cache.invalidate_user(team[\"id\"], user_id)\n",
+      "replace": "    cache.invalidate_user(user_id, team[\"id\"])\n"
+    }
+  ],
+  "ticket": "From: Priya Raman, Platform Engineer, Northwind Health\nSubject: webhook arrives before the data?\n\nWhen a patient connects, our dashboard loads their week from /activity (empty at first, that's expected), then\nwe wait for your daily.data.updated webhook and load the week again. For nw_0003 (your user 6) the webhook came\nwith samples: 56, but GET /v1/users/6/activity?start=2026-11-24&end=2026-11-30 still returned {\"data\": []}. I\ntried by hand with curl two minutes later: still empty. About five minutes after the sync the whole week appeared.\n\nWe've seen this for several new patients since Tuesday. My guess is that you send the webhook before the data is\ncommitted, or that Fitlink is slow to hand you the samples. Can you confirm?",
+  "logs": "2026-12-03 10:02:14 INFO pulse.http rid=7fb6cc5a GET /v1/users/6/activity -> 200 (1.5 ms)\n2026-12-03 10:02:20 INFO pulse.fitlink fitlink 401 on /v2/samples: refreshing the access token\n2026-12-03 10:02:20 INFO pulse.fitlink fitlink token refreshed\n2026-12-03 10:02:20 INFO pulse.service synced user=6 provider=fitlink samples=56\n2026-12-03 10:02:20 INFO pulse.webhooks webhook evt_69ce753b46d1 daily.data.updated delivered on attempt 1 (202)\n2026-12-03 10:02:20 INFO pulse.http rid=f9fce54e POST /v1/users/6/sync -> 200 (1.8 ms)\n2026-12-03 10:02:21 INFO pulse.http rid=8ff7a9af GET /v1/users/6/activity -> 200 (0.4 ms)\n2026-12-03 10:04:22 INFO pulse.http rid=8ff7a9b0 GET /v1/users/6/activity -> 200 (0.4 ms)\n2026-12-03 10:07:23 INFO pulse.http rid=8ff7a9b1 GET /v1/users/6/activity -> 200 (2.9 ms)",
+  "repro": "W='http://127.0.0.1:8000/v1/users/6/activity?start=2026-11-24&end=2026-11-30'; curl -s -H 'x-api-key: pk_test_northwind' \"$W\"; curl -s -X POST -H 'x-api-key: pk_test_northwind' http://127.0.0.1:8000/v1/users/6/sync; curl -s -H 'x-api-key: pk_test_northwind' \"$W\""
+}

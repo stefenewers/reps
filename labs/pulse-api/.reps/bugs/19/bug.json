@@ -1,0 +1,17 @@
+{
+  "id": "19",
+  "slug": "empty-timezone",
+  "title": "Creating a user with an empty time zone is a 500",
+  "level": 1,
+  "minutes": 35,
+  "patch": [
+    {
+      "file": "app/timeutil.py",
+      "find": "    except (ZoneInfoNotFoundError, ValueError):\n",
+      "replace": "    except ZoneInfoNotFoundError:\n"
+    }
+  ],
+  "ticket": "From: Mei Tanaka, iOS Engineer, Acme Fitness\nSubject: 500 on sign-up for some users\n\nWhen a new member signs up in our app and declines location access, we can't work out their time zone, and our\napp sends \"timezone\": \"\" to POST /v1/users. That returns 500 {\"detail\": \"internal error\", \"request_id\": \"...\"}.\nOur client retries a 500 three times, then shows \"Something went wrong\" and the member gives up. Example from\nthis morning: request id 4e1d7a90. A misspelled zone like \"Europe/Londn\" gives a nice 400, so I guess an empty\nstring is a case you don't handle? What should we send when we don't know the zone?",
+  "logs": "2026-12-03 07:42:18 ERROR pulse.http rid=4e1d7a90 POST /v1/users -> unhandled error\nTraceback (most recent call last):\n  ...\n  File \"app/service.py\", line 19, in create_user\n    timeutil.check_timezone(tz)\n  File \"app/timeutil.py\", line 18, in check_timezone\n    ZoneInfo(name)\n  ...\n  File \".../zoneinfo/_tzpath.py\", line 104, in _validate_tzfile_path\n    raise ValueError(\nValueError: ZoneInfo keys must be normalized relative paths, got: \n2026-12-03 07:42:18 INFO pulse.http rid=4e1d7a90 POST /v1/users -> 500 (3.6 ms)\n2026-12-03 07:42:19 INFO pulse.http rid=4e1d7a91 POST /v1/users -> 500 (2.9 ms)\n2026-12-03 07:42:21 INFO pulse.http rid=4e1d7a92 POST /v1/users -> 500 (3.1 ms)",
+  "repro": "curl -s -i -X POST -H 'x-api-key: pk_test_acme' -H 'content-type: application/json' -d '{\"client_user_id\": \"acme_0201\", \"timezone\": \"\"}' http://127.0.0.1:8000/v1/users   (compare \"timezone\": \"Europe/Londn\")"
+}

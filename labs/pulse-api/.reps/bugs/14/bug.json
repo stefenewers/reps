@@ -1,0 +1,17 @@
+{
+  "id": "14",
+  "slug": "rate-limit-config",
+  "title": "A raised rate limit that never took effect",
+  "level": 2,
+  "minutes": 60,
+  "patch": [
+    {
+      "file": "app/ratelimit.py",
+      "find": "os.environ.get(\"PULSE_RATE_LIMIT\", DEFAULT_LIMIT)",
+      "replace": "os.environ.get(\"PULSE_RATELIMIT\", DEFAULT_LIMIT)"
+    }
+  ],
+  "ticket": "From: Hana Kim, Account Manager, Pulse (internal)\nSubject: Northwind still capped at 120/min after ops raised their limit\n\nNorthwind is backfilling two years of data this week and we agreed to 600 requests per minute until Friday. Ops\nfollowed the \"Rate limits\" runbook: set PULSE_RATE_LIMIT=600 in the server's environment and restarted it at\n09:00. Ops checked twice that the variable is set on the box. Northwind still gets 429 after 120 requests in a\nminute; Priya sent this response: {\"detail\": \"rate limit exceeded: 120 requests per minute\"}.\n\nThe backfill is stalled and Priya is asking for a date. Can engineering take a look?",
+  "logs": "2026-12-03 09:00:04 INFO pulse.config rate limit: 120 requests per minute per API key\n2026-12-03 09:00:04 INFO pulse.seed demo data ready: teams acme (pk_test_acme) and northwind (pk_test_northwind)\n2026-12-03 09:14:31 INFO pulse.http rid=c3a91f02 GET /v1/users -> 200 (1.2 ms)\n2026-12-03 09:14:31 INFO pulse.http rid=c3a91f03 GET /v1/users -> 429 (1.1 ms)\n2026-12-03 09:14:31 INFO pulse.http rid=c3a91f04 GET /v1/users -> 429 (1.0 ms)",
+  "repro": "Start the server the way ops did:  PULSE_RATE_LIMIT=600 uvicorn app.main:app --reload   then   for i in $(seq 130); do curl -s -o /dev/null -w '%{http_code}\\n' -H 'x-api-key: pk_test_northwind' 'http://127.0.0.1:8000/v1/users?limit=1'; done | sort | uniq -c"
+}

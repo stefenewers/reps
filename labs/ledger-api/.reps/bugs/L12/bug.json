@@ -1,0 +1,17 @@
+{
+  "id": "L12",
+  "slug": "month-end-start",
+  "title": "Subscriptions starting on the 30th or 31st fail with a 500",
+  "level": 1,
+  "minutes": 35,
+  "ticket": "From: Hana Kobayashi, Head of Support, Lumen Forms\nSubject: can't create a subscription starting Jan 31\n\nMoss & Fern Florists (cus_0002) are moving from their annual bundle to the monthly Starter plan. The bundle runs out on\nJan 30, so we tried to start the subscription on 2027-01-31:\n  POST /v1/subscriptions {\"customer\":\"cus_0002\",\"plan\":\"starter\",\"period_start\":\"2027-01-31\"}  -> 500 \"internal error\"\nWe tried 2027-01-30: 500 again. 2027-02-01 works, and so did Harbor Yoga's subscription on the 15th. We don't want to\ngive Moss & Fern a free day. Is there a rule against starting on certain days?",
+  "logs": "2026-12-02 13:05:17 ERROR ledger.http rid=a9d1d087 POST /v1/subscriptions -> unhandled error\nTraceback (most recent call last):\n  ...\n  File \"app/main.py\", line 167, in create_subscription\n    return subscriptions.create_subscription(conn, merchant, body.customer, body.plan, body.period_start)\n  File \"app/subscriptions.py\", line 40, in create_subscription\n    sub_id = repository.insert_subscription(conn, merchant[\"id\"], ids.parse(\"cus\", customer[\"id\"]), plan[\"id\"], start.isoformat(), timeutil.add_month(start).isoformat())\n  File \"app/timeutil.py\", line 57, in add_month\n    return date(year, month, min(d.day, calendar.monthrange(d.year, d.month)[1]))\nValueError: day 31 must be in range 1..28 for month 2 in year 2027\n2026-12-02 13:05:17 INFO ledger.http rid=a9d1d087 POST /v1/subscriptions -> 500 (5.4 ms)\n2026-12-02 13:06:02 ERROR ledger.http rid=3e4f0b21 POST /v1/subscriptions -> unhandled error\n(the same traceback: day 30 must be in range 1..28 for month 2 in year 2027)\n2026-12-02 13:06:02 INFO ledger.http rid=3e4f0b21 POST /v1/subscriptions -> 500 (2.9 ms)\n2026-12-02 13:06:40 INFO ledger.http rid=b0153715 POST /v1/subscriptions -> 201 (1.7 ms)",
+  "repro": "curl -s -X POST -H 'x-api-key: pk_test_lumen' -H 'content-type: application/json' -d '{\"customer\":\"cus_0002\",\"plan\":\"starter\",\"period_start\":\"2027-01-31\"}' http://127.0.0.1:8000/v1/subscriptions  (then try 2027-01-30 and 2027-02-01)",
+  "patch": [
+    {
+      "file": "app/timeutil.py",
+      "find": "    return date(year, month, min(d.day, calendar.monthrange(year, month)[1]))\n",
+      "replace": "    return date(year, month, min(d.day, calendar.monthrange(d.year, d.month)[1]))\n"
+    }
+  ]
+}

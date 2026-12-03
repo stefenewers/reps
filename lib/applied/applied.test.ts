@@ -131,14 +131,14 @@ test('every case links to real units and lessons (content is verified by scripts
   for (const c of CASES) assert.ok(c.unitIds.length && c.repair.lessonIds.length, c.id)
 })
 
-test('live debugging: one session each full day Dec 4-17, easiest bug first, next bug once one passes, help fades with passes', async () => {
+test('live debugging: one session each training day from Dec 4, easiest bug first, next bug once one passes, help fades with passes', async () => {
   const { liveKey, helpLevel, parseResultCode, scoreAttempt, fnv } = await import('@/lib/live/score')
   const st: Record<string, unknown> = {}
   const s = withState(st)
   const live = (d: string) => careerDayOn(d, s)?.applied.find((t) => t.kind === 'live')
   assert.equal(live('2026-12-04')?.ids[0], '01')
   assert.equal(live('2026-12-03'), undefined, 'the reset day has none')
-  assert.equal(live('2026-12-18'), undefined, 'not on light days (Phase 1)')
+  assert.ok((live('2026-12-18')?.minutes ?? 0) <= 35, 'light days only take 35-minute bugs')
   const pass = (id: string, date: string) => ({ date, level: 'guided', minutes: 50, fixed: true, suite: true, regression: true, hints: 0, self: [true, true, true], score: 100, passed: true })
   st[liveKey('01')] = { attempts: [pass('01', '2026-12-04')] }
   clearCareerCache(s)
@@ -154,4 +154,21 @@ test('live debugging: one session each full day Dec 4-17, easiest bug first, nex
   // A fix without a regression test or a clear update can still pass; no fix never does.
   assert.equal(scoreAttempt({ fixed: true, suite: true, regression: false, minutes: 55, self: [true, true, false], hints: 0, level: 'guided' }).passed, true)
   assert.equal(scoreAttempt({ fixed: false, suite: true, regression: true, minutes: 30, self: [true, true, true], hints: 0, level: 'guided' }).passed, false)
+})
+
+test('live debugging content: the generated list matches the lab folders, and every bug has a full interviewer script', async () => {
+  const { execFileSync } = await import('node:child_process')
+  execFileSync('npx', ['tsx', 'scripts/gen-live.ts', '--check'], { stdio: 'pipe' })
+  const { LIVE_BUGS } = await import('@/data/live')
+  const ids = new Set<string>()
+  for (const b of LIVE_BUGS) {
+    assert.ok(!ids.has(b.id), `${b.id}: duplicate id`)
+    ids.add(b.id)
+    assert.ok([35, 60].includes(b.minutes), `${b.id}: minutes`)
+    assert.ok(b.ticket && b.logs && b.repro && b.briefing && b.fix && b.update, `${b.id}: text`)
+    assert.equal(b.hints.length, 3, `${b.id}: three hints`)
+    assert.ok(b.questions.length >= 4 && b.questions.every((q) => q.keys.length && q.keys.every((k) => k === k.toLowerCase())), `${b.id}: questions`)
+    assert.ok(b.strong.length >= 4 && b.probes.length >= 3, `${b.id}: debrief`)
+  }
+  assert.ok(LIVE_BUGS.some((b) => b.minutes === 35) && LIVE_BUGS.some((b) => b.lab.dir === 'dispatch-api'))
 })

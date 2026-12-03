@@ -1,0 +1,78 @@
+{
+  "briefing": "Marcus at Northwind says a roster re-import created duplicate patients whose client_user_id has a trailing space, instead of getting the 409 the docs promise. Short one: reproduce it, find where the spaces should have gone, fix it, and think about the duplicates already created.",
+  "questions": [
+    {
+      "keys": [
+        "how many",
+        "which",
+        "patients",
+        "affected",
+        "count"
+      ],
+      "ask": "How many duplicates were created?",
+      "answer": "Marcus counted 11 from yesterday's import, all with a trailing space. Nothing with a leading space as far as he knows."
+    },
+    {
+      "keys": [
+        "docs",
+        "promise",
+        "documented",
+        "spaces",
+        "ignored"
+      ],
+      "ask": "What do our docs say?",
+      "answer": "\"client_user_id is your id for the user, unique per team; surrounding spaces are ignored, so a duplicate is 409 Conflict.\" It is in the README under \"Users\"."
+    },
+    {
+      "keys": [
+        "timezone",
+        "other field",
+        "also"
+      ],
+      "ask": "Are spaces in other fields handled?",
+      "answer": "Yes: a timezone like \" Europe/Berlin \" is stored as Europe/Berlin. There is a test for it in tests/test_users.py."
+    },
+    {
+      "keys": [
+        "change",
+        "deploy",
+        "recent",
+        "refactor"
+      ],
+      "ask": "Did anything change recently?",
+      "answer": "A refactor of the request models in app/main.py went out last week."
+    },
+    {
+      "keys": [
+        "database",
+        "unique",
+        "constraint"
+      ],
+      "ask": "Doesn't the database stop duplicates?",
+      "answer": "It has UNIQUE (team_id, client_user_id), but \"nw_0002\" and \"nw_0002 \" are different strings to it."
+    }
+  ],
+  "hints": [
+    "Send the same create twice, once with and once without the space. What is stored for the second one?",
+    "Timezones are stripped but client_user_id is not. Find the code that strips the timezone.",
+    "app/main.py UserIn: which fields does the strip_spaces validator apply to?"
+  ],
+  "rootCause": {
+    "file": "app/main.py, UserIn.strip_spaces",
+    "summary": "The field_validator that strips surrounding spaces only lists \"timezone\", not \"client_user_id\". So \"nw_0002 \" reaches the duplicate check and the UNIQUE constraint as a different string from \"nw_0002\", and a second user is created instead of a 409."
+  },
+  "fix": "Validate both fields again: `@field_validator(\"client_user_id\", \"timezone\", mode=\"before\")`, so the id is stripped before the length check and the duplicate check. Test that \" u1 \" after \"u1\" is a 409 and that a new id is stored without spaces. The duplicates already created need cleaning up with the customer: find ids that differ from another only by surrounding spaces.",
+  "update": "Hi Marcus, thanks for the clear example. Our API should ignore spaces around client_user_id, but a change last week stopped doing that, so \"nw_0002 \" was treated as a new patient instead of returning 409. That is fixed: from now on those rows get a 409 like the rest. The 11 extra users from yesterday's import are still there. None of them has a connection or any data; we can delete them for you if you confirm the list (we have attached the ids we found), and your existing patients and their data were never affected.",
+  "strong": [
+    "Reproduced with and without the space and looked at the stored client_user_id, not just the status code.",
+    "Used the working case (timezone is stripped) to find where normalization lives.",
+    "Explained why the UNIQUE constraint did not help: the strings really are different.",
+    "Fixed normalization at the boundary, before validation and the duplicate check.",
+    "Planned the cleanup of the duplicates already created, with the customer's confirmation."
+  ],
+  "probes": [
+    "Should client_user_id also be case-insensitive? What could go wrong if we decided that now?",
+    "How would you find and merge the duplicates already in the database?",
+    "Where else does user input reach the database without normalization?"
+  ]
+}

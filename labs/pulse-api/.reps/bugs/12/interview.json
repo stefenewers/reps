@@ -1,0 +1,78 @@
+{
+  "briefing": "Priya says no webhook signature has ever verified for Northwind, so they turned verification off. Their security team cares. Work out whether it is us or them.",
+  "questions": [
+    {
+      "keys": [
+        "secret",
+        "whsec",
+        "key",
+        "which secret"
+      ],
+      "ask": "Is whsec_test_northwind the right secret?",
+      "answer": "Yes, that is Northwind's secret in our database. Check it yourself in the teams table."
+    },
+    {
+      "keys": [
+        "every",
+        "all",
+        "some",
+        "always"
+      ],
+      "ask": "Does every delivery fail, or some?",
+      "answer": "Every one, for every event, since they turned it on."
+    },
+    {
+      "keys": [
+        "docs",
+        "format",
+        "header",
+        "spec"
+      ],
+      "ask": "What do our docs promise?",
+      "answer": "\"Pulse-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of '<t>.<raw request body>' keyed with your webhook secret>.\" It is also in the docstring of app/webhooks.py."
+    },
+    {
+      "keys": [
+        "raw",
+        "body",
+        "bytes",
+        "framework",
+        "parsed"
+      ],
+      "ask": "Are they verifying the raw bytes?",
+      "answer": "Yes, Priya checked: their framework hands them the raw body before JSON parsing."
+    },
+    {
+      "keys": [
+        "acme",
+        "other customers",
+        "anyone else"
+      ],
+      "ask": "Does any other customer verify signatures?",
+      "answer": "Acme has a secret but has not turned verification on yet."
+    }
+  ],
+  "hints": [
+    "Do what Priya does: take one delivery from the outbox and verify it yourself with the ticket's code. Does it fail for you too?",
+    "If our signature is not over the bytes we sent, what is it over? Try a few candidates until one matches.",
+    "app/webhooks.py deliver(): compare what goes into sign() with the body that goes to the sender."
+  ],
+  "rootCause": {
+    "file": "app/webhooks.py, deliver()",
+    "summary": "The signature is computed over a second serialization of the payload with sorted keys, not over the body that is actually sent. The two strings differ in key order, so an HMAC over the raw body the customer received can never match. The signature is real and the secret is right, but it signs different bytes."
+  },
+  "fix": "Sign exactly the string that is sent: `sign(secret, timestamp, body)`. Test by verifying a captured delivery over its raw body, including retries.",
+  "update": "Hi Priya, your verification code is correct and so is the secret: the problem was ours. We were computing the signature over a re-serialized copy of the event (with its fields in a different order) instead of the exact bytes we sent you, so it could never match. That is fixed, and every delivery is now signed over the raw body as documented. You can switch verification back on; I would suggest watching it for a few hours before making it blocking. Sorry for the time this cost your team.",
+  "strong": [
+    "Reproduced the customer's check against a real delivery before assuming the customer was wrong.",
+    "Ruled out the secret quickly by reading it from the database.",
+    "Found the mismatch by reconstructing the signed string, not by staring at code.",
+    "Fixed it at the point where the body is built, so the signed bytes and the sent bytes cannot diverge.",
+    "Told the customer they can re-enable verification, and suggested a safe rollout."
+  ],
+  "probes": [
+    "Why must customers verify the raw body and not re-serialized JSON?",
+    "What is the timestamp in the signature for?",
+    "How would you rotate a customer's webhook secret without dropping events?"
+  ]
+}

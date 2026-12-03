@@ -1,0 +1,17 @@
+{
+  "id": "L08",
+  "slug": "idempotency-tenant",
+  "title": "A payment response for someone else's invoice",
+  "level": 3,
+  "minutes": 60,
+  "ticket": "From: Nadia Rahman, Billing Engineer, Tidewater CRM\nSubject: payment response for an invoice that is not ours\n\nWe tried to collect Blue Heron Bakery's December renewal this morning:\n  POST /v1/payments  {\"invoice\": \"in_0008\"}  with  Idempotency-Key: order-1042\nThe response was 200, but it is for a different invoice (in_0002), a different amount ($149.00), created on Nov 25,\nwith a billing name and email we have never seen. in_0008 is still open, and retrying gives the same response. Our keys\nare \"order-\" plus our order number, the default in the open-source checkout plugin we use. Is there a cache or CDN in\nfront of your API serving a stale response? If so we can retry later with a new key.",
+  "logs": "2026-12-02 11:20:37 INFO ledger.payments idempotent replay key=order-1042\n2026-12-02 11:20:37 INFO ledger.http rid=f19c03ab POST /v1/payments -> 200 (2.1 ms)\n2026-12-02 11:21:02 INFO ledger.payments idempotent replay key=order-1042\n2026-12-02 11:21:02 INFO ledger.http rid=f19c0431 POST /v1/payments -> 200 (1.9 ms)",
+  "repro": "curl -s -X POST -H 'x-api-key: pk_test_tidewater' -H 'Idempotency-Key: order-1042' -H 'content-type: application/json' -d '{\"invoice\":\"in_0008\"}' http://127.0.0.1:8000/v1/payments  then GET /v1/invoices/in_0008",
+  "patch": [
+    {
+      "file": "app/repository.py",
+      "find": "    sql = \"SELECT response FROM idempotency_keys WHERE merchant_id = ? AND key = ?\"\n    return _row(conn.execute(sql, (merchant_id, key)).fetchone())\n",
+      "replace": "    sql = \"SELECT response FROM idempotency_keys WHERE key = ?\"\n    return _row(conn.execute(sql, (key,)).fetchone())\n"
+    }
+  ]
+}

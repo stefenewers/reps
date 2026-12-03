@@ -1,0 +1,80 @@
+{
+  "briefing": "Mei, an iOS engineer at Acme, says sign-ups with an empty time zone get a 500, while a misspelled one gets a 400. Short one: reproduce it, make the API answer properly, and tell Mei what her app should send.",
+  "questions": [
+    {
+      "keys": [
+        "empty",
+        "what do they send",
+        "value",
+        "payload",
+        "body"
+      ],
+      "ask": "What exactly does the app send?",
+      "answer": "{\"client_user_id\": \"...\", \"timezone\": \"\"}: the key is there, with an empty string."
+    },
+    {
+      "keys": [
+        "misspelled",
+        "400",
+        "other",
+        "bad",
+        "invalid"
+      ],
+      "ask": "Do other bad time zones fail the same way?",
+      "answer": "No. \"Europe/Londn\" or \"Mars/Base\" give 400 \"unknown timezone\". Only the empty one is a 500, as far as Mei knows."
+    },
+    {
+      "keys": [
+        "docs",
+        "default",
+        "omit",
+        "missing",
+        "utc"
+      ],
+      "ask": "What do our docs say about timezone?",
+      "answer": "An IANA name like Europe/London; leave it out for UTC; anything else is a 400. It is in the README under \"Users\"."
+    },
+    {
+      "keys": [
+        "created",
+        "data",
+        "partial",
+        "half"
+      ],
+      "ask": "Did the failed requests create anything?",
+      "answer": "No user is stored: the check runs before the insert. The member simply could not sign up."
+    },
+    {
+      "keys": [
+        "retry",
+        "retries",
+        "client"
+      ],
+      "ask": "Why does it matter that it is a 500 and not a 400?",
+      "answer": "Their client retries 500s (a server problem may go away) but not 400s (the request itself is wrong), so a 500 also triples the traffic."
+    }
+  ],
+  "hints": [
+    "Send both requests yourself: the empty zone and the misspelled one. Then read the traceback for the empty one.",
+    "The exception is a ValueError, not ZoneInfoNotFoundError. Which errors does the time zone check turn into a 400?",
+    "app/timeutil.py check_timezone(): what does its except clause catch?"
+  ],
+  "rootCause": {
+    "file": "app/timeutil.py, check_timezone()",
+    "summary": "check_timezone() only catches ZoneInfoNotFoundError. ZoneInfo raises ValueError for names that are not valid keys at all (an empty string, a trailing slash, an absolute path), so those escape as an unhandled error and become a 500 instead of the documented 400."
+  },
+  "fix": "Catch both: `except (ZoneInfoNotFoundError, ValueError): raise BadRequest(f\"unknown timezone {name!r}\")`. Test that \"\" and a malformed name like \"Europe/London/\" are 400s and that leaving the field out still gives UTC.",
+  "update": "Hi Mei, thanks for the request id. An empty \"timezone\" should have been rejected with a 400 explaining the problem, like a misspelled zone is; instead our check let that case through to a 500. That is fixed, so your client will get a 400 it can handle and will not retry. For members whose time zone you don't know, leave the timezone field out entirely and we use UTC, as described in our docs; you can update it later. Sign-ups that failed this way did not create anything on our side, so those members can simply sign up again. Sorry for the trouble.",
+  "strong": [
+    "Reproduced both cases side by side (empty vs misspelled) and used the difference to narrow the cause.",
+    "Read the exception type in the traceback and matched it against the except clause.",
+    "Checked the docs for the intended behaviour (400; omit for UTC) instead of inventing a default.",
+    "Explained why 400 vs 500 matters for the client's retries.",
+    "Told the customer what to send when the zone is unknown, not just that it is fixed."
+  ],
+  "probes": [
+    "Should the API treat an empty string as \"not given\" and default to UTC instead of a 400? What are the trade-offs?",
+    "How would you find other places where a library raises an exception type we do not map to a 4xx?",
+    "Would a catch-all handler that turns ValueError into 400 be a good idea?"
+  ]
+}

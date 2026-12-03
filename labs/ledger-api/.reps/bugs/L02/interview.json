@@ -1,0 +1,68 @@
+{
+  "briefing": "Hana at Lumen Forms says an agent voided an invoice that was already paid, and the API accepted it. Their revenue report is now wrong. Over to you.",
+  "questions": [
+    {
+      "keys": [
+        "docs",
+        "rules",
+        "status",
+        "allowed",
+        "machine"
+      ],
+      "ask": "What do our docs say about voiding?",
+      "answer": "\"An invoice moves draft -> open -> paid, or draft/open -> void. A paid invoice is settled: refund the payment instead.\""
+    },
+    {
+      "keys": [
+        "refund",
+        "money",
+        "card",
+        "charged"
+      ],
+      "ask": "Was the payment refunded?",
+      "answer": "No. pay_0001 still stands and the money is with Lumen."
+    },
+    {
+      "keys": [
+        "undo",
+        "unvoid",
+        "revert",
+        "put right",
+        "restore"
+      ],
+      "ask": "Can the merchant undo a void?",
+      "answer": "There is no endpoint for it. Void is meant to be final."
+    },
+    {
+      "keys": [
+        "webhook",
+        "event",
+        "notified"
+      ],
+      "ask": "Did anything else react to the void?",
+      "answer": "Lumen received an invoice.voided webhook; their revenue report listens to it."
+    }
+  ],
+  "hints": [
+    "Void in_0001 yourself. Then try voiding it again. What does the second call say, and why?",
+    "Find the rule that decides which invoices can be voided in app/billing.py.",
+    "can_void() lists the statuses that cannot be voided instead of the ones that can."
+  ],
+  "rootCause": {
+    "file": "app/billing.py, can_void()",
+    "summary": "can_void() only refuses invoices that are already void, so a paid invoice can be voided. The docs say only draft and open invoices can be voided; a paid invoice has money attached and must be refunded instead."
+  },
+  "fix": "Allow-list the statuses: `return inv[\"status\"] in (\"draft\", \"open\")`, so anything else (paid, and any status added later) is refused with a 409. For in_0001, a one-off data fix puts it back to paid (it still has a succeeded payment), and Lumen should know that the invoice.voided event they received was wrong.",
+  "update": "Hi Hana, thanks for flagging it straight away. You were right: a paid invoice should not be voidable, and our check let it through. That is fixed: voiding a paid invoice now returns a 409 that says to refund the payment instead. We have set in_0001 back to paid (pay_0001 never changed, and Harbor Yoga was charged once, correctly). You received an invoice.voided event for in_0001 at 14:03 UTC on Dec 2; please disregard it, or re-run your revenue report, which will now count in_0001 again.",
+  "strong": [
+    "Reproduced by voiding in_0001, and noticed that voiding twice is refused but voiding a paid invoice is not.",
+    "Read the docs to settle what correct means before changing code.",
+    "Preferred an allow-list of voidable statuses over a deny-list.",
+    "Thought about the data: in_0001 needs repairing, and the webhook they received was wrong."
+  ],
+  "probes": [
+    "Why is an allow-list safer than a deny-list here?",
+    "How would you repair in_0001, and who should approve it?",
+    "What else listens to invoice.voided that might now be wrong?"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "D10",
+  "slug": "invoice-rounding",
+  "title": "Invoice lines do not add up to the total",
+  "level": 2,
+  "minutes": 60,
+  "ticket": "From: Rosa Lindqvist, Finance Operations, Oakline Furniture\nSubject: delivery totals off by a cent\n\nOur accounting system rejects some of your delivery charges because the lines do not add up to the total. Example,\nGET /v1/orders/OK-1004: base 899 + distance 253 + fuel_surcharge 16 + bulky_items 2450 = 3618 cents, but total_cents\nis 3619. OK-1005 is a cent out the other way. About a quarter of our orders do this. Is there a tax or a currency\nconversion we do not see? We cannot post these until it is sorted.",
+  "logs": "2026-12-03 12:30:15 INFO dispatch.http rid=0d2b7c41 GET /v1/orders/OK-1004 -> 200 (6.2 ms)\n2026-12-03 12:30:16 INFO dispatch.http rid=0d2b7c48 GET /v1/orders/OK-1005 -> 200 (1.4 ms)",
+  "repro": "curl -s -H 'x-api-key: pk_test_oakline' http://127.0.0.1:8000/v1/orders/OK-1004  (and OK-1005)",
+  "patch": [
+    {
+      "file": "app/domain/pricing.py",
+      "find": "    total = sum(line[\"amount_cents\"] for line in lines)\n",
+      "replace": "    total = money.round_cents(sum(raw.values()))\n"
+    }
+  ]
+}

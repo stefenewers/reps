@@ -3,6 +3,7 @@
   "slug": "webhook-retries",
   "title": "Every webhook arrives three times",
   "level": 2,
+  "minutes": 60,
   "patch": [
     {
       "file": "app/webhooks.py",

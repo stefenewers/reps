@@ -13,7 +13,9 @@ app/main.py            routes, API-key auth, request ids, error -> status code
 app/service.py         the rules: users, pagination, sync, daily activity
 app/repository.py      the only file with SQL
 app/providers/         the Fitlink client (tokens, refresh, units) and an in-process fake of its API
-app/webhooks.py        outbound webhooks with retries
+app/webhooks.py        outbound webhooks with retries and signatures
+app/ratelimit.py       per-API-key rate limit (429 + Retry-After)
+app/cache.py           cached activity responses (cleared for a user on sync)
 app/timeutil.py        dates and time zones          app/units.py   unit conversions
 app/pagination.py      cursors                       app/seed.py    demo data (rebuilt on every server start)
 tests/                 the existing suite: keep it green
@@ -29,7 +31,7 @@ Python 3.11 or newer. From this folder (`labs/pulse-api`):
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-pytest -q                          # 12 passed
+pytest -q                          # 18 passed
 ```
 
 ## A session
@@ -44,7 +46,22 @@ python reps.py reset               # before the next bug
 ```
 
 Demo keys: `pk_test_northwind` (Northwind Health, 120 users) and `pk_test_acme` (Acme Fitness). Interactive docs:
-<http://127.0.0.1:8000/docs>. Webhooks the server "sent": `GET /v1/webhooks/outbox`.
+<http://127.0.0.1:8000/docs>. Webhooks the server "sent": `GET /v1/webhooks/outbox` (headers, parsed body, and the
+exact bytes sent in `raw`).
+
+What the API promises (the "docs" a ticket may refer to):
+
+- **Users:** `client_user_id` is your id for the user, unique per team; surrounding spaces are ignored, so a duplicate
+  is `409 Conflict`. `timezone` is an IANA name such as `Europe/London`; leave it out for UTC. Anything else is a `400`.
+  `created_at` is always set, in ISO 8601 UTC (`2026-12-01T09:30:00Z`).
+- **Webhook body:** `{"id": "evt_...", "type": "daily.data.updated", "data": {"user_id", "provider", "samples"}}`.
+  Route on `type`; `id` is also sent as the `Idempotency-Key` header.
+- **Rate limit:** 120 requests per minute per API key. Over it: `429` with `Retry-After`, the seconds until the limit
+  resets. Ops can change it with `PULSE_RATE_LIMIT=<requests per minute>` in the server's environment, then a restart.
+- **Webhook signatures:** `Pulse-Signature: t=<unix seconds>,v1=<hex>`, where v1 is HMAC-SHA256 of `<t>.<raw body>`
+  keyed with the team's webhook secret (demo: `whsec_test_northwind`, `whsec_test_acme`).
+- **Connecting twice:** `409 Conflict` if the user is already connected to that provider.
+- **Activity:** days in the user's time zone, `start` and `end` inclusive; new data is visible as soon as a sync returns.
 
 ## How interviewers grade this (so practise it every time)
 

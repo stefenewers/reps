@@ -1,0 +1,81 @@
+{
+  "briefing": "Nadia, an engineering manager at Fernway, says their new checkout overbooks slots, and suspects a race in how we count. Find out whether it is a race.",
+  "questions": [
+    {
+      "keys": [
+        "race",
+        "concurrent",
+        "same time",
+        "lock",
+        "simultaneous",
+        "parallel"
+      ],
+      "ask": "Did the two holds happen at the same moment?",
+      "answer": "No: six seconds apart, according to the logs. Can you reproduce it with two requests one after the other?"
+    },
+    {
+      "keys": [
+        "capacity",
+        "how many",
+        "booked",
+        "slot 13",
+        "state"
+      ],
+      "ask": "What is the slot's state?",
+      "answer": "Slot 13 has capacity 6 and 5 booked orders. GET /v1/slots shows it."
+    },
+    {
+      "keys": [
+        "held",
+        "holds",
+        "count",
+        "availability"
+      ],
+      "ask": "Does availability show the holds?",
+      "answer": "Try it after you hold: what does the held column say?"
+    },
+    {
+      "keys": [
+        "expire",
+        "expiry",
+        "minutes",
+        "15",
+        "long"
+      ],
+      "ask": "How long does a hold last?",
+      "answer": "15 minutes (DISPATCH_HOLD_MINUTES)."
+    },
+    {
+      "keys": [
+        "direct",
+        "slot_id",
+        "without hold"
+      ],
+      "ask": "Can you overbook without holds?",
+      "answer": "Booking with slot_id on a full slot is refused with a 409; the existing tests cover that."
+    }
+  ],
+  "hints": [
+    "Hold once, then read availability. A hold should show in 'held'. Does it?",
+    "domain/slots.py remaining() adds booked orders and active holds. Check each count on its own.",
+    "store/slots.py count_active_holds(): compare the order of the ? placeholders with the order of the parameters."
+  ],
+  "rootCause": {
+    "file": "app/store/slots.py, count_active_holds() (used by app/domain/slots.py remaining())",
+    "summary": "The SQL is `WHERE slot_id = ? AND released = 0 AND expires_at > ?` but the parameters are passed as (now_iso, slot_id), so slot_id is compared with a timestamp and the count is always 0. Holds never reserve anything: every checkout that sees one free place gets a hold, and a hold books without a second capacity check. A plain logic bug, not a race."
+  },
+  "fix": "Pass (slot_id, now_iso) in placeholder order, or use named parameters. Test: capacity 1, first hold 201, second hold 409, booking with slot_id 409, and an expired hold frees the place. Then list slots whose orders exceed capacity so Fernway can move the extra orders.",
+  "update": "Hi Nadia, thanks for the careful reproduction. It was not a race condition: a mistake in how we counted active holds meant holds were never counted, so any number of checkouts could hold the last place, one after another. It is fixed: a hold now keeps the place for 15 minutes and a second checkout gets a 409 \"slot is full\". We are listing this week's slots that ended over capacity so your team can move the extra orders; I'll send it within the hour.",
+  "strong": [
+    "Tested the race theory first: two sequential requests reproduce it, so it is not concurrency.",
+    "Used the held column of GET /v1/slots as evidence (0 right after a hold).",
+    "Went from the domain rule (correct) to the SQL (parameters swapped) and printed the count to confirm.",
+    "Explained why the overbooking sticks: booking with a hold skips the capacity check by design.",
+    "Asked about the orders already over capacity and the customers behind them."
+  ],
+  "probes": [
+    "If it had been a real race, how would you make the check and the insert atomic in SQLite?",
+    "Should booking with a hold re-check capacity? Why or why not?",
+    "How do named parameters prevent this class of bug?"
+  ]
+}

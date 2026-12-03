@@ -32,6 +32,15 @@ The brief is `REPS_FINAL_CAREER_ALIGNMENT.md`; days before Dec 3 render exactly 
   so they sync and export like everything else.
 - **The localhost lab**: `labs/parcel-api/` (FastAPI + SQLite + a fetch page + pytest). Follow its README
   on your own machine; nothing is deployed.
+- **Live debugging on your laptop** (`/live/<id>`): the most common technical round for these roles, practised
+  locally. Three synthetic services, smallest first: `labs/pulse-api` (health-data API), `labs/ledger-api`
+  (billing) and `labs/dispatch-api` (a larger, ~40-module codebase). In each, `python reps.py start <id>` plants a
+  bug and prints the ticket and logs, and `python reps.py check` scores the fix: hidden checks, the existing
+  suite, and whether the learner's own test fails with the bug put back. Reps runs the clock, an interviewer
+  (briefing, answers to clarifying questions, nudges), help that fades from guided to interview conditions,
+  and the debrief. Today schedules one session a training day from Dec 4 (35 minutes on light days); passed
+  bugs come back cold after two weeks. Each bug's files live in `labs/<lab>/.reps/bugs/<id>/`;
+  `npm run gen:live` rebuilds the app's list, and `python reps.py selftest` checks every bug in a lab.
 - **Verify**: `npm run verify:applied` (every case's canonical answer passes its checks and its starter
   fails), plus `npm test`, `npm run verify:content`, `npm run build`.
 

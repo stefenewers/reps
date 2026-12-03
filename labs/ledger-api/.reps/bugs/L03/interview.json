@@ -1,0 +1,67 @@
+{
+  "briefing": "Ines in Tidewater's finance team says tax is one cent short on some invoices but not others. Small amounts, but it blocks their month-end close. Have a look.",
+  "questions": [
+    {
+      "keys": [
+        "docs",
+        "rounding",
+        "half",
+        "rule"
+      ],
+      "ask": "What rounding do our docs promise?",
+      "answer": "\"Amounts round half up to the cent.\" So 2.125 is 2.13 and 2.135 is 2.14."
+    },
+    {
+      "keys": [
+        "which",
+        "pattern",
+        "some",
+        "always"
+      ],
+      "ask": "Is there a pattern in which invoices are wrong?",
+      "answer": "Ines has not found one. That is for you to work out."
+    },
+    {
+      "keys": [
+        "float",
+        "decimal",
+        "cents",
+        "stored"
+      ],
+      "ask": "How is money stored?",
+      "answer": "Integer cents everywhere. Rates are basis points: 8.5% is 850."
+    },
+    {
+      "keys": [
+        "since",
+        "when",
+        "change",
+        "deploy"
+      ],
+      "ask": "Has this always happened?",
+      "answer": "As far as Ines knows, yes. They only started recalculating tax this month."
+    }
+  ],
+  "hints": [
+    "Work out the exact tax for each invoice: 2.125, 2.975, 4.165. Which ones end in exactly half a cent, and which way did they round?",
+    "Find where a percentage of an amount is computed in app/money.py. Which rounding does it use?",
+    "Python's round() rounds half to even (banker's rounding): round(212.5) is 212, round(297.5) is 298."
+  ],
+  "rootCause": {
+    "file": "app/money.py, bps_of()",
+    "summary": "bps_of() divides with floats and uses Python's round(), which rounds exact halves to the nearest even number. 212.5 goes down to 212 but 297.5 goes up to 298, so only some half-cent cases are wrong: exactly the inconsistency Tidewater sees. Every amount derived from a rate (tax and discounts) is affected."
+  },
+  "fix": "Round half up in integer arithmetic with the helper the module already has: `return _div_half_up(amount * bps, 10_000)`. No floats. Add tests for 2500 at 850 bps (213), 3500 (298) and a negative amount.",
+  "update": "Hi Ines, thanks for the worked examples, they pointed straight at it. Our tax calculation used a rounding method that sends exact half cents to the nearest even cent, so $2.125 became $2.12 while $2.975 became $2.98. Our docs promise half up, which is what your system does. It is fixed: tax and discounts now always round half up. Invoices are recalculated when they are read, so open invoices like in_0005 and in_0009 now show $2.13 and $4.17. For invoices already paid at the lower amount, the difference is at most one cent per invoice; tell us if you would like a list.",
+  "strong": [
+    "Computed the exact values and saw that only the half-cent cases were wrong, and not all of them.",
+    "Named banker's rounding and Python's round() without a long hunt.",
+    "Kept money in integers instead of switching to a different float trick.",
+    "Thought about which amounts are affected: tax, discounts, and invoices already paid."
+  ],
+  "probes": [
+    "Why not use float rounding with a small epsilon?",
+    "When would banker's rounding be the right choice?",
+    "Which invoices already paid would change if we recalculated them?"
+  ]
+}

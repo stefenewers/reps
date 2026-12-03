@@ -1,0 +1,17 @@
+{
+  "id": "L07",
+  "slug": "pagination-ties",
+  "title": "The open-invoice export is missing five invoices",
+  "level": 2,
+  "minutes": 60,
+  "ticket": "From: Nadia Rahman, Billing Engineer, Tidewater CRM\nSubject: open invoice export is missing five invoices\n\nOur collections job lists open invoices with GET /v1/invoices?status=open&limit=25 and follows next_cursor until it is\nnull, passing it back unchanged. We should have 32 open invoices: 30 from the Dec 1 renewal run plus two for Ashford\nLegal from Nov 20. The job gets 27. Missing: in_0007, in_0008, in_0009, in_0010 and in_0011, all from the renewal run.\nNothing errors. It is the same five on every run, and those customers never get a payment reminder.",
+  "logs": "2026-12-02 06:00:01 INFO ledger.http rid=e4a0b712 GET /v1/invoices -> 200 (3.1 ms)\n2026-12-02 06:00:01 INFO ledger.http rid=e4a0b713 GET /v1/invoices -> 200 (1.4 ms)",
+  "repro": "curl -s -H 'x-api-key: pk_test_tidewater' http://127.0.0.1:8000/v1/invoices?status=open&limit=25  then pass next_cursor as &cursor=...",
+  "patch": [
+    {
+      "file": "app/repository.py",
+      "find": "        sql += \" AND (created_at < ? OR (created_at = ? AND id < ?))\"\n        args += [before[0], before[0], before[1]]\n",
+      "replace": "        sql += \" AND created_at < ?\"\n        args.append(before[0])\n"
+    }
+  ]
+}

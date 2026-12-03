@@ -1,0 +1,17 @@
+{
+  "id": "D08",
+  "slug": "idempotency-header",
+  "title": "A retried booking creates a second order",
+  "level": 2,
+  "minutes": 60,
+  "ticket": "From: Leo Varga, Mobile Developer, Fernway Market\nSubject: duplicate orders when our app retries\n\nOur app sends an Idempotency-Key header on POST /v1/orders, as your docs say, and retries once with the same key when\nthe first call times out (10 s; on a weak signal the response sometimes never arrives). Since Monday some customers\nhave two orders for the same slot and are charged twice. This morning Hana Lee was booked into Lakeview, Fri Dec 4,\n08:00-10:00 (slot 16) twice, ten seconds apart, with the same key app-7c41e2. Both calls got 201. We know our timeout\nis aggressive, but isn't the key meant to make retries safe? Do you only keep keys for a few seconds?",
+  "logs": "2026-12-03 13:58:02 INFO dispatch.orders order FW-1023 booked slot=16 tenant=1 total=985\n2026-12-03 13:58:02 INFO dispatch.http rid=a90c4e11 POST /v1/orders -> 201 (6.5 ms)\n2026-12-03 13:58:12 INFO dispatch.orders order FW-1024 booked slot=16 tenant=1 total=985\n2026-12-03 13:58:12 INFO dispatch.http rid=a90c4e5d POST /v1/orders -> 201 (2.6 ms)",
+  "repro": "Run twice:  curl -s -X POST -H 'x-api-key: pk_test_fernway' -H 'Idempotency-Key: app-7c41e2' -H 'content-type: application/json' http://127.0.0.1:8000/v1/orders -d '{\"slot_id\":16,\"customer_name\":\"Hana Lee\",\"customer_phone\":\"+17735550131\",\"address\":\"12 Fennick Pl\",\"lat\":41.94,\"lng\":-87.65}'",
+  "patch": [
+    {
+      "file": "app/api/orders.py",
+      "find": "    idempotency_key: str | None = Header(default=None),\n",
+      "replace": "    idempotency_key: str | None = Header(default=None, convert_underscores=False),\n"
+    }
+  ]
+}

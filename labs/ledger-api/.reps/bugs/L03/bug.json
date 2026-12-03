@@ -1,0 +1,17 @@
+{
+  "id": "L03",
+  "slug": "tax-rounding",
+  "title": "Tax is a cent short on some invoices",
+  "level": 2,
+  "minutes": 35,
+  "ticket": "From: Ines Carvalho, Finance, Tidewater CRM\nSubject: tax is a cent short on some invoices\n\nOur accounting system recalculates the tax on every invoice you produce and flags differences. Ashford Legal (cus_0006)\npays 8.5% sales tax. Their invoices:\n  in_0005  Nov 20  subtotal $25.00  your tax $2.12  ours $2.13   flagged\n  in_0006  Nov 20  subtotal $35.00  your tax $2.98  ours $2.98   fine\n  in_0009  Dec 1   subtotal $49.00  your tax $4.16  ours $4.17   flagged\nYour docs say amounts \"round half up to the cent\". 8.5% of $25.00 is $2.125, so $2.13. It is one cent, but our month-end\nclose stops on every flagged invoice. Why are some right and some wrong?",
+  "logs": "2026-12-02 09:00:12 INFO ledger.http rid=aa31f0c2 GET /v1/invoices/in_0005 -> 200 (2.1 ms)\n2026-12-02 09:00:12 INFO ledger.http rid=aa31f0c3 GET /v1/invoices/in_0006 -> 200 (1.4 ms)\n2026-12-02 09:00:13 INFO ledger.http rid=aa31f0c4 GET /v1/invoices/in_0009 -> 200 (1.5 ms)\n(no errors: every call returns 200)",
+  "repro": "curl -s -H 'x-api-key: pk_test_tidewater' http://127.0.0.1:8000/v1/invoices/in_0005  (compare in_0006 and in_0009)",
+  "patch": [
+    {
+      "file": "app/money.py",
+      "find": "    return _div_half_up(amount * bps, 10_000)\n",
+      "replace": "    return round(amount * bps / 10_000)\n"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "briefing": "About forty Northwind patients have Fitlink connections stuck in error. Reconnecting fixes it for a while. Fitlink says they are fine. Go.",
+  "questions": [
+    {
+      "keys": [
+        "when",
+        "how long",
+        "hour",
+        "after"
+      ],
+      "ask": "How long after connecting does it break?",
+      "answer": "Roughly an hour, they think. The first sync always works."
+    },
+    {
+      "keys": [
+        "fitlink",
+        "status",
+        "provider",
+        "down"
+      ],
+      "ask": "Is Fitlink down?",
+      "answer": "Their status page is green and other customers are fine."
+    },
+    {
+      "keys": [
+        "token",
+        "expire",
+        "refresh",
+        "ttl"
+      ],
+      "ask": "How long do Fitlink access tokens last?",
+      "answer": "One hour. A refresh token buys a new pair."
+    },
+    {
+      "keys": [
+        "which user",
+        "reproduce",
+        "example"
+      ],
+      "ask": "Which user can I reproduce with?",
+      "answer": "User 6 (nw_0003): connected yesterday, so the access token has expired."
+    }
+  ],
+  "hints": [
+    "The logs say the refresh succeeded and the retry still got a 401. What token did the retry send?",
+    "Follow FitlinkClient._get() line by line after the 401.",
+    "After refreshing, is self.access_token updated before the retry?"
+  ],
+  "rootCause": {
+    "file": "app/providers/fitlink.py, FitlinkClient._get()",
+    "summary": "After a 401 the client refreshes and saves the new tokens, but retries with the old access token, gets a 401 again and marks the connection as error. The refresh also used up the old refresh token, so the connection cannot recover by itself."
+  },
+  "fix": "Use the new access token for the retry: `self.access_token = tokens[\"access_token\"]` before retrying. Affected connections need a fresh sync (or reconnect) because their refresh tokens were consumed.",
+  "update": "Hi Priya, we found it: when a Fitlink access token expired (after an hour), we refreshed it correctly but then retried with the old one, so the connection was marked as error. It is fixed. For the patients already in error, please ask them to reconnect once (we cannot recover those tokens). New connections will stay healthy. Fitlink was not at fault.",
+  "strong": [
+    "Linked \"about an hour\" to the token lifetime right away.",
+    "Read the log sequence (401, refreshed, 401) as the clue: the refresh worked, the retry did not.",
+    "Reproduced with user 6 and watched the status flip to error.",
+    "Explained why existing broken connections need a reconnect, and wrote a test that advances the clock."
+  ],
+  "probes": [
+    "Why can these connections not recover by themselves?",
+    "What would you monitor to catch this sooner?",
+    "How would you test token expiry without waiting an hour?"
+  ]
+}

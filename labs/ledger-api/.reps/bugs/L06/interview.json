@@ -1,0 +1,67 @@
+{
+  "briefing": "Sofia at Kestrel Docs says a EUR invoice was paid with a USD charge. They admit their checkout sent the wrong currency, but they expected us to refuse it. Let's look.",
+  "questions": [
+    {
+      "keys": [
+        "docs",
+        "currency",
+        "optional",
+        "default"
+      ],
+      "ask": "What do our docs say about the currency field?",
+      "answer": "\"Optional. Defaults to the invoice's currency, and must match it.\""
+    },
+    {
+      "keys": [
+        "their fault",
+        "customer error",
+        "our problem",
+        "blame"
+      ],
+      "ask": "Is this our bug if they sent the wrong currency?",
+      "answer": "That is a good question to answer out loud. What does an API owe its callers?"
+    },
+    {
+      "keys": [
+        "how many",
+        "affected",
+        "which",
+        "other"
+      ],
+      "ask": "How many invoices are affected?",
+      "answer": "Their checkout was wrong from Nov 30 to Dec 1. Our payments table knows which payments had a different currency from their invoice."
+    },
+    {
+      "keys": [
+        "fx",
+        "exchange",
+        "rate",
+        "convert"
+      ],
+      "ask": "Do we do currency conversion?",
+      "answer": "No. The amount is charged as given, in the currency given."
+    }
+  ],
+  "hints": [
+    "Pay in_0037 with currency usd yourself. What did Tessera charge (GET /v1/processor/charges)?",
+    "In create_payment(), what happens to the currency between the request and the processor call?",
+    "The currency is normalized and passed to Tessera, but nothing compares it with the invoice's currency."
+  ],
+  "rootCause": {
+    "file": "app/payments.py, create_payment()",
+    "summary": "create_payment() accepts an optional currency, normalizes it and charges it, but never checks it against the invoice's currency. A USD payment of 9900 cents settles a EUR invoice of 9900 cents, so the invoice is marked paid while the money is in the wrong currency."
+  },
+  "fix": "Refuse a mismatch before any money moves: `if currency != inv[\"currency\"]: raise BadRequest(...)`. Then list affected payments with `SELECT ... FROM payments p JOIN invoices i ON i.id = p.invoice_id WHERE p.currency != i.currency`, and agree with Kestrel how to settle them (refund the USD charge, reopen the invoice, collect in EUR).",
+  "update": "Hi Sofia, thanks for the honest account of your side. You were right to expect us to refuse it: our API should reject a payment whose currency differs from the invoice, and it did not check. It does now, with a 400 that names both currencies, and no money moves. We found the payments on your account that were charged in USD for EUR invoices (in_0037 is one; list attached). For each, we suggest refunding the USD charge and collecting again in EUR; we can mark the invoices open again so your checkout can do that. Sorry for the extra work.",
+  "strong": [
+    "Did not stop at \"the customer sent the wrong value\": an API validates what it accepts.",
+    "Reproduced and checked the processor's record, not only our response.",
+    "Put the check before the processor call, so no money moves on a bad request.",
+    "Wrote the query to find every affected payment and proposed how to settle them."
+  ],
+  "probes": [
+    "Why must the check happen before the processor call?",
+    "How would you settle the payments already taken in USD?",
+    "Where else does a currency come from a caller?"
+  ]
+}

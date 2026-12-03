@@ -1,0 +1,77 @@
+{
+  "briefing": "Tom at Tidewater says a customer was charged twice for one payment. They blame Tessera, our card processor. Find out whose fault it is.",
+  "questions": [
+    {
+      "keys": [
+        "tessera",
+        "processor",
+        "status",
+        "latency",
+        "their fault"
+      ],
+      "ask": "Is Tessera at fault?",
+      "answer": "Their status page did show latency. Whether that makes it their fault is what you are here to find out."
+    },
+    {
+      "keys": [
+        "charges",
+        "dashboard",
+        "bank",
+        "see"
+      ],
+      "ask": "Can I see what Tessera recorded?",
+      "answer": "Yes: GET /v1/processor/charges shows Tessera's record for the account, including each charge's idempotency key."
+    },
+    {
+      "keys": [
+        "retry",
+        "timeout",
+        "why retry"
+      ],
+      "ask": "Do we retry processor calls?",
+      "answer": "Yes, up to three attempts on a timeout. That is by design."
+    },
+    {
+      "keys": [
+        "idempotency",
+        "key",
+        "tessera key"
+      ],
+      "ask": "Does Tessera support idempotency keys?",
+      "answer": "Yes. A repeated key returns the first result and does not charge again."
+    },
+    {
+      "keys": [
+        "other",
+        "how many",
+        "affected",
+        "before"
+      ],
+      "ask": "Who else is affected?",
+      "answer": "Any customer whose charge timed out and was retried. How would you find them?"
+    }
+  ],
+  "hints": [
+    "Compare the two charges in GET /v1/processor/charges: what differs between them besides the id?",
+    "A timeout does not mean the charge failed. What makes a retry safe, and which key did each attempt send?",
+    "client._post() makes up a new key per attempt when it is given none, and create_payment() does not pass the payment's id."
+  ],
+  "rootCause": {
+    "file": "app/payments.py create_payment() and app/processor/client.py _post()",
+    "summary": "create_payment() calls the processor without an idempotency key. The client then generates a fresh key inside its retry loop, so after a timeout (where Tessera had already charged the card) the retry is a brand-new charge. Each piece looks harmless alone: retrying timeouts is right, and generating a key when none is given seems tidy. Together they double-charge on every timeout."
+  },
+  "fix": "Pass the payment's own id as the processor key: `tessera.charge(..., idempotency_key=ids.fmt(\"pay\", pid))`, and make the client generate a missing key once, before the loop, so a retry never changes it. Refund the duplicate charge for Rivera, and find other duplicates: charges at Tessera with the same description (invoice) and more than one auto_ key.",
+  "update": "Hi Tom, thanks for checking your side so carefully: your request was sent once, and this was our fault, not Tessera's. When Tessera was slow to answer, we retried the charge, as we should, but the retry did not carry the same idempotency key as the first attempt, so Tessera treated it as a new charge. It is fixed: retries now reuse the payment's key, so a slow answer can never charge twice. We are refunding Rivera Plumbing's duplicate $149.00 today (it takes 5 to 10 days to reach their card), and we are checking every payment that had a timeout so we can tell you about any other customer charged twice.",
+  "strong": [
+    "Did not accept \"Tessera's fault\": compared both charges and saw two different keys.",
+    "Explained why a timeout is not a failure: the money may have moved and only the answer was lost.",
+    "Followed the key from create_payment() into the client and saw the cause spans both files.",
+    "Wrote a test with the flaky card that counts charges at the processor, not payments in our database.",
+    "Planned the clean-up: refund the duplicate and find other affected customers."
+  ],
+  "probes": [
+    "Why is retrying a payment without an idempotency key dangerous?",
+    "How would you find every customer charged twice?",
+    "What should happen if all three attempts time out?"
+  ]
+}

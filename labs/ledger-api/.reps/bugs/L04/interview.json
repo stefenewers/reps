@@ -1,0 +1,67 @@
+{
+  "briefing": "Leo at Lumen Forms says an invoice with a coupon has too much tax, and their customer will not pay it. Talk me through it.",
+  "questions": [
+    {
+      "keys": [
+        "docs",
+        "after",
+        "before",
+        "base",
+        "taxable"
+      ],
+      "ask": "What do the docs say about tax and discounts?",
+      "answer": "\"The discount comes off the subtotal first; tax is charged on what is left.\""
+    },
+    {
+      "keys": [
+        "other",
+        "coupon",
+        "how many",
+        "invoices"
+      ],
+      "ask": "Are other invoices affected?",
+      "answer": "Lumen has sent a few invoices with coupons. Which ones do you think are affected, and how would you find them?"
+    },
+    {
+      "keys": [
+        "no coupon",
+        "without",
+        "discount 0",
+        "normal"
+      ],
+      "ask": "Are invoices without a coupon correct?",
+      "answer": "Leo has had no complaints about those."
+    },
+    {
+      "keys": [
+        "paid",
+        "already",
+        "charged"
+      ],
+      "ask": "Has anyone paid an affected invoice?",
+      "answer": "Check: the payments table knows."
+    }
+  ],
+  "hints": [
+    "Do the arithmetic both ways: 7.25% of 99000 and of 79200. Which one did we charge?",
+    "Read billing.totals() line by line: which amount does the tax line use?",
+    "taxable is computed and then not used for tax."
+  ],
+  "rootCause": {
+    "file": "app/billing.py, totals()",
+    "summary": "totals() computes the taxable amount (subtotal minus discount) but charges tax on the full subtotal. The total adds that tax to the discounted amount, so every invoice with both a discount and a tax rate overcharges tax on the discount. Invoices without a coupon or without tax are unaffected, which is why it went unnoticed."
+  },
+  "fix": "Tax the taxable amount: `tax = money.bps_of(taxable, inv[\"tax_rate_bps\"])`. Add a test with both a discount and a tax rate (the existing tests only had one or the other). Then list paid invoices with discount_bps > 0 and tax_rate_bps > 0, which were overcharged and may need refunds.",
+  "update": "Hi Leo, thanks for the clear numbers, your calculation is right. We were charging tax on the price before the coupon instead of after it, which is what our docs say. It affected only invoices with both a coupon and tax. It is fixed, and in_0003 now shows tax $57.42 and a total of $849.42, so Pinecrest Dental can pay it as is. We have checked your account for invoices with a coupon and tax that were already paid, and will send you the list with the amount overcharged on each, so you can decide on refunds.",
+  "strong": [
+    "Recomputed the invoice by hand both ways before opening code.",
+    "Asked what correct is (the docs) rather than guessing the tax rules.",
+    "Spotted that the visible tests never combine a discount with tax.",
+    "Scoped the impact: only invoices with both, and paid ones may need refunds."
+  ],
+  "probes": [
+    "Which invoices already paid need a refund, and how much?",
+    "Why did the existing tests not catch this?",
+    "Should the tax rate be stored on the invoice or read from the customer each time?"
+  ]
+}

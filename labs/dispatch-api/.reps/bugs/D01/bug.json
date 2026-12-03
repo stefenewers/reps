@@ -1,0 +1,17 @@
+{
+  "id": "D01",
+  "slug": "surge-flag",
+  "title": "Weekend surcharge on a contract that turned it off",
+  "level": 2,
+  "minutes": 60,
+  "ticket": "From: Rosa Lindqvist, Finance Operations, Oakline Furniture\nSubject: weekend surcharge on our quotes\n\nSince this week our checkout shows a \"weekend_surge\" line on Saturday deliveries. Our contract has no weekend\nsurcharge, and your Customer Success team confirmed it is switched off on our account. Example: POST /v1/quotes for\nslot 31 (Harbor, Sat Dec 5, 10:00-14:00) to 33.79, -118.18 gives weekend_surge 192 cents and total_cents 1498. The\nsame address on Friday (slot 20) is 1306. Did you change the weekend multiplier in this week's release?",
+  "logs": "2026-12-03 13:41:09 INFO dispatch.http rid=5a1c7e02 POST /v1/quotes -> 200 (5.8 ms)\n2026-12-03 13:41:15 INFO dispatch.http rid=5a1c7e19 POST /v1/quotes -> 200 (1.9 ms)\nRelease notes (internal), Dec 1: \"pricing: rate card values moved to module constants (WEEKEND_SURGE_RATE,\nFUEL_RATE; amounts unchanged). flags: shorter tenant override lookup in enabled().\"",
+  "repro": "curl -s -X POST -H 'x-api-key: pk_test_oakline' -H 'content-type: application/json' http://127.0.0.1:8000/v1/quotes -d '{\"slot_id\":31,\"lat\":33.79,\"lng\":-118.18}'  (then slot 20, a Friday)",
+  "patch": [
+    {
+      "file": "app/core/flags.py",
+      "find": "    override = overrides.get(name)\n    if override is not None:\n        return bool(override)\n    return env_bool(f\"DISPATCH_FLAG_{name.upper()}\", flag.default)\n",
+      "replace": "    return overrides.get(name) or env_bool(f\"DISPATCH_FLAG_{name.upper()}\", flag.default)\n"
+    }
+  ]
+}

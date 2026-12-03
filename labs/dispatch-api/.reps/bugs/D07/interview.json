@@ -1,0 +1,84 @@
+{
+  "briefing": "Theo at Oakline saw three drivers they do not employ on their dispatcher console, with phone numbers, for about a minute. He thinks we added test drivers. Treat it as you would on the job.",
+  "questions": [
+    {
+      "keys": [
+        "test drivers",
+        "test",
+        "added",
+        "account",
+        "fake"
+      ],
+      "ask": "Are those test drivers?",
+      "answer": "No. Ana, Ben and Carla are real Fernway Market drivers. Check the drivers table."
+    },
+    {
+      "keys": [
+        "phone",
+        "numbers",
+        "pii",
+        "personal",
+        "mobile"
+      ],
+      "ask": "Were the phone numbers real?",
+      "answer": "Yes: the drivers' own mobile numbers. Fernway's dispatchers use them to call drivers."
+    },
+    {
+      "keys": [
+        "minute",
+        "went away",
+        "reload",
+        "later",
+        "gone"
+      ],
+      "ask": "Why did it go away?",
+      "answer": "After about a minute the console showed Oakline's drivers again. What lasts about a minute in this app?"
+    },
+    {
+      "keys": [
+        "escalate",
+        "security",
+        "incident",
+        "who",
+        "privacy",
+        "report"
+      ],
+      "ask": "Who do I tell?",
+      "answer": "Security on-call, as soon as you are confident data crossed tenants. That is part of the expected answer."
+    },
+    {
+      "keys": [
+        "other way",
+        "reverse",
+        "fernway",
+        "both",
+        "direction"
+      ],
+      "ask": "Could Fernway have seen Oakline's drivers?",
+      "answer": "You tell me. What decides whose list a cache entry holds?"
+    }
+  ],
+  "hints": [
+    "Reproduce in order: the roster with Fernway's key, then with Oakline's, within a minute. Then try the reverse order.",
+    "The second call took 1.3 ms: it came from a cache. Where is the roster cached, and what is in its key?",
+    "app/domain/drivers.py roster(): the cache key has the day but not the tenant."
+  ],
+  "rootCause": {
+    "file": "app/domain/drivers.py, roster() (cache in app/cache.py)",
+    "summary": "The on-shift roster is cached under ('roster', day) without the tenant id. Whichever tenant asks first for a day fills the cache, and any other tenant asking within the 60-second TTL gets that tenant's drivers: names, depots and personal phone numbers. A cross-tenant data exposure, not a display glitch."
+  },
+  "fix": "Put the tenant in the key: `cache.key(\"roster\", tenant[\"id\"], day)`, and check every other cache key for the same mistake (availability already has the tenant). Test two tenants in both orders. Escalate to security immediately with the request ids; security decides on notifying Fernway and its drivers. Tell Oakline only what they need: the data was not theirs, please do not keep it.",
+  "update": "Hi Theo, thank you for reporting this instead of ignoring it. Those were not test drivers: a fault in our dispatcher roster briefly showed another customer's drivers on your console. It is fixed, and our security team is reviewing exactly what was shown. Please do not record, share or contact anyone from that list, and delete any screenshots. We will follow up if we need anything from you.\n\n(Internal, to security on-call, sent before the reply above: cross-tenant data exposure in GET /v1/drivers/on-shift. Cause: the roster cache key had no tenant id, so the first tenant to ask for a day filled the cache for everyone for 60 s. Confirmed: Fernway driver names, depots and personal mobile numbers served to Oakline at 14:40:33 UTC (rid 3f9c2a77), cache filled by Fernway's rid 3f9c2a10. Any tenant pair, either direction, since the release that added the cache. Fix deployed; logs preserved. Needed: an audit of on-shift calls since that release, and a decision on notifying Fernway and the drivers.)",
+  "strong": [
+    "Said 'possible data exposure' as soon as the names were confirmed real, and escalated with request ids.",
+    "Reproduced with two tenants in sequence and read the 1.3 ms response as a cache hit.",
+    "Found the tenant-less cache key and checked every other cache key for the same mistake.",
+    "Worked out the blast radius: any tenant, either direction, within the TTL, since the release.",
+    "Kept Fernway's details out of the reply to Oakline."
+  ],
+  "probes": [
+    "How would you find every time this happened since the release?",
+    "What goes into the escalation, and what stays out of the customer reply?",
+    "How would you make a tenant-less cache key hard to write?"
+  ]
+}

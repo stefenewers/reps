@@ -1,0 +1,17 @@
+{
+  "id": "L11",
+  "slug": "customer-filter",
+  "title": "A customer's statement lists everyone's invoices",
+  "level": 1,
+  "minutes": 35,
+  "ticket": "From: Nadia Rahman, Billing Engineer, Tidewater CRM\nSubject: ?customer= filter returns every customer's invoices\n\nWe are building a \"statement\" email: one customer's open invoices, from GET /v1/invoices?customer=<id>&status=open,\nexactly as your docs describe. For Ashford Legal (cus_0006) we expected three invoices: in_0005 and in_0006 from Nov 20,\nand in_0009 from the Dec 1 renewal. We got 25 invoices, from 25 different customers, and a next_cursor. Not one of\nthem was Ashford's. The status filter clearly works (nothing paid came back), the customer filter seems to do nothing. Our\nQA caught it before the first statement went out. Is the parameter called something else?",
+  "logs": "2026-12-02 16:22:40 INFO ledger.http rid=c97ec992 GET /v1/invoices -> 200 (3.7 ms)\n2026-12-02 16:22:51 INFO ledger.http rid=7e517bde GET /v1/invoices -> 200 (2.4 ms)\n(no errors: both calls return 200)",
+  "repro": "curl -s -H 'x-api-key: pk_test_tidewater' 'http://127.0.0.1:8000/v1/invoices?customer=cus_0006&status=open'  (Ashford Legal has three invoices: in_0005, in_0006, in_0009)",
+  "patch": [
+    {
+      "file": "app/main.py",
+      "find": "def list_invoices(status: str | None = None, customer: str | None = None, limit: int = 25, cursor: str | None = None,\n                  merchant=Depends(current_merchant), conn=Depends(get_conn)):\n    return billing.list_invoices(conn, merchant, status, customer, limit, cursor)\n",
+      "replace": "def list_invoices(status: str | None = None, customer_id: str | None = None, limit: int = 25, cursor: str | None = None,\n                  merchant=Depends(current_merchant), conn=Depends(get_conn)):\n    return billing.list_invoices(conn, merchant, status, customer_id, limit, cursor)\n"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "briefing": "Dana thinks Fitlink is lagging for one patient: syncs succeed with zero samples and activity stops at Dec 1. She wants us to chase Fitlink. Before anyone emails Fitlink, find out whose problem this is.",
+  "questions": [
+    {
+      "keys": [
+        "fitlink",
+        "provider",
+        "lagging",
+        "status",
+        "chase"
+      ],
+      "ask": "Is Fitlink lagging?",
+      "answer": "Their status page is green and other patients sync fine. The fake Fitlink in app/providers/fake_fitlink.py has her Dec 2 samples: you can check."
+    },
+    {
+      "keys": [
+        "warning",
+        "future",
+        "2036",
+        "ignored"
+      ],
+      "ask": "What is the warning about a sample in 2036?",
+      "answer": "Her watch reset its clock once and sent one sample dated 2036. We have a guard that drops samples from the future."
+    },
+    {
+      "keys": [
+        "since",
+        "cursor",
+        "last_synced",
+        "incremental",
+        "how does sync"
+      ],
+      "ask": "How does a sync decide what to fetch?",
+      "answer": "It asks Fitlink for samples after the connection's last_synced timestamp."
+    },
+    {
+      "keys": [
+        "others",
+        "everyone",
+        "other patients",
+        "only"
+      ],
+      "ask": "Is it really only this patient?",
+      "answer": "Only nw_0004 has reported it. Other watches have correct clocks."
+    },
+    {
+      "keys": [
+        "deploy",
+        "change",
+        "recent"
+      ],
+      "ask": "Did we change anything recently?",
+      "answer": "The future-sample guard went out in November. It seems to work: the warning shows it dropped the bad sample."
+    }
+  ],
+  "hints": [
+    "Read the connection on GET /v1/users/7. What is last_synced, and what does a sync send Fitlink as `since`?",
+    "The guard dropped the 2036 sample from the data. Did it also keep it out of everything else the sync computes?",
+    "app/service.py sync(): which list is `latest` computed from: the samples we kept, or everything we fetched?"
+  ],
+  "rootCause": {
+    "file": "app/service.py, sync() (cursor) with app/providers/fitlink.py and fake_fitlink.py (since)",
+    "summary": "The future-sample guard filters the bad sample out of the stored data, but last_synced is computed from everything fetched, including the dropped 2036 sample. The connection's cursor jumps to 2036-02-07, and every later sync asks Fitlink for samples after 2036, so it gets none. Fitlink is fine, the stored data looks fine, and the warning suggests the guard worked, which is why it looks like a provider problem."
+  },
+  "fix": "Compute the cursor from the samples that were kept: `latest = max([s[\"ts\"] for s in samples], default=c[\"last_synced\"])`. The fix does not repair connections whose last_synced is already in the future: reset those (for user 7, to the last real sample) and re-sync. Test that a future sample neither changes the cursor nor blocks the next sync.",
+  "update": "Hi Dana, thanks for checking with the patient. Fitlink was not lagging: the problem was on our side. On Dec 1 her watch briefly reported the wrong date (2036). We correctly ignored that reading, but it still moved our \"synced up to\" marker for her to 2036, so every sync since then asked Fitlink only for newer data and found none. That is fixed, we have reset her marker and re-synced, and her Dec 2 data is now in /activity. We checked the other patients and found no one else affected. No need to contact Fitlink.",
+  "strong": [
+    "Did not chase the provider first: checked our own state (last_synced) and the request we send to Fitlink.",
+    "Read the warning as a clue rather than proof the guard worked.",
+    "Explained the mechanism: an incremental cursor advanced past real data by a value we did not store.",
+    "Fixed the cursor and also repaired the affected connection, then checked for other connections with a future last_synced.",
+    "Told the customer it was our bug, plainly, and stopped them escalating to Fitlink."
+  ],
+  "probes": [
+    "How would you find every connection with a cursor in the future?",
+    "Should a sync cursor come from the provider's data or from our own clock?",
+    "What would you alert on so a stuck connection is noticed before the customer does?"
+  ]
+}

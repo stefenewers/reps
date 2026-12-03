@@ -1,0 +1,67 @@
+{
+  "briefing": "Dana says calories in /activity are always a little lower than the Fitlink app shows. Steps and distance match. Find out where the calories go.",
+  "questions": [
+    {
+      "keys": [
+        "which",
+        "users",
+        "everyone",
+        "all"
+      ],
+      "ask": "Is it every patient?",
+      "answer": "Every patient Dana checked. The gap is never more than a few kcal a day."
+    },
+    {
+      "keys": [
+        "steps",
+        "distance",
+        "other fields",
+        "heart"
+      ],
+      "ask": "Are the other fields right?",
+      "answer": "Steps and distance match the Fitlink app exactly."
+    },
+    {
+      "keys": [
+        "raw",
+        "fitlink",
+        "provider",
+        "sends",
+        "format"
+      ],
+      "ask": "What does Fitlink send?",
+      "answer": "One sample per interval with calories as a number with one decimal, e.g. 50.3. The reference is in the logs section."
+    },
+    {
+      "keys": [
+        "database",
+        "stored",
+        "sqlite"
+      ],
+      "ask": "Can I look at what we stored?",
+      "answer": "Yes: the samples table in pulse.db. Calories are a REAL column."
+    }
+  ],
+  "hints": [
+    "Look at the numbers you return: is there anything odd about the decimals?",
+    "Every daily total ends in .0. Is that already true for the stored samples, or does it happen in the daily sum?",
+    "app/providers/fitlink.py normalize(): how is each sample's calories value converted?"
+  ],
+  "rootCause": {
+    "file": "app/providers/fitlink.py, normalize()",
+    "summary": "normalize() converts each sample's calories with int(), which drops the decimals of every sample (50.3 becomes 50). Summed over a day's samples that loses up to a kcal per sample, so daily totals are always slightly low and always whole numbers."
+  },
+  "fix": "Keep the value as a float: `\"calories\": float(raw[\"calories\"])`. Round only once, on the daily total (already done in daily_activity). Rows already stored are truncated, so the affected users need a re-sync to repair them.",
+  "update": "Hi Dana, your side-by-side numbers made this quick. When we stored each Fitlink sample we dropped the decimal part of its calories (50.3 became 50), so daily totals came out a few kcal low. Steps and distance were not affected. That is fixed for new data, and we are re-importing the stored samples so past days match the Fitlink app too; I will confirm when that is done. Nothing needs to change on your side.",
+  "strong": [
+    "Noticed every returned calories value ends in .0 and used that to place the bug.",
+    "Checked the stored samples before reading the summing code, which split storage from aggregation in one query.",
+    "Fixed the conversion, not the rounding in the daily total.",
+    "Said that stored rows are already truncated and need a re-sync, and kept the update honest about it."
+  ],
+  "probes": [
+    "How would you repair the rows already stored?",
+    "Where is the right place to round, and why only once?",
+    "Would you store calories as an integer of tenths instead of a float?"
+  ]
+}

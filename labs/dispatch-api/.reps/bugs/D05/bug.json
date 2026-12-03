@@ -1,0 +1,17 @@
+{
+  "id": "D05",
+  "slug": "hold-overbooking",
+  "title": "Two checkouts both get the last place in a slot",
+  "level": 3,
+  "minutes": 60,
+  "ticket": "From: Nadia Ferreira, Engineering Manager, Fernway Market\nSubject: overbooked slots: race condition in your API?\n\nOur new checkout holds a slot while the customer pays (POST /v1/slots/{id}/holds) and books with the hold token.\nTwice this week a slot ended up with more orders than its capacity, and the van could not fit them. We reproduced it:\nBrookside, Fri Dec 4, 10:00-12:00 (slot 13) showed 1 place left; two of us pressed \"Hold\" from two laptops a few\nseconds apart and both got a hold token. It looks like a race condition. Do you lock the slot row while you count?",
+  "logs": "2026-12-03 14:37:10 INFO dispatch.http rid=c41e0a12 GET /v1/slots -> 200 (6.4 ms)\n2026-12-03 14:37:18 INFO dispatch.slots hold hold_096705cf5da0 slot=13 expires=2026-12-03T14:52:18Z\n2026-12-03 14:37:18 INFO dispatch.http rid=c41e0a19 POST /v1/slots/13/holds -> 201 (2.0 ms)\n2026-12-03 14:37:24 INFO dispatch.slots hold hold_24d58c0192b0 slot=13 expires=2026-12-03T14:52:24Z\n2026-12-03 14:37:24 INFO dispatch.http rid=c41e0a2f POST /v1/slots/13/holds -> 201 (1.7 ms)",
+  "repro": "curl -s -X POST -H 'x-api-key: pk_test_fernway' http://127.0.0.1:8000/v1/slots/13/holds  (run it twice)  then  curl -s -H 'x-api-key: pk_test_fernway' 'http://127.0.0.1:8000/v1/slots?depot_id=1&date=2026-12-04'",
+  "patch": [
+    {
+      "file": "app/store/slots.py",
+      "find": "\"SELECT COUNT(*) FROM holds WHERE slot_id = ? AND released = 0 AND expires_at > ?\", (slot_id, now_iso)\n",
+      "replace": "\"SELECT COUNT(*) FROM holds WHERE slot_id = ? AND released = 0 AND expires_at > ?\", (now_iso, slot_id)\n"
+    }
+  ]
+}

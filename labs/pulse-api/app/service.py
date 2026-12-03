@@ -1,7 +1,8 @@
 """Business rules. No SQL (repository.py) and no status codes (main.py)."""
 import logging
+from datetime import timedelta
 
-from app import pagination, repository, timeutil, units, webhooks
+from app import cache, pagination, repository, timeutil, units, webhooks
 from app.errors import BadRequest, Conflict, NotFound, ProviderError
 from app.providers.fitlink import FitlinkClient
 
@@ -9,6 +10,7 @@ log = logging.getLogger("pulse.service")
 
 PROVIDERS = {"fitlink"}
 MAX_PAGE = 100
+CLOCK_SKEW = timedelta(minutes=5)  # how far ahead of our clock a device may be before we distrust its timestamps
 
 
 # Users -------------------------------------------------------------------------------------------------------------
@@ -62,18 +64,24 @@ def sync(conn, team: dict, user_id: int, provider: str = "fitlink") -> dict:
         raise NotFound(f"user {user_id} has no {provider} connection")
     client = FitlinkClient(c["access_token"], c["refresh_token"], on_refresh=lambda a, r: repository.save_tokens(conn, c["id"], a, r))
     try:
-        samples = client.samples_since(c["last_synced"] or "")
+        fetched = client.samples_since(c["last_synced"] or "")
     except ProviderError as e:
         if e.auth:
             repository.set_connection_status(conn, c["id"], "error")
             conn.commit()  # keep the error status even though the request fails
         log.error("sync failed user=%s provider=%s: %s", user_id, provider, e)
         raise
+    # A watch with a wrong clock can report samples from the future. Keep them out of the data and out of the cursor.
+    horizon = timeutil.to_iso(timeutil.utc_now() + CLOCK_SKEW)
+    samples = [s for s in fetched if s["ts"] <= horizon]
+    if len(samples) < len(fetched):
+        log.warning("sync user=%s provider=%s: ignored %s sample(s) dated in the future (latest %s)", user_id, provider, len(fetched) - len(samples), max(s["ts"] for s in fetched))
     written = repository.upsert_samples(conn, user_id, provider, samples)
     latest = max([s["ts"] for s in samples], default=c["last_synced"])
     repository.set_connection_status(conn, c["id"], "active", latest)
+    cache.invalidate_user(team["id"], user_id)
     log.info("synced user=%s provider=%s samples=%s", user_id, provider, written)
-    hook = webhooks.deliver(team.get("webhook_url"), "daily.data.updated", {"user_id": user_id, "provider": provider, "samples": written})
+    hook = webhooks.deliver(team.get("webhook_url"), "daily.data.updated", {"user_id": user_id, "provider": provider, "samples": written}, team.get("webhook_secret"))
     return {"user_id": user_id, "provider": provider, "samples": written, "webhook": hook}
 
 
@@ -87,6 +95,10 @@ def daily_activity(conn, team: dict, user_id: int, start: str, end: str) -> list
         raise BadRequest("end must be on or after start")
     if (last - first).days > 92:
         raise BadRequest("ranges are limited to 93 days")
+    key = (team["id"], user_id, first.isoformat(), last.isoformat())
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
     days: dict[str, dict] = {}
     for s in repository.samples_for_user(conn, user_id):
         day = timeutil.local_day(s["ts"], user["timezone"])
@@ -108,4 +120,5 @@ def daily_activity(conn, team: dict, user_id: int, start: str, end: str) -> list
             "calories": round(d["calories"], 1),
             "avg_heart_rate": round(sum(hrs) / len(hrs), 1) if hrs else None,
         })
+    cache.put(key, out)
     return out

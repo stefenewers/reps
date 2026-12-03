@@ -1,0 +1,78 @@
+{
+  "briefing": "Jonas at Kestrel Docs says about one in ten of our webhooks fail their signature check. He suspected clock skew, and now wonders whether we rotated his secret. Find out.",
+  "questions": [
+    {
+      "keys": [
+        "rotate",
+        "secret",
+        "changed",
+        "whsec"
+      ],
+      "ask": "Did we rotate their secret?",
+      "answer": "No. It has been whsec_kestrel_demo since they signed up."
+    },
+    {
+      "keys": [
+        "clock",
+        "skew",
+        "time",
+        "tolerance"
+      ],
+      "ask": "Could it be clock skew?",
+      "answer": "Their t and their clock agree to the second in the log. Check our side if you doubt it."
+    },
+    {
+      "keys": [
+        "which",
+        "pattern",
+        "one in ten",
+        "fail"
+      ],
+      "ask": "Is there a pattern in which events fail?",
+      "answer": "Jonas has not found one. He gave you one that failed and one that passed."
+    },
+    {
+      "keys": [
+        "raw",
+        "body",
+        "outbox",
+        "exactly"
+      ],
+      "ask": "Can I see exactly what we sent?",
+      "answer": "Yes: GET /v1/webhooks/outbox keeps the raw body and headers of each delivery."
+    },
+    {
+      "keys": [
+        "docs",
+        "signature",
+        "signed",
+        "how"
+      ],
+      "ask": "What do our docs say is signed?",
+      "answer": "\"HMAC-SHA256 of '<t>.<raw body>', the body exactly as sent.\""
+    }
+  ],
+  "hints": [
+    "Run Jonas's verifier on the outbox for in_0038 and for in_0039. What is different about the two payloads?",
+    "Look at how Grünwald appears in raw_body. Then find in app/webhooks.py exactly which string is signed.",
+    "The body is sent with json.dumps(event) (non-ASCII escaped as \\u00fc) but the signature is computed over a second serialization with ensure_ascii=False. They differ only when a name has non-ASCII characters."
+  ],
+  "rootCause": {
+    "file": "app/webhooks.py, send()",
+    "summary": "The signature is computed over a re-serialization of the event (json.dumps with ensure_ascii=False) instead of over the exact body that is sent (json.dumps with the default ensure_ascii=True). For ASCII-only events the two strings are identical, so most webhooks verify; any event containing a non-ASCII character (Grünwald) is signed over different bytes from the ones delivered. The clock-skew and secret-rotation theories are red herrings."
+  },
+  "fix": "Sign the bytes you send: serialize once and pass that same string to sign() and to the sender (`signature = sign(secret, now, body)`). Test with a non-ASCII name, verifying over the raw delivered body. Tell Kestrel which events failed so they can fetch or replay them.",
+  "update": "Hi Jonas, thanks for the detailed report and the verifier, which let us reproduce it exactly. Your verification code is correct, and we did not rotate your secret. We were computing the signature over a slightly different serialization of the event than the body we sent: the two differ only when the event contains non-ASCII characters, such as the ü in Grünwald, which is why about one in ten failed. It is fixed: we now sign the exact body we send. The events you rejected (since you enabled checks) were genuine; we can resend them on request, and nothing needs to change on your side.",
+  "strong": [
+    "Set aside the clock-skew and rotation theories with evidence (t matches; ASCII events verify with the same secret).",
+    "Compared a failing and a passing event and found the only difference: a non-ASCII character.",
+    "Verified the signature by hand against the outbox raw body.",
+    "Stated the principle: sign exactly the bytes you send, never a re-serialization.",
+    "Thought about the events Kestrel already rejected."
+  ],
+  "probes": [
+    "Why must the signature cover the raw bytes and not the parsed JSON?",
+    "What is the timestamp in the signature for?",
+    "How would you let a customer rotate a secret without dropping events?"
+  ]
+}

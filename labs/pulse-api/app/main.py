@@ -6,11 +6,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
-from app import repository, service, webhooks
+from app import cache, ratelimit, repository, service, webhooks
 from app.db import get_conn
-from app.errors import BadRequest, Conflict, NotFound, ProviderError, Unauthorized
+from app.errors import BadRequest, Conflict, NotFound, ProviderError, RateLimited, Unauthorized
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("pulse.http")
@@ -20,6 +20,9 @@ log = logging.getLogger("pulse.http")
 async def lifespan(app: FastAPI):
     from app.seed import seed_if_empty  # demo data for the running server (the tests turn this off)
 
+    cache.clear()
+    ratelimit.reset()
+    logging.getLogger("pulse.config").info("rate limit: %s requests per minute per API key", ratelimit.limit())
     seed_if_empty()
     yield
 
@@ -31,6 +34,12 @@ class UserIn(BaseModel):
     client_user_id: str = Field(min_length=1, max_length=64)
     timezone: str = "UTC"
 
+    @field_validator("client_user_id", "timezone", mode="before")
+    @classmethod
+    def strip_spaces(cls, value):
+        """CSV imports and form fields carry stray spaces: " nw_0001 " is nw_0001. Runs before the length check."""
+        return value.strip() if isinstance(value, str) else value
+
 
 class ConnectIn(BaseModel):
     access_token: str = Field(min_length=1)
@@ -41,6 +50,7 @@ def current_team(x_api_key: str | None = Header(default=None), conn=Depends(get_
     team = repository.team_by_key(conn, x_api_key) if x_api_key else None
     if team is None:
         raise Unauthorized("missing or unknown x-api-key")
+    ratelimit.check(x_api_key)
     return team
 
 
@@ -72,6 +82,11 @@ app.add_exception_handler(BadRequest, _error(400))
 app.add_exception_handler(Unauthorized, _error(401))
 app.add_exception_handler(Conflict, _error(409))
 app.add_exception_handler(ProviderError, _error(502))
+
+
+@app.exception_handler(RateLimited)
+async def rate_limited(request: Request, exc: RateLimited):
+    return JSONResponse(status_code=429, content={"detail": str(exc)}, headers={"Retry-After": str(exc.retry_after)})
 
 
 @app.get("/health")
