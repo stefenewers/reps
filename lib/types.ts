@@ -203,6 +203,7 @@ export type SkillGroup =
   | 'Heaps, sorting & intervals'
   | 'Backtracking & DP'
   | 'Interview craft'
+  | 'Applied engineering'
 
 export interface Problem {
   id: string

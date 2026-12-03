@@ -7,6 +7,34 @@ LeetCode problems are capstones of skill graphs, not the teaching material, so R
 trains the Python primitives and patterns underneath them until they come out
 automatically, then asks for the capstone.
 
+## The plan now (from Dec 3, 2026)
+
+**Goal: a signed full-time offer by Feb 28, 2027.** Primary lane: product / technical support
+engineering (API-first, B2B SaaS, devtools, healthtech, fintech, AI). Secondary lane: SWE I.
+The brief is `REPS_FINAL_CAREER_ALIGNMENT.md`; days before Dec 3 render exactly as before.
+
+- **Today** (`lib/applied/plan.ts`): the applied block first (the next lesson, a chunk of
+  practice reps, a case or a timed mock), then the SWE lane at a steady dose
+  (`SWE_CONFIG` in `lib/course/sprint-plan.ts`: the Sprint units, then the big-tech units; no builds,
+  no deadline pile-up), a story, and the job-search card. Sundays and the holidays rest; Dec 18–Jan 18
+  are light days (about 1–1.5 h). Set an interview date on Today: the day before and the day itself
+  switch to rehearsal.
+- **The applied pathway** (`data/applied`): units P01–P11 (web systems, API consumer, product and
+  support, data, backend, debug workflow, frontend integration, integrations, production awareness,
+  practical assessment, AI-assisted work): lessons, micro-reps, and cases. Learn lists it; Interview has
+  the case library, worked interviews, timed mocks and applied readiness (separate from SWE readiness).
+- **Cases** (`/case/<id>`): one workspace for API, SQL, codebase, ticket, product and progressive-build
+  cases. Everything runs offline in the browser: case files are mounted as in-memory Python modules
+  (`case_run` in `public/python/harness.py`), the API tab talks to a per-case mock server, SQL runs
+  read-only. Scoring (`lib/applied/score.ts`): diagnosis 25, evidence 20, resolution 20, verification 15,
+  communication 15, time 5; automatic where possible, self-review labeled; critical fails (an echoed
+  secret, invented evidence…) fail the case. Results live in study state (`case:<id>`, `casemock:<id>`),
+  so they sync and export like everything else.
+- **The localhost lab**: `labs/parcel-api/` (FastAPI + SQLite + a fetch page + pytest). Follow its README
+  on your own machine; nothing is deployed.
+- **Verify**: `npm run verify:applied` (every case's canonical answer passes its checks and its starter
+  fails), plus `npm test`, `npm run verify:content`, `npm run build`.
+
 **Reps 2.0** is a 14-week course, **Mon Oct 26, 2026 → Sun Jan 31, 2027**, ending at the
 Feb 1 interview-start checkpoint. The product map is `docs/reps-2.md`, the design system
 `docs/reps-2-design.md`, the release record `docs/reps-2-release.md`, and the canonical

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import LearnHero from '@/components/demos/learn-hero'
 import LearnMark from '@/components/course/learn-mark'
+import AppliedPathway from '@/components/applied/applied-pathway'
 import { IconArrowRight, IconBook, IconPlay } from '@/components/icons'
 import { demosForConcept } from '@/lib/demos'
 import { library, THREAD_LABEL } from '@/lib/course/library'
@@ -136,6 +137,7 @@ export default function LearnIndex() {
         {/* CORE SWE */}
         <div id="core" className="flex scroll-mt-20 flex-col gap-10">
           <h2 className="section-title">{THREAD_LABEL.core}</h2>
+          <AppliedPathway />
           <Section id="foundations" title="Foundations" sub="How programs hold state, and how to take a problem apart.">
             <ul className="mt-4 flex flex-col gap-2">
               {lib.foundations.map(({ lesson, week, labs }) => (

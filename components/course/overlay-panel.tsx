@@ -14,6 +14,8 @@ import { EXERCISE_BY_ID } from '@/data/curriculum'
 import { labKey, type LabState } from '@/lib/course/labs'
 import { prepDayOn, storyFor, TIMED_MINUTES } from '@/lib/course/prep-plan'
 import StoryCard from '@/components/course/story-card'
+import CareerPanel from '@/components/applied/career-panel'
+import { careerDayOn } from '@/lib/applied/plan'
 import { ASSESSMENTS } from '@/data/assessments'
 import { assessmentScores, formatLaneOn } from '@/lib/course/assessment'
 import { sprintPlanAsOf } from '@/lib/course/sprint-day'
@@ -51,7 +53,9 @@ export default function OverlayPanel() {
     return assessmentScores(repo.engine.all('study_state'))
   }, [repo, version])
   const sprintStory = useMemo(() => (phase === 'sprint' ? storyFor(today, input.state) : undefined), [phase, today, input])
+  const career = useMemo(() => (phase === 'career' ? careerDayOn(today, input) : undefined), [phase, today, input])
   if (phase === 'course') return null
+  if (phase === 'career') return career ? <CareerPanel day={career} /> : null
   const title = (id: string) => EXERCISE_BY_ID[id]?.title ?? id
 
   if (sprint) {

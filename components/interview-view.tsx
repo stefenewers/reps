@@ -1,5 +1,6 @@
 'use client'
 
+import AppliedLibrary from '@/components/applied/applied-library'
 import { SPRINT_START } from '@/data/course/sprint'
 import Link from 'next/link'
 import { GlyphTerminal, GlyphTimer } from '@/components/concept-icons'
@@ -58,6 +59,7 @@ export default function InterviewView() {
           ) : undefined
         }
       />
+      <AppliedLibrary />
       <div className="relative mx-auto -mt-24 w-full max-w-[1180px] px-5 pb-28 sm:px-8">
       {gate.prep && (
         <section aria-labelledby="prep-h" className="deck p-5 sm:p-7" data-testid="prep-mocks">

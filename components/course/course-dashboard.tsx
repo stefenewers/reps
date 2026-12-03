@@ -36,7 +36,7 @@ function problemMeta(lc: number): LeetcodeItem | undefined {
  * scoreboard, the readiness snapshot, outside problems, and the rest folded away.
  */
 export default function CourseDashboard({ preview = false }: { preview?: boolean }) {
-  const { today } = useReps()
+  const { today, loaded } = useReps()
   const pace = usePacing()
   // The course does not run on the 90-day calendar: training reads an empty day, and prescribes warm-ups from freshness.
   const day = useMemo<DayModule>(() => ({ date: today, short: '', title: '', focus: '', sections: [], capstones: [] }), [today])
@@ -50,6 +50,18 @@ export default function CourseDashboard({ preview = false }: { preview?: boolean
   const listItems = useMemo(() => courseLeetcode(today, entries, prescribedLc, problemMeta), [today, entries, prescribedLc])
   const goal = goalOn(today)
   const daysLeft = Math.max(0, Math.round((parseLocal(goal.date).getTime() - parseLocal(today).getTime()) / 86_400_000))
+
+  // Until stored progress has loaded, show nothing actionable: a blank learner's plan (and its Start button) would flash first.
+  if (!loaded)
+    return (
+      <main className="relative flex-1 bg-canvas pb-32" aria-busy="true" data-testid="today-loading">
+        <div className="mx-auto w-full max-w-[1180px] px-5 pt-10 sm:px-8">
+          <div className="h-8 w-56 animate-pulse rounded-lg bg-surface" />
+          <div className="mt-4 h-40 animate-pulse rounded-2xl bg-surface" />
+          <p className="mt-3 text-[13px] text-muted">Loading your progress…</p>
+        </div>
+      </main>
+    )
 
   return (
     <main className="relative flex-1 bg-canvas pb-32 lg:pb-16">

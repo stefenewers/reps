@@ -7,8 +7,10 @@ import { creditReason, dailyCredits, validAttempt } from '@/lib/course/credit'
 import { courseStatus, purposeOf, unitInventory, type CourseQueueItem } from '@/lib/course/routing'
 import { SPRINT_START, inSprint } from '@/data/course/sprint'
 import { phaseFor } from '@/lib/course/phase'
-import { levelUpPlanAsOf, sprintDayOn, sprintPlanAsOf, type OverlayInput } from '@/lib/course/sprint-day'
+import { levelUpPlanAsOf, planInputAsOf, sprintDayOn, sprintPlanAsOf, type OverlayInput } from '@/lib/course/sprint-day'
 import { prepDayOn } from '@/lib/course/prep-plan'
+import { careerDayOn, type CareerInput } from '@/lib/applied/plan'
+import { sprintPlan, SWE_CONFIG } from '@/lib/course/sprint-plan'
 
 /** The course prescription shared by Today and the full-course simulation.
  * Scheduled teaching precedes its checkpoint. Due work takes precedence over
@@ -169,8 +171,10 @@ function overlayDailyPlan(date: string, input: ContractInput): CourseQueueItem[]
   }
   const unitOf = (gateId: string) => contract.gates.find((g) => g.id === gateId)?.unitId ?? ''
   for (const r of contract.repair) for (const id of r.reps) rep(id, unitOf(r.gateId), 'repair')
+  const phase = phaseFor(date, full)
+  if (phase === 'career') return careerQueue(date, full, input, contract, add, rep, done, passedBefore, passedNow, seen, out)
   const sprintDay = inSprint(date) || date > SPRINT_START ? sprintDayOn(date, full) : undefined
-  const prep = phaseFor(date, full) === 'prep' ? prepDayOn(date, full) : undefined
+  const prep = phase === 'prep' ? prepDayOn(date, full) : undefined
   const day = sprintDay ?? prep?.carry
   for (const r of day?.review ?? prep?.review ?? []) if (!done.has(r.exerciseId)) rep(r.exerciseId, 'review', 'retrieve')
   if (day?.redo && !done.has(`lc:${day.redo.lc}`)) add({ key: `lc:${day.redo.lc}`, lc: day.redo.lc, unitId: 'review', purpose: 'problem', required: true })
@@ -198,5 +202,44 @@ function overlayDailyPlan(date: string, input: ContractInput): CourseQueueItem[]
     for (const r of next) rep(r.exerciseId, r.unitId, purposeOf(input.exercises[r.exerciseId]), false)
   }
   void COURSE_END
+  return out
+}
+
+/**
+ * The career plan's queue (from CAREER_FROM): today's applied micro-reps first (the primary lane), then the SWE lane's
+ * review, repairs, checkpoints and new reps, then the timed problem. Lessons, cases and mocks are reached from the
+ * Today panel (they are not reps). Ahead of plan: the SWE lane's next reps as optional extras.
+ */
+function careerQueue(
+  date: string,
+  full: OverlayInput,
+  input: ContractInput,
+  contract: ReturnType<ReturnType<typeof createContracts>['dayContract']>,
+  add: (q: CourseQueueItem) => void,
+  rep: (id: string, unitId: string, purpose: CourseQueueItem['purpose'], required?: boolean) => void,
+  done: Set<string>,
+  passedBefore: Set<string>,
+  passedNow: Set<string>,
+  seen: Set<string>,
+  out: CourseQueueItem[]
+): CourseQueueItem[] {
+  const day = careerDayOn(date, full as CareerInput)
+  if (!day) return out
+  void add
+  // Applied reps leave the queue once passed (choice and explain reps never earn a credit, so the credit set cannot drop them).
+  for (const t of day.applied) if (t.kind === 'reps') for (const id of t.ids) if (!passedNow.has(id)) rep(id, t.unitId ?? 'applied', purposeOf(input.exercises[id]))
+  const unitOf = (gateId: string) => contract.gates.find((g) => g.id === gateId)?.unitId ?? ''
+  for (const r of contract.repair) for (const id of r.reps) rep(id, unitOf(r.gateId), 'repair')
+  for (const r of day.swe?.review ?? []) if (!done.has(r.exerciseId)) rep(r.exerciseId, 'review', 'retrieve')
+  for (const g of contract.gates) if (g.state === 'open') for (const id of g.next) rep(id, g.unitId, 'gate')
+  for (const r of day.swe?.repairs ?? []) rep(r, day.swe!.focusUnits[0] ?? '', 'repair')
+  for (const r of day.swe?.newReps ?? []) if (!passedBefore.has(r.exerciseId)) rep(r.exerciseId, r.unitId, purposeOf(input.exercises[r.exerciseId]))
+  for (const id of day.timed) rep(id, 'prep', 'transfer')
+  const later = sprintPlan(planInputAsOf(date, full), date, { config: SWE_CONFIG })
+    .days.filter((d) => d.date > date)
+    .flatMap((d) => d.newReps)
+    .filter((r) => !passedNow.has(r.exerciseId) && !seen.has(r.exerciseId))
+    .slice(0, AHEAD_EXTRAS)
+  for (const r of later) rep(r.exerciseId, r.unitId, purposeOf(input.exercises[r.exerciseId]), false)
   return out
 }

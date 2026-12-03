@@ -10,10 +10,11 @@ import { scaffolds as scaffoldsW9W13 } from '@/data/course/content/scaffolds/w9w
 import { scaffolds as scaffoldsSprint } from '@/data/course/content/scaffolds/sprint'
 import { visualWorkedExamples } from '@/data/course/content/visual-examples'
 import { APPLIED_LESSONS } from '@/data/course/applied'
+import { APPLIED_CASE_LESSONS } from '@/data/applied/content-lessons'
 import type { Lab, Lesson, WorkedExample } from '@/data/course/types'
 
 /** Course lessons: Weeks 1–2 foundations, and the Applied Engineering / system design thread (data/course/applied.ts). Later DSA weeks teach through the concept guides (data/concepts.ts). */
-export const LESSONS: Lesson[] = [...week1, ...week2, ...APPLIED_LESSONS]
+export const LESSONS: Lesson[] = [...week1, ...week2, ...APPLIED_LESSONS, ...APPLIED_CASE_LESSONS]
 export const LESSON_BY_ID: Record<string, Lesson> = Object.fromEntries(LESSONS.map((l) => [l.id, l]))
 
 export const WORKED_EXAMPLES: WorkedExample[] = [...week1Examples, ...week2Examples, ...visualWorkedExamples]

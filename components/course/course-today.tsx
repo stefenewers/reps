@@ -673,7 +673,7 @@ export default function CourseToday({
           <>
             <p className="text-[12.5px] font-semibold uppercase tracking-[0.1em] opacity-75" data-testid="day-heading">
               <span data-testid="course-week">
-                {cd.phase === 'course' ? `Week ${cd.week.number} · ${cd.week.title}` : `${PHASE_LABEL[cd.phase]} · ${cd.phase === 'sprint' ? `must-know work to ${SPRINT_END_LABEL}` : 'interview practice'}`}
+                {cd.phase === 'course' ? `Week ${cd.week.number} · ${cd.week.title}` : `${PHASE_LABEL[cd.phase]} · ${cd.phase === 'sprint' ? `must-know work to ${SPRINT_END_LABEL}` : cd.phase === 'career' ? 'product/support engineering first, SWE second' : 'interview practice'}`}
               </span>
               {c.type === 'training' && trainingDayIndex > 0 ? ` · Day ${preview ? 1 : trainingDayIndex}` : ''}
             </p>

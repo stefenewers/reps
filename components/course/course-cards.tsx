@@ -86,7 +86,7 @@ export function WeekCard({ cd }: { cd: CourseDayState }) {
         </span>
       </div>
       <p className="mt-1 text-[13px] text-muted">
-        {phase === 'course' ? week.focus : phase === 'sprint' ? 'The must-know list, in sprint order; checkpoints the day after each path.' : 'Timed problems, format practice, the AI ramp and stories, from ready units.'}
+        {phase === 'course' ? week.focus : phase === 'sprint' ? 'The must-know list, in sprint order; checkpoints the day after each path.' : phase === 'career' ? 'Product and support engineering first: lessons, practice reps, cases and mocks. The SWE lane continues at a steady dose.' : 'Timed problems, format practice, the AI ramp and stories, from ready units.'}
       </p>
       <div className="mt-4 grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div>

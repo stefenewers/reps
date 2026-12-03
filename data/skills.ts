@@ -142,6 +142,14 @@ export const SKILLS: Skill[] = [
   s('sql_joins', 'SQL: joins and anti-joins', 'Interview craft', 'Inner, left and self joins; find what is missing with LEFT JOIN ... IS NULL or NOT EXISTS.'),
   s('sql_window', 'SQL: window functions', 'Interview craft', 'ROW_NUMBER, RANK, DENSE_RANK, LAG and running SUM over PARTITION BY ... ORDER BY.'),
   s('explanation', 'verbal reasoning', 'Interview craft', 'Explain the approach, the invariant and the trade-off clearly before coding.'),
+  // Applied engineering (the product/support lane from Dec 3: data/applied)
+  s('http_basics', 'HTTP and JSON', 'Applied engineering', 'Methods, status codes, headers and JSON bodies; say which layer a failure is in.'),
+  s('api_client', 'calling APIs', 'Applied engineering', 'Auth headers, query params, pagination, timeouts, retries with Retry-After; parse responses safely.'),
+  s('backend_routes', 'routes and services', 'Applied engineering', 'Route → service → repository; validation and errors at the right layer.'),
+  s('sql_investigation', 'SQL investigation', 'Applied engineering', 'Read-only queries that find the affected records and prove the scope of an issue.'),
+  s('debug_workflow', 'debugging workflow', 'Applied engineering', 'Reproduce, compare expected and actual, read the traceback and logs, form hypotheses, fix with a regression test.'),
+  s('integrations', 'integrations and events', 'Applied engineering', 'Webhooks, retries, idempotency, out-of-order and duplicate events, timezones.'),
+  s('support_comms', 'support communication', 'Applied engineering', 'Customer updates and engineering escalations: impact, evidence, next step, owner, no secrets.'),
 ]
 
 export const SKILL_BY_ID: Record<SkillId, Skill> = Object.fromEntries(SKILLS.map((k) => [k.id, k]))

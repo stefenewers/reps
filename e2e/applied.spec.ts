@@ -1,0 +1,95 @@
+import { test, expect, type Page } from '@playwright/test'
+import { CASE_BY_ID } from '@/data/applied'
+
+/** The career plan from Dec 3: Today's applied block, the case workspace (API, files, SQL, findings, rubric), mocks, mobile layout. */
+
+async function at(page: Page, iso: string) {
+  await page.clock.setFixedTime(new Date(iso))
+}
+
+const noHorizontalScroll = async (page: Page) => page.evaluate(() => document.scrollingElement!.scrollWidth <= window.innerWidth + 1)
+
+test('Dec 3: Today leads with the applied block, then the SWE lane, a story and the job search', async ({ page }) => {
+  await at(page, '2026-12-03T09:30:00-05:00')
+  await page.goto('/')
+  const panel = page.getByTestId('career-panel')
+  await expect(panel).toBeVisible()
+  const applied = panel.getByTestId('career-applied')
+  await expect(applied.locator('li').first()).toBeVisible()
+  await expect(applied).toContainText('Learn')
+  await expect(panel.getByTestId('job-search')).toHaveAttribute('data-stage', 'start')
+  // Every applied link resolves to a real page.
+  for (const href of await applied.locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')!))) {
+    const res = await page.request.get(href)
+    expect(res.status(), href).toBe(200)
+  }
+})
+
+test('an API case: the simulated server answers the edited request, and a finished case is scored and kept', async ({ page }) => {
+  await at(page, '2026-12-03T10:00:00-05:00')
+  const c = CASE_BY_ID['a01-missing-key']
+  await page.goto(`/case/${c.id}`)
+  await page.getByTestId('case-begin').click()
+  await page.getByRole('tab', { name: 'API' }).click()
+  await page.getByTestId('api-send').click()
+  await expect(page.getByTestId('api-response')).toContainText('401', { timeout: 90_000 })
+  // Fix the request the way the reference does, then send again.
+  const r = c.solution.request!
+  await page.getByLabel('Headers (Name: value per line)').fill(Object.entries(r.headers ?? {}).map(([k, v]) => `${k}: ${v}`).join('\n'))
+  if (r.path) await page.locator('#api-path').fill(r.path)
+  await page.getByTestId('api-send').click()
+  await expect(page.getByTestId('api-response')).toContainText(/→ 2\d\d/)
+  // Findings: a diagnosis and a decision are required before review.
+  await page.getByRole('tab', { name: 'Findings' }).click()
+  await page.getByTestId('case-findings').locator('input[name="diagnosis"]').nth(c.diagnosis.answer).check()
+  await page.getByTestId('case-findings').locator('input[name="decision"]').first().check()
+  for (const id of c.keyEvidence) await page.getByTestId('case-findings').getByLabel(id).check()
+  await page.getByTestId('case-submit').click()
+  await expect(page.getByTestId('case-review')).toContainText('every objective check passes', { timeout: 30_000 })
+  await page.getByTestId('case-finish').click()
+  await expect(page.getByTestId('case-result')).toBeVisible()
+  // Kept in study state: the start screen remembers the attempt.
+  await page.reload()
+  await expect(page.getByTestId('case-start')).toContainText('tried 1×')
+})
+
+test('a codebase case runs its visible tests in the browser; a SQL case runs a read-only query', async ({ page }) => {
+  await at(page, '2026-12-03T11:00:00-05:00')
+  await page.goto('/case/c01-parcel-transition')
+  await page.getByTestId('case-begin').click()
+  await page.getByRole('tab', { name: 'Files' }).click()
+  await page.getByRole('button', { name: /Run visible tests/ }).click()
+  await expect(page.getByTestId('case-test-output')).toContainText(/PASS|FAIL/, { timeout: 90_000 })
+  await page.goto('/case/s01-missing-joined-record')
+  await page.getByTestId('case-begin').click()
+  await page.getByRole('tab', { name: 'SQL' }).click()
+  await page.getByRole('button', { name: /Run query/ }).click()
+  await expect(page.getByTestId('case-sql').locator('table, pre')).toBeVisible({ timeout: 90_000 })
+})
+
+test('the interview library, a worked interview and a timed mock open; Learn lists the pathway', async ({ page }) => {
+  await at(page, '2026-12-03T12:00:00-05:00')
+  await page.goto('/interview')
+  await expect(page.getByTestId('applied-library')).toBeVisible()
+  await expect(page.getByTestId('applied-mocks')).toBeVisible()
+  await page.goto('/case/w01-api-troubleshooting')
+  await expect(page.getByTestId('worked-case')).toBeVisible()
+  await page.goto('/case-mock/m1-api-data-30')
+  await expect(page.getByTestId('case-mock-start')).toBeVisible()
+  await page.goto('/learn')
+  await expect(page.getByTestId('applied-pathway').locator('li[data-unit]')).toHaveCount(11)
+})
+
+test('phone width: Today, a case, Interview and Learn never scroll sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await at(page, '2026-12-03T13:00:00-05:00')
+  for (const path of ['/', '/interview', '/learn']) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    expect(await noHorizontalScroll(page), path).toBe(true)
+  }
+  await page.goto('/case/c03-duplicate-payment')
+  await page.getByTestId('case-begin').click()
+  await expect(page.getByTestId('case-workspace')).toBeVisible()
+  expect(await noHorizontalScroll(page), 'case workspace').toBe(true)
+})
