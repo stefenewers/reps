@@ -5,7 +5,7 @@ import { CASES } from '@/data/applied'
 import { CAREER_PERIODS, sweDose } from '@/data/applied/schedule'
 import type { AppliedCase } from '@/data/applied/types'
 import { dayType } from '@/data/course/calendar'
-import { careerDayOn, INTERVIEW_KEY } from '@/lib/applied/plan'
+import { careerDayOn, clearCareerCache, INTERVIEW_KEY } from '@/lib/applied/plan'
 import { apiCallCode, casePrelude } from '@/lib/applied/run'
 import { scoreCase } from '@/lib/applied/score'
 import { createContracts } from '@/lib/course/contract'
@@ -46,7 +46,9 @@ test('career load is bounded: light days about 60–100 minutes, full days under
   for (let d = '2026-12-03'; d <= '2027-02-27'; d = addDays(d, 1)) {
     const day = careerDayOn(d, s)
     if (!day) continue
-    assert.ok(day.applied.length <= 4, `${d}: ${day.applied.length} applied tasks`)
+    // Up to four pathway tasks, plus the live debugging session on full days to Dec 17.
+    assert.ok(day.applied.filter((t) => t.kind !== 'live').length <= 4, `${d}: ${day.applied.length} applied tasks`)
+    assert.ok(day.applied.filter((t) => t.kind === 'live').length <= 1, `${d}: one live session at most`)
     assert.ok(day.target <= sweDose(d) + 1 + 6, `${d}: target ${day.target}`)
     if (day.light) assert.ok(day.minutes <= 110, `${d}: light day ${day.minutes} min`)
     else assert.ok(day.minutes <= 250, `${d}: full day ${day.minutes} min`)
@@ -59,7 +61,9 @@ test('interview override: the day before and the day itself are rehearsal, not n
   const day = careerDayOn('2026-12-09', s)!
   assert.ok(before.interview && !before.interview.today)
   assert.ok(day.interview?.today)
-  for (const d of [before, day]) assert.ok(d.applied.every((t) => ['lesson', 'worked', 'interview'].includes(t.kind)), 'rehearsal only')
+  // The day before may include a live debugging session: it is rehearsal of the round itself. The day itself is rest and rehearsal only.
+  assert.ok(before.applied.every((t) => ['lesson', 'worked', 'interview', 'live'].includes(t.kind)), 'rehearsal only')
+  assert.ok(day.applied.every((t) => ['lesson', 'worked', 'interview'].includes(t.kind)), 'rehearsal only on the day')
   assert.equal(day.swe, undefined, 'no SWE reps on the interview day')
   assert.ok(!careerDayOn('2026-12-10', s)!.interview, 'back to normal after')
 })
@@ -125,4 +129,29 @@ test('the API runner answers the edited request, offline; mounts never leak stat
 
 test('every case links to real units and lessons (content is verified by scripts/verify-applied.ts)', () => {
   for (const c of CASES) assert.ok(c.unitIds.length && c.repair.lessonIds.length, c.id)
+})
+
+test('live debugging: one session each full day Dec 4-17, easiest bug first, next bug once one passes, help fades with passes', async () => {
+  const { liveKey, helpLevel, parseResultCode, scoreAttempt, fnv } = await import('@/lib/live/score')
+  const st: Record<string, unknown> = {}
+  const s = withState(st)
+  const live = (d: string) => careerDayOn(d, s)?.applied.find((t) => t.kind === 'live')
+  assert.equal(live('2026-12-04')?.ids[0], '01')
+  assert.equal(live('2026-12-03'), undefined, 'the reset day has none')
+  assert.equal(live('2026-12-18'), undefined, 'not on light days (Phase 1)')
+  const pass = (id: string, date: string) => ({ date, level: 'guided', minutes: 50, fixed: true, suite: true, regression: true, hints: 0, self: [true, true, true], score: 100, passed: true })
+  st[liveKey('01')] = { attempts: [pass('01', '2026-12-04')] }
+  clearCareerCache(s)
+  assert.equal(live('2026-12-04')?.done, true)
+  assert.equal(live('2026-12-05')?.ids[0], '02')
+  st[liveKey('02')] = { attempts: [pass('02', '2026-12-05')] }
+  assert.equal(helpLevel((k) => st[k], '2026-12-07'), 'prompted', 'two passes: prompted')
+  // The lab's result code round-trips, and a typo is caught.
+  const code = (payload: string) => `${payload}-${fnv('reps-live|' + payload).slice(0, 4)}`
+  assert.deepEqual(parseResultCode(code('03-111-42'), '03'), { fixed: true, suite: true, regression: true, minutes: 42 })
+  assert.ok('error' in parseResultCode(code('03-111-42'), '04'))
+  assert.ok('error' in parseResultCode('03-111-42-0000', '03'))
+  // A fix without a regression test or a clear update can still pass; no fix never does.
+  assert.equal(scoreAttempt({ fixed: true, suite: true, regression: false, minutes: 55, self: [true, true, false], hints: 0, level: 'guided' }).passed, true)
+  assert.equal(scoreAttempt({ fixed: false, suite: true, regression: true, minutes: 30, self: [true, true, true], hints: 0, level: 'guided' }).passed, false)
 })

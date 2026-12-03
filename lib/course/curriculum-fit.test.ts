@@ -2,6 +2,7 @@ import { phaseFor } from '@/lib/course/phase'
 import { CAREER_FROM } from '@/data/course/sprint'
 import { careerDayOn, clearCareerCache } from '@/lib/applied/plan'
 import { caseKey, mockKey } from '@/lib/applied/score'
+import { liveKey } from '@/lib/live/score'
 import { APPLIED_REP_SECTIONS } from '@/data/applied/content-reps'
 
 const APPLIED_REP_IDS = new Set(APPLIED_REP_SECTIONS.flatMap((s) => s.exercises.map((e) => e.id)))
@@ -179,6 +180,7 @@ test('a perfect learner following the actual prescription completes every traini
       if (c.reps.met && task) {
         if (task.kind === 'lesson') study[`lesson:${task.ids[0]}`] = { completedOn: date }
         else if (task.kind === 'mock') study[mockKey(task.ids[0])] = { completedOn: date, results: [] }
+        else if (task.kind === 'live') study[liveKey(task.ids[0])] = { attempts: [{ date, level: 'guided', minutes: 55, fixed: true, suite: true, regression: true, hints: 0, self: [true, true, true], score: 100, passed: true }] }
         else study[caseKey(task.ids[0])] = { attempts: [{ date, mode: 'independent', assisted: false, elapsedSec: 600, score: 90, critical: [], objectivePassed: true, passed: true }] }
         clearCareerCache(full)
         continue

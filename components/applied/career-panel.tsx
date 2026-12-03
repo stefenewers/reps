@@ -10,7 +10,7 @@ import { EXERCISE_BY_ID } from '@/data/curriculum'
 import { INTERVIEW_KEY, sweMinutes, type CareerDay, type InterviewSetting } from '@/lib/applied/plan'
 import { shortDate } from '@/lib/dates'
 
-const KIND: Record<string, string> = { lesson: 'Learn', reps: 'Practice', case: 'Case', retest: 'Retest', worked: 'Worked interview', mock: 'Timed mock', interview: 'Interview prep' }
+const KIND: Record<string, string> = { lesson: 'Learn', reps: 'Practice', case: 'Case', retest: 'Retest', worked: 'Worked interview', mock: 'Timed mock', interview: 'Interview prep', live: 'Live debugging' }
 
 /** Today from Dec 3: the applied (primary) block first, the SWE lane compact, then the story and the job search. */
 export default function CareerPanel({ day }: { day: CareerDay }) {

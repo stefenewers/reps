@@ -1,4 +1,6 @@
 import { APPLIED_UNITS, CASES, MOCKS, WORKED_CASES } from '@/data/applied'
+import { LIVE_BUGS, LIVE_FROM, LIVE_UNTIL } from '@/data/live'
+import { helpLevel, LIVE_BUG_BY_ID, liveDoneOn, nextLiveBug } from '@/lib/live/score'
 import { MOCK_CASE_IDS } from '@/data/applied/mocks'
 import { INTERVIEW_FIRST, INTERVIEW_FIRST_UNTIL, isWeekday, MOCK_DAYS, OA_DAYS, periodOn, type CareerPeriod } from '@/data/applied/schedule'
 import type { AppliedCase } from '@/data/applied/types'
@@ -23,7 +25,7 @@ export type CareerInput = OverlayInput & { state?: (key: string) => unknown }
 
 export interface AppliedTask {
   key: string
-  kind: 'lesson' | 'reps' | 'case' | 'retest' | 'worked' | 'mock' | 'interview'
+  kind: 'lesson' | 'reps' | 'case' | 'retest' | 'worked' | 'mock' | 'interview' | 'live'
   title: string
   minutes: number
   href: string
@@ -224,6 +226,17 @@ export function careerDayOn(date: string, input: CareerInput): CareerDay | undef
     }
   }
 
+  // Live debugging on your own laptop (labs/pulse-api): one session a full day, and the day before an interview as rehearsal.
+  if (input.state && date >= LIVE_FROM && date <= LIVE_UNTIL && !light && !interview?.today) {
+    const state = input.state
+    const id = LIVE_BUGS.find((b) => liveDoneOn(state, b.id, date))?.id ?? nextLiveBug(state, date)
+    const bug = id ? LIVE_BUG_BY_ID[id] : undefined
+    if (bug) {
+      const level = helpLevel(state, date)
+      applied.push({ key: `live:${bug.id}`, kind: 'live', title: `Live debugging on your laptop: ${bug.title}`, minutes: 60, href: `/live/${bug.id}`, ids: [bug.id], why: `Bug ${bug.id}, ${level === 'guided' ? 'guided' : level === 'prompted' ? 'prompted' : 'interview conditions'}: reproduce, hypothesis out loud, smallest fix, a regression test, the customer update.`, done: liveDoneOn(state, bug.id, date) })
+    }
+  }
+
   // SWE lane: the next reps at the day's dose; timed problems on their weekdays; an optional OA on OA days.
   const swePlan = sprintPlan(planInputAsOf(date, input), date, { config: SWE_CONFIG })
   const swe = swePlan.days.find((d) => d.date === date)
@@ -246,7 +259,7 @@ export const sweMinutes = (swe?: SprintDay) => (swe ? Math.max(swe.minutes.high,
 /** The applied tasks a day requires and which are still open (for the day contract). */
 export function careerRemaining(day: CareerDay | undefined): string[] {
   if (!day) return []
-  return day.applied.filter((t) => !t.done && t.kind !== 'reps' && t.kind !== 'interview').map((t) => `${t.kind === 'lesson' ? 'Lesson' : t.kind === 'mock' ? 'Mock' : 'Case'}: ${t.title}`)
+  return day.applied.filter((t) => !t.done && t.kind !== 'reps' && t.kind !== 'interview').map((t) => (t.kind === 'live' ? t.title : `${t.kind === 'lesson' ? 'Lesson' : t.kind === 'mock' ? 'Mock' : 'Case'}: ${t.title}`))
 }
 
 export { addDays }

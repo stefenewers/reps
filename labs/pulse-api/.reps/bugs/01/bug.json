@@ -1,0 +1,16 @@
+{
+  "id": "01",
+  "slug": "null-heart-rate",
+  "title": "A 500 on one user's weekly activity",
+  "level": 1,
+  "patch": [
+    {
+      "file": "app/service.py",
+      "find": "        hrs = [h for h in d[\"heart_rate\"] if h is not None]  # no reading = the device was off the wrist\n",
+      "replace": "        hrs = d[\"heart_rate\"]\n"
+    }
+  ],
+  "ticket": "From: Priya Raman, Platform Engineer, Northwind Health\nSubject: 500 from /activity for one user\n\nOur weekly report job started failing on Thursday. It calls\n\n  GET /v1/users/4/activity?start=2026-11-20&end=2026-11-27\n\nwith our key and gets a 500 with {\"detail\": \"internal error\", \"request_id\": \"...\"}. Every other user in the job works.\nThe same user works if I ask for Nov 20-25. Can you look? The report goes to clinicians on Monday.",
+  "logs": "2026-12-02 09:14:07 INFO pulse.http rid=3c9a11fe GET /v1/users/5/activity -> 200 (3.1 ms)\n2026-12-02 09:14:07 ERROR pulse.http rid=7d2e90b1 GET /v1/users/4/activity -> unhandled error\nTraceback (most recent call last):\n  ...\n  File \"app/service.py\", line 109, in daily_activity\n    \"avg_heart_rate\": round(sum(hrs) / len(hrs), 1) if hrs else None,\nTypeError: unsupported operand type(s) for +: 'int' and 'NoneType'\n2026-12-02 09:14:07 INFO pulse.http rid=7d2e90b1 GET /v1/users/4/activity -> 500 (2.4 ms)",
+  "repro": "With the server running: curl -s -H 'x-api-key: pk_test_northwind' 'http://127.0.0.1:8000/v1/users/4/activity?start=2026-11-20&end=2026-11-27'"
+}

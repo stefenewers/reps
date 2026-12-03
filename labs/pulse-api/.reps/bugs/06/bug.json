@@ -1,0 +1,16 @@
+{
+  "id": "06",
+  "slug": "token-refresh",
+  "title": "Connections fall into error about an hour after connecting",
+  "level": 3,
+  "patch": [
+    {
+      "file": "app/providers/fitlink.py",
+      "find": "            self.access_token = tokens[\"access_token\"]\n",
+      "replace": ""
+    }
+  ],
+  "ticket": "From: Priya Raman, Platform Engineer, Northwind Health\nSubject: Fitlink connections keep breaking\n\nPatients connect Fitlink, the first sync works, and then later in the day their connection shows status \"error\" and\nPOST /v1/users/{id}/sync returns 502 \"fitlink rejected our tokens after a refresh\". Reconnecting fixes it for a while.\nUser 6 (nw_0003) connected yesterday and is in this state now. We have about 40 patients affected. Fitlink's status page\nis green.",
+  "logs": "2026-12-02 11:30:04 INFO pulse.fitlink fitlink 401 on /v2/samples: refreshing the access token\n2026-12-02 11:30:04 INFO pulse.fitlink fitlink token refreshed\n2026-12-02 11:30:04 ERROR pulse.service sync failed user=6 provider=fitlink: fitlink rejected our tokens after a refresh\n2026-12-02 11:30:04 INFO pulse.http rid=5e6f7a8b POST /v1/users/6/sync -> 502 (3.3 ms)",
+  "repro": "curl -s -X POST -H 'x-api-key: pk_test_northwind' http://127.0.0.1:8000/v1/users/6/sync  then GET /v1/users/6"
+}

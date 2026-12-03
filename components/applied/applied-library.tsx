@@ -7,6 +7,8 @@ import type { CaseKind, CaseState } from '@/data/applied/types'
 import { appliedReadiness, milestoneStatus } from '@/lib/applied/readiness'
 import { caseKey, caseStatus, mockKey } from '@/lib/applied/score'
 import { shortDate } from '@/lib/dates'
+import { LIVE_BUGS } from '@/data/live'
+import { liveKey, type LiveState } from '@/lib/live/score'
 
 const KIND_LABEL: Record<CaseKind, string> = { api: 'API troubleshooting', sql: 'SQL investigation', codebase: 'Unfamiliar codebase', ticket: 'Support tickets', product: 'Product comprehension', build: 'Progressive builds' }
 
@@ -60,6 +62,27 @@ export default function AppliedLibrary() {
             </ul>
           </div>
         ))}
+      </div>
+
+      <div className="mt-6 rounded-2xl bg-shell px-5 py-4 text-shell-ink" data-testid="live-library">
+        <h3 className="text-[15px] font-semibold">Live debugging on your laptop (the most common technical round)</h3>
+        <p className="mt-1 text-[13px] text-shell-muted">
+          A running API service in <code>labs/pulse-api</code>, your own editor and terminal, a customer ticket and 60 minutes: reproduce, hypothesis out loud, smallest fix, a regression test, the update. Easiest first.
+        </p>
+        <ul className="mt-2 grid gap-1 text-[13.5px] md:grid-cols-2">
+          {LIVE_BUGS.map((b) => {
+            const done = repo.state<LiveState>(liveKey(b.id))?.attempts ?? []
+            const best = done.reduce((n, a) => Math.max(n, a.score), 0)
+            return (
+              <li key={b.id}>
+                <Link className="underline underline-offset-2" href={`/live/${b.id}`}>
+                  {b.id} · {b.title}
+                </Link>
+                <span className="num text-[12px] text-shell-faint">{done.length ? ` · best ${best}${done.some((a) => a.passed) ? ', passed' : ''}` : ` · level ${b.level}`}</span>
+              </li>
+            )
+          })}
+        </ul>
       </div>
 
       {WORKED_CASES.length > 0 && (

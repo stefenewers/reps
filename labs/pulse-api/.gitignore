@@ -1,0 +1,10 @@
+# Local-only files: never commit these.
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+*.db-journal
+.reps/session.json
+.reps/tmp/

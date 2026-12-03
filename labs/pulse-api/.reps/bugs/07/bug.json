@@ -1,0 +1,16 @@
+{
+  "id": "07",
+  "slug": "webhook-retries",
+  "title": "Every webhook arrives three times",
+  "level": 2,
+  "patch": [
+    {
+      "file": "app/webhooks.py",
+      "find": "        if 200 <= status < 300:\n",
+      "replace": "        if status == 200:\n"
+    }
+  ],
+  "ticket": "From: Priya Raman, Platform Engineer, Northwind Health\nSubject: duplicate webhooks\n\nWe receive every daily.data.updated event three times, about a second apart, and the sync response says\n\"delivered\": false. Our endpoint is a queue: it answers 202 Accepted as soon as the job is queued. We started deduping\non our side but would like to understand why you keep retrying.",
+  "logs": "2026-12-02 08:00:11 WARNING pulse.webhooks webhook evt_51c0d2a9e7f1 daily.data.updated attempt 1 got 202: retrying\n2026-12-02 08:00:12 WARNING pulse.webhooks webhook evt_51c0d2a9e7f1 daily.data.updated attempt 2 got 202: retrying\n2026-12-02 08:00:13 WARNING pulse.webhooks webhook evt_51c0d2a9e7f1 daily.data.updated attempt 3 got 202: retrying\n2026-12-02 08:00:13 ERROR pulse.webhooks webhook evt_51c0d2a9e7f1 daily.data.updated gave up after 3 attempts",
+  "repro": "curl -s -X POST -H 'x-api-key: pk_test_northwind' http://127.0.0.1:8000/v1/users/6/sync  then GET /v1/webhooks/outbox"
+}

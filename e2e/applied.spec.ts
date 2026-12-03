@@ -103,3 +103,33 @@ test('Dec 3 is a reset day: nothing due, but the first day is open as an optiona
   await expect(page.getByTestId('finish-line')).toContainText('Optional head start')
   await expect(page.getByTestId('training-start')).toContainText('Start early')
 })
+
+test('live debugging: Today lists it, the session briefs, answers questions, scores a real result code and debriefs', async ({ page }) => {
+  // FNV-1a, as labs/pulse-api/reps.py prints it.
+  const fnv = (t: string) => {
+    let h = 0x811c9dc5
+    for (const byte of new TextEncoder().encode(t)) h = Math.imul(h ^ byte, 0x01000193) >>> 0
+    return h.toString(16).padStart(8, '0')
+  }
+  await at(page, '2026-12-04T10:00:00-05:00')
+  await page.goto('/')
+  await expect(page.getByTestId('career-applied')).toContainText('Live debugging on your laptop')
+  await page.goto('/live/01')
+  await expect(page.getByTestId('live-level')).toHaveText('Guided')
+  await page.getByTestId('live-begin').click()
+  await expect(page.getByTestId('live-steps')).toBeVisible()
+  const interviewer = page.getByTestId('live-interviewer')
+  await interviewer.getByRole('button', { name: 'Does a smaller date range work?' }).click()
+  await expect(interviewer).toContainText('Nov 20 to Nov 25 works')
+  await page.getByLabel(/Customer update/).fill('Hi Priya, days where the watch was off the wrist made the endpoint fail. Fixed: those days return a null average. Re-run the report now.')
+  await page.getByLabel(/Result code/).fill('01-111-42-0000')
+  await page.getByTestId('live-submit').click()
+  await expect(page.getByTestId('live-finish').getByRole('alert')).toContainText('check digits')
+  await page.getByLabel(/Result code/).fill(`01-111-42-${fnv('reps-live|01-111-42').slice(0, 4)}`)
+  for (const box of await page.getByTestId('live-finish').getByRole('checkbox').all()) await box.check()
+  await page.getByTestId('live-submit').click()
+  await expect(page.getByTestId('live-score')).toContainText('100 / 100 · passed')
+  await expect(page.getByTestId('live-probes')).toContainText('Why null and not 0')
+  await page.goto('/')
+  await expect(page.getByTestId('career-applied')).toContainText('Done')
+})

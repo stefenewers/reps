@@ -1,0 +1,16 @@
+{
+  "id": "08",
+  "slug": "timezone-days",
+  "title": "Evening activity lands on the next day",
+  "level": 3,
+  "patch": [
+    {
+      "file": "app/timeutil.py",
+      "find": "    return parse_ts(ts).astimezone(ZoneInfo(tz)).date().isoformat()\n",
+      "replace": "    return ts[:10]\n"
+    }
+  ],
+  "ticket": "From: Dana Ortiz, Product Manager, Northwind Health\nSubject: steps on the wrong day for West Coast patients\n\nOur patient nw_0001 (your user 4, America/Los_Angeles) did a long evening walk on Saturday Nov 28 around 9 pm. In\n/activity the walk is counted on Sunday Nov 29, and Saturday looks like a quiet day. Patients in New York look mostly\nright. Clinicians compare days, so this is confusing them. Our docs say days are in the user's own time zone.",
+  "logs": "2026-12-01 12:20:44 INFO pulse.http rid=c0ffee01 GET /v1/users/4/activity -> 200 (3.0 ms)\nSample stored for user 4: ts=2026-11-29T05:30:00Z steps=1117 (Fitlink timestamp, UTC)",
+  "repro": "curl -s -H 'x-api-key: pk_test_northwind' 'http://127.0.0.1:8000/v1/users/4/activity?start=2026-11-28&end=2026-11-29'"
+}

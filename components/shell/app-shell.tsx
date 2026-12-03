@@ -26,7 +26,7 @@ type Item = { href: string; label: string; short?: string; icon: (p: { size?: nu
 // Ordered by the current plan: the day, the interview cases and mocks, the learning pathway, then progress.
 const PRIMARY: Item[] = [
   { href: '/', label: 'Today', icon: IconHome, match: (p) => p === '/' || p.startsWith('/rep') },
-  { href: '/interview', label: 'Interview', icon: IconMic, match: (p) => p.startsWith('/interview') || p.startsWith('/case') || p.startsWith('/assessment') },
+  { href: '/interview', label: 'Interview', icon: IconMic, match: (p) => p.startsWith('/interview') || p.startsWith('/case') || p.startsWith('/assessment') || p.startsWith('/live') },
   { href: '/learn', label: 'Learn', icon: IconBook, match: (p) => p.startsWith('/learn') || p.startsWith('/example') || p.startsWith('/lab') },
   { href: '/progress', label: 'Progress', icon: IconChart, match: (p) => p.startsWith('/progress') }
 ]
@@ -265,7 +265,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   // The public demo and sign-in have their own minimal chrome.
   if (pathname.startsWith('/demo') || pathname.startsWith('/sign-in')) return <div className="flex flex-1 flex-col">{children}</div>
   // Focus surfaces: the rep workspace and a mock in progress.
-  const focus = pathname.startsWith('/rep/') || /^\/(interview|case|case-mock|assessment)\/[^/]+/.test(pathname)
+  const focus = pathname.startsWith('/rep/') || /^\/(interview|case|case-mock|assessment|live)\/[^/]+/.test(pathname)
   return (
     <div className={`flex min-h-full flex-1 flex-col ${focus ? 'lg:pl-[72px]' : 'lg:pl-[232px]'}`} data-shell={focus ? 'focus' : 'full'}>
       <Sidebar pathname={pathname} rail={focus} />
