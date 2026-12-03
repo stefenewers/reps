@@ -895,8 +895,8 @@ function Workspace({ exercise: ex, session, fromId, initialMode, planFirst, rout
           )}
           <span className="truncate font-medium text-ink">{crumbTitle}</span>
         </nav>
-        {isExtra && !session && <span className="eyebrow text-faint">Extra rep</span>}
-        {ex.cleanPass && !session && section?.gate && <span className="eyebrow text-accent-ink">Mastery check</span>}
+        {isExtra && !session && <span className="eyebrow hidden shrink-0 text-faint sm:inline">Extra rep</span>}
+        {ex.cleanPass && !session && section?.gate && <span className="eyebrow hidden shrink-0 text-accent-ink sm:inline">Mastery check</span>}
         {total > 0 && index > 0 && (
           <div className="hidden items-center gap-3 sm:flex">
             <span className="flex items-baseline gap-1.5">

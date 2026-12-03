@@ -1,4 +1,4 @@
-import { MOCKS_FROM_LABEL, PREP_START_LABEL, SPILL_LABEL, SPRINT_START } from '@/data/course/sprint'
+import { CAREER_FROM, MOCKS_FROM_LABEL, PREP_START_LABEL, SPILL_LABEL, SPRINT_START } from '@/data/course/sprint'
 import { courseWeekOf } from '@/data/course/calendar'
 import { GATE_OF_EXERCISE } from '@/data/course/gates'
 import type { Lab } from '@/data/course/types'
@@ -256,17 +256,17 @@ export function readiness(input: ReadinessInput): Readiness {
     units: ['w13-transfer'],
     status: !t || t.attempted === 0 ? 'not-tested' : t.grade === 'green' ? 'ready' : t.grade === 'yellow' ? 'developing' : 'building',
     stale: false,
-    why: !t || t.attempted === 0 ? (input.today >= SPRINT_START ? `Tested by Prep’s timed, unlabeled problems from ${PREP_START_LABEL}.` : 'Tested in Week 13, on unlabeled problems.') : `${t.independent} of ${t.attempted} unlabeled problems solved independently (${t.grade}).`,
+    why: !t || t.attempted === 0 ? (input.today >= CAREER_FROM ? 'Tested by the timed, unlabeled problems on Tuesdays and Thursdays from Dec 8.' : input.today >= SPRINT_START ? `Tested by Prep’s timed, unlabeled problems from ${PREP_START_LABEL}.` : 'Tested in Week 13, on unlabeled problems.') : `${t.independent} of ${t.attempted} unlabeled problems solved independently (${t.grade}).`,
   }
   const swe = labDomain('building', 'Software building', input.labs.filter((l) => !l.lab.aiFde && !l.lab.optional), 'software')
-  const ai = labDomain('ai-fde', 'Applied Engineering (AI builds)', input.labs.filter((l) => l.lab.aiFde), 'AI')
+  const ai = labDomain('ai-fde', 'Applied AI (AI builds)', input.labs.filter((l) => l.lab.aiFde), 'AI')
   const interview: Domain = {
     id: 'interview',
     title: 'Interview execution',
     units: ['w14-interview'],
     status: input.mocksDone >= 2 ? 'ready' : input.mocksDone === 1 ? 'developing' : 'not-tested',
     stale: false,
-    why: input.mocksDone ? `${input.mocksDone} mock${input.mocksDone === 1 ? '' : 's'} done.` : (input.today >= SPRINT_START ? `Mocks open ${MOCKS_FROM_LABEL}, on units you have passed.` : 'Mocks open in Week 14, once transfer evidence says they will be useful.'),
+    why: input.mocksDone ? `${input.mocksDone} mock${input.mocksDone === 1 ? '' : 's'} done.` : (input.today >= CAREER_FROM ? 'SWE coding mocks are open on the Interview page; the product/support mocks start Dec 5.' : input.today >= SPRINT_START ? `Mocks open ${MOCKS_FROM_LABEL}, on units you have passed.` : 'Mocks open in Week 14, once transfer evidence says they will be useful.'),
   }
   const dimensions = [foundations, problemSolving, coreDomain, transferDomain, swe, ai, interview]
 
@@ -286,7 +286,7 @@ export function readiness(input: ReadinessInput): Readiness {
   else if (input.currentWeek === 'recoverable') why.push('This week is a little short: recoverable.')
   if (last && last !== 'complete' && last !== 'on-track') why.push(`Last week finished ${last === 'off-track' ? 'off track' : 'short'}.`)
   if (behindWeeks) why.push(`The course is ${behindWeeks} week${behindWeeks === 1 ? '' : 's'} behind the calendar.`)
-  if (sprintBehind) why.push(`The Sprint is behind by ${sprintBehind} required rep${sprintBehind === 1 ? '' : 's'}: the lowest-priority work moves into ${SPILL_LABEL}.`)
+  if (sprintBehind) why.push(input.today >= CAREER_FROM ? `The SWE lane is behind by ${sprintBehind} required rep${sprintBehind === 1 ? '' : 's'}.` : `The Sprint is behind by ${sprintBehind} required rep${sprintBehind === 1 ? '' : 's'}: the lowest-priority work moves into ${SPILL_LABEL}.`)
   if (blocked) why.push(`${blocked} unit${blocked === 1 ? '' : 's'} waiting on a repaired checkpoint.`)
   if (input.evidence.recentAssistance > 0.4) why.push(`${Math.round(input.evidence.recentAssistance * 100)}% of the last 10 days' work leaned on help.`)
   if (week >= 4 && cold === 0) why.push('No cold evidence yet: checkpoints and re-solves supply it.')

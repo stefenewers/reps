@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import CodeEditor from '@/components/code-editor'
 import Markdown from '@/components/markdown'
@@ -33,7 +34,7 @@ const unkv = (o: Record<string, string> | undefined, sep: string) =>
 /** One reusable workspace for every applied case: ticket and evidence on the left, the work on the right, then the rubric. */
 export default function CaseWorkspace({ caseId, forceMode, onSaved }: { caseId: string; forceMode?: 'independent'; onSaved?: (passed: boolean) => void }) {
   const c = CASE_BY_ID[caseId]
-  if (!c) return <p className="text-[14px]">Unknown case. <Link className="underline" href="/interview">Back to the interview library</Link></p>
+  if (!c) notFound()
   if (c.worked) return <WorkedView c={c} />
   return <Workspace key={c.id} c={c} forceMode={forceMode} onSaved={onSaved} />
 }
@@ -47,7 +48,8 @@ function Workspace({ c, forceMode, onSaved }: { c: AppliedCase; forceMode?: 'ind
   const editable = (c.files ?? []).filter((f) => f.editable)
   const visibleFiles = (c.files ?? []).filter((f) => !f.hidden)
   const [mode, setMode] = useState<'guided' | 'independent'>(forceMode ?? d.mode ?? 'independent')
-  const [started, setStarted] = useState(Boolean(d.startedAt))
+  // Inside a timed mock the mock's clock is already running: no second start screen.
+  const [started, setStarted] = useState(Boolean(d.startedAt) || Boolean(forceMode))
   const [elapsed, setElapsed] = useState(d.elapsedSec ?? 0)
   const [paused, setPaused] = useState(false)
   const [files, setFiles] = useState<Record<string, string>>(() => ({ ...Object.fromEntries(editable.map((f) => [f.path, f.text])), ...(d.files ?? {}) }))
@@ -199,7 +201,7 @@ function Workspace({ c, forceMode, onSaved }: { c: AppliedCase; forceMode?: 'ind
 
   return (
     <div className="flex flex-col gap-4" data-testid="case-workspace" data-case={c.id}>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${forceMode ? '' : 'sticky top-0 z-10 -mx-2 bg-canvas/95 px-2 py-2 backdrop-blur-sm'}`}>
         <h1 className="min-w-0 text-[18px] font-semibold">
           {c.code} · {c.title}
         </h1>

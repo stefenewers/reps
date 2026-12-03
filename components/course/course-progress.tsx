@@ -6,13 +6,14 @@ import { useMemo } from 'react'
 import { WEEK_STATUS_LABEL } from '@/components/course/course-cards'
 import ReadinessReport from '@/components/course/readiness-report'
 import AppliedEvidence from '@/components/course/applied-evidence'
+import AppliedReadinessCard from '@/components/applied/applied-readiness-card'
 import TrainingFlame from '@/components/course/training-flame'
 import { IconArrowRight, IconCheck, IconRepair } from '@/components/icons'
 import Ring from '@/components/ring'
 import { useReps } from '@/components/reps-provider'
 import { useCourseDay } from '@/components/use-course-day'
 import { COURSE_START, COURSE_TARGET, courseWeekOf, dailyTargetOn, dayType, PHASE_LABEL, phaseOf, weekDates } from '@/data/course/calendar'
-import { isSprintUnit, SPRINT_START } from '@/data/course/sprint'
+import { CAREER_FROM, isSprintUnit, SPRINT_START } from '@/data/course/sprint'
 import { sprintRoad } from '@/components/course/sprint-road'
 import { LABS } from '@/data/course/lessons'
 import { motivate } from '@/data/course/motivation'
@@ -189,7 +190,9 @@ export default function CourseProgress() {
   return (
     <div className="flex flex-col gap-14" data-testid="course-progress">
       {/* WHAT YOU CAN DO: interview readiness by domain, with reasons */}
-      <div className="deck relative -mt-24 p-5 sm:p-7">
+      <div className="deck relative -mt-24 flex flex-col gap-6 p-5 sm:p-7">
+        {today >= CAREER_FROM && <AppliedReadinessCard />}
+        {today >= CAREER_FROM && <h2 className="section-title -mb-2">The SWE lane (secondary)</h2>}
         <ReadinessReport />
       </div>
 
@@ -282,7 +285,7 @@ export default function CourseProgress() {
                   {data.ready} of {data.units.length} units cleared
                 </p>
                 <p className="text-muted">
-                  {road ? (road.left ? `Sprint: ${road.left} must-know reps and checkpoint passes left` : 'The must-know list is done') : `Week ${current} of 14 · ${weeksComplete} complete`}
+                  {road ? (road.left ? `${today >= CAREER_FROM ? 'SWE lane' : 'Sprint'}: ${road.left} must-know reps and checkpoint passes left` : 'The must-know list is done') : `Week ${current} of 14 · ${weeksComplete} complete`}
                 </p>
               </div>
             </div>
@@ -382,7 +385,7 @@ export default function CourseProgress() {
                   {k.complete ? (
                     <p className="mt-3 text-[13px] text-ink-2">{motivate('week-complete', { week: w.number, weekDone: k.output.done }).text}</p>
                   ) : (
-                    w.number < current && (
+                    w.number < current && today < SPRINT_START && (
                       <Link href="/" className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-ink hover:underline">
                         Return to today&apos;s recovery plan <IconArrowRight size={12} />
                       </Link>
@@ -475,7 +478,7 @@ export default function CourseProgress() {
         {(
           [
             ['Core SWE builds', swe],
-            ['Applied Engineering builds', ai]
+            ['Applied AI builds', ai]
           ] as const
         ).map(([label, list]) => (
           <div key={label} className="mt-5">

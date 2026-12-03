@@ -20,7 +20,7 @@ export default async function LabPage({ params }: { params: Promise<{ id: string
     <main className="flex-1 bg-canvas">
       <LearnHero
         kind="Lab"
-        crumbs={[{ href: '/plan', label: `Week ${lab.week}` }]}
+        crumbs={[{ href: '/learn#builds', label: 'Builds' }]}
         title={lab.title}
         sub="A small, real program. Design it, build it against acceptance tests, change it when the requirements move, then review it."
         meta={

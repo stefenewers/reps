@@ -1,5 +1,6 @@
 'use client'
 
+import { CAREER_FROM } from '@/data/course/sprint'
 import { useMemo } from 'react'
 import { useReps } from '@/components/reps-provider'
 import { SECTION_BY_ID } from '@/data/course'
@@ -43,6 +44,8 @@ export function useMockGate(): { gated: boolean; prep?: boolean; grade: Transfer
     // whatever Week 13 says. Mocks from mocksFromFor, on ready units only.
     const input = { attempts, entries, mastery, labStates: Object.fromEntries(LABS.map((l) => [l.id, repo.state<LabState>(labKey(l.id))])), exercises: EXERCISE_BY_ID, sections: SECTION_BY_ID }
     const mocksFrom = mocksFromFor(input)
+    // From Dec 3 (the career plan): the SWE coding mocks are secondary practice, open whenever you want them.
+    if (today >= CAREER_FROM) return { gated: false, grade: t.grade, allowed: MOCKS.length, done, canStart: () => true, note: '' }
     if (today >= prepStartFor(input)) {
       const open = MOCKS.filter((m) => prepMockAllowed(today, m.id, course.statuses, mocksFrom)).map((m) => m.id)
       return {

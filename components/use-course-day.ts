@@ -98,7 +98,7 @@ export function useCourseDay() {
       mocksDone: program.mocks.completed,
       today,
       // From the Sprint, "behind" is the sprint plan's own measure (the calendar weeks no longer order the work).
-      sprintBehind: overlay && phase !== 'career' ? sprintPlanAsOf(today, { attempts, entries, mastery, labStates, exercises: EXERCISE_BY_ID, sections: SECTION_BY_ID, review: reviews, doubleDays }).behindBy : undefined
+      sprintBehind: phase === 'career' ? 0 : overlay ? sprintPlanAsOf(today, { attempts, entries, mastery, labStates, exercises: EXERCISE_BY_ID, sections: SECTION_BY_ID, review: reviews, doubleDays }).behindBy : undefined
     })
     return {
       phase,

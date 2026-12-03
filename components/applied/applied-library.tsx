@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useReps } from '@/components/reps-provider'
-import { APPLIED_UNITS, CASES, MOCKS, WORKED_CASES } from '@/data/applied'
+import { CASES, MOCKS, WORKED_CASES } from '@/data/applied'
 import type { CaseKind, CaseState } from '@/data/applied/types'
 import { appliedReadiness, milestoneStatus } from '@/lib/applied/readiness'
 import { caseKey, caseStatus, mockKey } from '@/lib/applied/score'
@@ -20,7 +20,7 @@ export default function AppliedLibrary() {
   const st = (id: string) => caseStatus(repo.state<CaseState>(caseKey(id)))
 
   return (
-    <section className="mx-auto w-full max-w-[1180px] px-5 py-8 sm:px-8" data-testid="applied-library" aria-labelledby="applied-h">
+    <section className="deck mb-10 p-5 sm:p-7" data-testid="applied-library" aria-labelledby="applied-h">
       <h2 id="applied-h" className="section-title">
         Product and support engineering
       </h2>
@@ -126,31 +126,13 @@ export default function AppliedLibrary() {
         })}
       </div>
 
-      <div className="mt-6" data-testid="applied-units">
-        <h3 className="text-[15px] font-semibold">The pathway</h3>
-        <ul className="mt-1 grid gap-1 text-[13px] md:grid-cols-2">
-          {units.map((u) => (
-            <li key={u.unitId}>
-              <b>
-                {u.code} {u.title}
-              </b>
-              : {u.level} · lessons {u.lessons.done}/{u.lessons.total} · reps {u.reps.done}/{u.reps.total} · cases passed cold {u.cases.independent}/{u.cases.total}
-              {APPLIED_UNITS.find((x) => x.id === u.unitId)?.lessonIds[0] ? (
-                <>
-                  {' '}
-                  ·{' '}
-                  <Link className="underline" href={`/learn/${APPLIED_UNITS.find((x) => x.id === u.unitId)!.lessonIds[0]}`}>
-                    start
-                  </Link>
-                </>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-[12.5px] text-muted">
-          A real localhost lab (FastAPI, SQLite, a browser fetch, pytest) lives in the repository at <code>labs/parcel-api/</code>: follow its README on your machine.
-        </p>
-      </div>
+      <p className="mt-6 text-[12.5px] text-muted" data-testid="applied-units">
+        The lessons and practice for each unit are in{' '}
+        <Link className="underline" href="/learn#applied-pathway">
+          Learn
+        </Link>
+        . A real localhost lab (FastAPI, SQLite, a browser fetch, pytest) lives in the repository at <code>labs/parcel-api/</code>: follow its README on your machine.
+      </p>
     </section>
   )
 }

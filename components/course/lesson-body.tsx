@@ -117,7 +117,7 @@ export default function LessonBody({ lesson, next }: { lesson: Lesson; next?: { 
           <p className="eyebrow text-learn">Up next</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {next.map((n, i) => (
-              <Link key={n.href} href={n.href} className={`btn btn-lg ${i === 0 ? 'btn-accent' : ''}`}>
+              <Link key={n.href} href={n.href} className={`btn btn-lg max-w-full !h-auto min-h-[44px] whitespace-normal text-left ${i === 0 ? 'btn-accent' : ''}`}>
                 {n.label} <IconArrowRight size={14} />
               </Link>
             ))}

@@ -18,13 +18,14 @@ const bundle = JSON.parse(readFileSync('lib/course/__fixtures__/progress-nov16.j
 const base = { ...exportInput(bundle), review: bundle.review_queue }
 const withState = (st: Record<string, unknown>) => ({ ...base, state: (k: string) => st[k] })
 
-test('career plan: Dec 2 and earlier keep their phase; Dec 3 is the career plan even with the Sprint unfinished', () => {
+test('career plan: Dec 2 and earlier keep their phase; Dec 3 is a reset day and Dec 4 the first career day, even with the Sprint unfinished', () => {
   assert.notEqual(phaseFor('2026-12-02', base), 'career')
   assert.equal(phaseFor('2026-12-03', base), 'career')
   // The fixture is the Nov 16 export: most of the Sprint is not done, yet the applied lane is open.
-  const dec3 = careerDayOn('2026-12-03', withState({}))!
-  assert.ok(dec3, 'a career day on Dec 3')
-  assert.equal(dec3.light, false)
+  assert.equal(careerDayOn('2026-12-03', withState({})), undefined, 'Dec 3 is a reset day: nothing due')
+  const dec4 = careerDayOn('2026-12-04', withState({}))!
+  assert.ok(dec4, 'a career day on Dec 4')
+  assert.equal(dec4.light, false)
 })
 
 test('career calendar: Sundays and holidays rest; Dec 18–Jan 18 light; full days from Jan 19; nothing after Feb 28', () => {

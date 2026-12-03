@@ -74,6 +74,8 @@ export const SPRINT_DOUBLE_DAYS: { date: string; makesUp: string }[] = [{ date: 
 
 /** Prep rest on top of Sundays. Saturdays are Prep training days (format practice rotates Mon–Sat). */
 export const PREP_REST: { date: string; label: string }[] = [
+  // Dec 3: a reset day after the plan change; the product/support plan starts Dec 4 (asked on Dec 3).
+  { date: '2026-12-03', label: 'Reset day' },
   { date: '2026-12-24', label: 'Christmas Eve' },
   { date: '2026-12-25', label: 'Christmas Day' },
   { date: '2026-12-26', label: 'Boxing Day' },
@@ -253,7 +255,7 @@ export const BIG_TECH_PACK = [
   'w12-matrix-tries',
   'w6-fast-slow',
 ] as const
-export const BIG_TECH_LABEL = 'Big-tech level-up (small doses from Dec 18, full from Jan 19)'
+export const BIG_TECH_LABEL = 'Big-tech units (SWE lane)'
 
 /** Weak and sprint-relevant skills: their review items come right after `shaky` ones. */
 export const SPRINT_SKILLS = ['sorting', 'tuples', 'complement', 'grouping_key', 'sequence_start', 'heap_push_pop', 'sort_key', 'prefix_suffix', 'two_pointer', 'hash_reasoning', 'frequency_map', 'index_map']

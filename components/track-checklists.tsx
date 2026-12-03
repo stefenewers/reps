@@ -29,7 +29,7 @@ export function DesignTrack() {
       </div>
       <p className="mt-1 max-w-[640px] text-[13.5px] text-muted">
         {overlay
-          ? 'Optional, any time. The Sprint’s Design-a-class unit and the bank-system and in-memory-database builds already cover LRU caches, rate limiters and key-value stores; the rest suits Prep. The bar for SWE I is clean classes, a sensible data model and depth on your own work.'
+          ? 'Optional, any time. The Sprint’s Design-a-class unit and the bank-system and in-memory-database builds already cover LRU caches, rate limiters and key-value stores; the rest suits the SWE lane’s later weeks. The bar for SWE I is clean classes, a sensible data model and depth on your own work.'
           : 'One item for most Mondays from week 3. The bar for SWE I is clean classes, a sensible data model and depth on your own work.'}
       </p>
       <ul className="card mt-4 divide-y divide-line px-4">

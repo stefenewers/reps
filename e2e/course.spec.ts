@@ -204,18 +204,18 @@ test('the primary action starts learning first, then required labs when the rep 
   await expect(page.getByTestId('training-flame')).not.toHaveAttribute('data-flame', 'blaze')
 })
 
-test('Saturday shows open work as optional, and February is still Prep: training runs to the Feb 28 cutoff', async ({ page }) => {
+test('Saturday shows open work as optional, and February is the career plan: training runs to the Feb 28 offer goal', async ({ page }) => {
   await at(page, '2026-10-31T12:00:00-04:00')
   await page.goto('/')
   await expect(page.getByTestId('course-today')).toHaveAttribute('data-day', 'recovery')
   await expect(page.getByTestId('course-today')).toContainText('Open work, if you choose')
   await expect(page.getByTestId('course-today')).not.toContainText('Nothing owed')
-  // The 14-week course would show its February verdict page here; from the Sprint, Prep runs on to the Feb 28 cutoff.
+  // The 14-week course would show its February verdict page here; from Dec 3 the career plan runs on to the Feb 28 offer goal.
   await at(page, '2027-02-01T12:00:00-05:00')
   await page.goto('/')
   await expect(page.getByTestId('course-finished')).toHaveCount(0)
-  await expect(page.getByTestId('prep-panel')).toBeVisible()
-  await expect(page.getByTestId('days-to-goal')).toContainText('Feb 28 cutoff')
+  await expect(page.getByTestId('course-today')).toHaveAttribute('data-phase', 'career')
+  await expect(page.getByTestId('career-panel')).toBeVisible()
 })
 
 test('every interactive concept loads, steps and resets on a 390px screen with reduced motion', async ({ page }) => {
@@ -320,25 +320,22 @@ test('lab design, build evidence, change evidence and review combine into persis
   await expect(page.getByTestId('today-contract')).toContainText('0 / 10')
 })
 
-test('mocks: the Week 14 route still gates them before Prep; from Dec 1 Prep opens interview mode, mocks from Dec 7 on ready units only', async ({ page }) => {
+test('mocks: the Week 14 route still gates them before Prep; from Dec 3 the career plan opens the SWE mocks', async ({ page }) => {
   // Before Prep (the Sprint): the old readiness policy, closed without transfer evidence.
   await at(page, '2026-11-20T12:00:00-05:00')
   await page.goto('/interview')
   await expect(page.getByTestId('mock-gate')).toContainText('Transfer grade: red')
   await page.goto(`/interview/${MOCKS[0].id}`)
   await expect(page.getByTestId('mock-locked-page')).toBeVisible()
-  // Prep (Dec 1 on): interview mode is open whatever Week 13 says; before Dec 7, and on units not ready, mocks stay closed.
+  // The career plan (Dec 3 on): product/support first, and the SWE coding mocks are open as practice.
   for (const date of ['2026-12-04T12:00:00-05:00', '2027-01-25T12:00:00-05:00']) {
     await at(page, date)
     await page.goto('/interview')
-    await expect(page.getByTestId('prep-mocks')).toBeVisible()
-    await expect(page.getByTestId('mock-gate')).not.toContainText('Transfer grade')
+    await expect(page.getByTestId('applied-library')).toBeVisible()
+    await expect(page.getByTestId('mock-gate')).toHaveCount(0)
     await page.goto(`/interview/${MOCKS[0].id}`)
-    await expect(page.getByTestId('mock-locked-page')).toBeVisible()
+    await expect(page.getByTestId('mock-locked-page')).toHaveCount(0)
   }
-  await at(page, '2026-12-04T12:00:00-05:00')
-  await page.goto('/interview')
-  await expect(page.getByTestId('mock-gate')).toContainText('mocks open on Dec 7')
 })
 
 test('a malformed progress file is rejected visibly and leaves saved progress intact', async ({ page }) => {
@@ -556,9 +553,9 @@ test('the Learn library: every track is findable, each lesson says its week and 
   await page.goto('/learn')
   const tracks = page.getByTestId('learn-tracks')
   await expect(tracks).toContainText('Core SWE')
-  await expect(tracks).toContainText('Applied Engineering')
+  await expect(tracks).toContainText('Applied AI')
   await expect(tracks).toContainText('System Design')
-  // Applied Engineering: the eval lesson, its week, length, and the builds that use it.
+  // Applied AI: the eval lesson, its week, length, and the builds that use it.
   const evals = page.getByTestId('learn-applied').locator('[data-lesson="ae-evals"]')
   await expect(evals).toContainText('Week 12 · ahead')
   await expect(evals).toContainText('min')
@@ -571,7 +568,7 @@ test('the Learn library: every track is findable, each lesson says its week and 
   await expect(page.getByRole('button', { name: 'Mark learning step complete' })).toBeEnabled()
   // Progress evidence leads back to the library.
   await page.goto('/progress')
-  await page.getByRole('link', { name: /Browse the Applied Engineering lessons/ }).click()
+  await page.getByRole('link', { name: /Browse the Applied AI lessons/ }).click()
   await expect(page).toHaveURL(/\/learn#applied$/)
 })
 
@@ -598,14 +595,14 @@ test('the Sprint from Nov 16: Today says Sprint with a number, starts with slidi
   await expect(page.getByTestId('road-next')).toContainText('Sliding windows')
   // The whole page reads the Sprint: the road is the sprint list, the countdown is the offer goal, readiness is interview readiness.
   await expect(page.getByTestId('sprint-trail')).toBeVisible()
-  await expect(page.getByTestId('road-mini')).not.toContainText('Recursion')
+  await expect(page.getByTestId('road-mini')).not.toContainText('Backtracking')
   await expect(page.getByTestId('road-mini')).not.toContainText('677')
-  await expect(page.getByTestId('days-to-goal')).toContainText('Jan 31 offer goal')
+  await expect(page.getByTestId('days-to-goal')).toContainText('Apr 30 offer goal')
   await expect(page.getByTestId('readiness-card')).toContainText('Interview readiness')
   await expect(page.getByTestId('readiness-card')).not.toContainText('Week 13')
   await page.goto('/plan')
   await expect(page.getByTestId('road-sprint-note')).toContainText('Sliding windows')
-  await expect(page.getByTestId('bigtech-pack')).toContainText('Big-tech level-up')
+  await expect(page.getByTestId('bigtech-pack')).toContainText('Big-tech units')
   await expect(page.getByTestId('sprint-road')).not.toContainText('Fourteen weeks')
   await page.goto('/learn')
   await expect(page.locator('[data-place="sprint"]').first()).toBeVisible()

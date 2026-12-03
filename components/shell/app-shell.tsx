@@ -23,14 +23,15 @@ import { SPRINT_END_LABEL } from '@/data/course/sprint'
 
 type Item = { href: string; label: string; short?: string; icon: (p: { size?: number }) => ReactNode; match: (p: string) => boolean }
 
+// Ordered by the current plan: the day, the interview cases and mocks, the learning pathway, then progress.
 const PRIMARY: Item[] = [
   { href: '/', label: 'Today', icon: IconHome, match: (p) => p === '/' || p.startsWith('/rep') },
-  { href: '/plan', label: 'Road to Ready', short: 'Road', icon: IconRoad, match: (p) => p.startsWith('/plan') },
-  { href: '/progress', label: 'Progress', icon: IconChart, match: (p) => p.startsWith('/progress') },
+  { href: '/interview', label: 'Interview', icon: IconMic, match: (p) => p.startsWith('/interview') || p.startsWith('/case') || p.startsWith('/assessment') },
   { href: '/learn', label: 'Learn', icon: IconBook, match: (p) => p.startsWith('/learn') || p.startsWith('/example') || p.startsWith('/lab') },
-  { href: '/interview', label: 'Interview', icon: IconMic, match: (p) => p.startsWith('/interview') }
+  { href: '/progress', label: 'Progress', icon: IconChart, match: (p) => p.startsWith('/progress') }
 ]
 const LIBRARY: Item[] = [
+  { href: '/plan', label: 'SWE road', short: 'Road', icon: IconRoad, match: (p) => p.startsWith('/plan') },
   { href: '/skills', label: 'Skills', icon: IconTarget, match: (p) => p.startsWith('/skills') },
   { href: '/problems', label: 'Problems', icon: IconGrid, match: (p) => p.startsWith('/problems') },
   { href: '/log', label: 'Solve log', icon: IconLog, match: (p) => p.startsWith('/log') }
@@ -70,7 +71,7 @@ function TargetChip({ dark = false }: { dark?: boolean }) {
       data-testid="interview-target-chip"
       title={`${INTERVIEW_TARGET.role}: ${INTERVIEW_TARGET.company}, about ${INTERVIEW_TARGET.rounds} rounds of ${INTERVIEW_TARGET.minutes} minutes, in ${INTERVIEW_TARGET.language}`}
       aria-label={`Interview target: ${INTERVIEW_TARGET.role}, ${INTERVIEW_TARGET.company}, about ${INTERVIEW_TARGET.rounds} rounds of ${INTERVIEW_TARGET.minutes} minutes in ${INTERVIEW_TARGET.language}`}
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] ${dark ? 'bg-shell-2 text-shell-ink hover:bg-shell-3' : 'bg-surface-2 text-ink-2 hover:bg-surface-3'}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] ${dark ? 'bg-shell-2 text-shell-ink hover:bg-shell-3' : 'bg-surface-2 text-ink-2 hover:bg-surface-3'}`}
     >
       <span className="font-semibold">{INTERVIEW_TARGET.chip.full[0]}</span>
       <span aria-hidden="true" className="opacity-50">
@@ -178,7 +179,7 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
 }
 
 function TabBar({ pathname, onMore, moreOpen }: { pathname: string; onMore: () => void; moreOpen: boolean }) {
-  const tabs = PRIMARY.filter((t) => t.href !== '/learn')
+  const tabs = PRIMARY
   return (
     <nav
       aria-label="Tabs"
@@ -206,7 +207,7 @@ function TabBar({ pathname, onMore, moreOpen }: { pathname: string; onMore: () =
             type="button"
             onClick={onMore}
             aria-expanded={moreOpen}
-            className={`flex h-[60px] w-full flex-col items-center justify-center gap-1 text-[11px] ${moreOpen || [...LIBRARY, PRIMARY[3]].some((n) => n.match(pathname)) ? 'font-semibold text-accent' : 'text-muted'}`}
+            className={`flex h-[60px] w-full flex-col items-center justify-center gap-1 text-[11px] ${moreOpen || LIBRARY.some((n) => n.match(pathname)) ? 'font-semibold text-accent' : 'text-muted'}`}
           >
             <IconGrid size={19} />
             More
@@ -229,7 +230,7 @@ function MoreSheet({ pathname, onClose }: { pathname: string; onClose: () => voi
           </button>
         </div>
         <ul className="mt-3 grid grid-cols-2 gap-2">
-          {[PRIMARY[3], ...LIBRARY].map((n) => {
+          {LIBRARY.map((n) => {
             const Icon = n.icon
             return (
               <li key={n.href}>
@@ -264,7 +265,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   // The public demo and sign-in have their own minimal chrome.
   if (pathname.startsWith('/demo') || pathname.startsWith('/sign-in')) return <div className="flex flex-1 flex-col">{children}</div>
   // Focus surfaces: the rep workspace and a mock in progress.
-  const focus = pathname.startsWith('/rep/') || /^\/interview\/[^/]+/.test(pathname)
+  const focus = pathname.startsWith('/rep/') || /^\/(interview|case|case-mock|assessment)\/[^/]+/.test(pathname)
   return (
     <div className={`flex min-h-full flex-1 flex-col ${focus ? 'lg:pl-[72px]' : 'lg:pl-[232px]'}`} data-shell={focus ? 'focus' : 'full'}>
       <Sidebar pathname={pathname} rail={focus} />

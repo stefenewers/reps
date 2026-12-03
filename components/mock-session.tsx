@@ -1,5 +1,6 @@
 'use client'
 
+import { notFound } from 'next/navigation'
 import '@/components/rep/focus.css'
 
 import dynamic from 'next/dynamic'
@@ -41,7 +42,7 @@ interface ProblemState {
 
 export default function MockSession({ mockId }: { mockId: string }) {
   const mock = MOCKS.find((m) => m.id === mockId)
-  if (!mock) return <main className="mx-auto max-w-[720px] flex-1 px-5 py-16 text-muted">Unknown mock.</main>
+  if (!mock) notFound()
   return <GatedMock mock={mock} />
 }
 
@@ -348,13 +349,13 @@ export function MockRunner({ mock, options = {} }: { mock: Pick<(typeof MOCKS)[n
           {mm}:{ss}
         </span>
         <button type="button" className="btn mock-end" onClick={() => void finish()}>
-          End interview
+          {prefix === 'assessment' ? 'End assessment' : 'End interview'}
         </button>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <section className="mock-problem flex flex-col gap-5 overflow-y-auto px-6 py-6 lg:w-[38%] lg:shrink-0 lg:px-8">
-          <h1 className="font-display text-[30px] font-semibold leading-tight tracking-tight">{ex.title}</h1>
+          <h1 className="font-display text-[30px] font-semibold leading-tight tracking-tight">{prefix === 'assessment' ? `Problem ${active + 1}` : ex.title}</h1>
           <Markdown text={ex.prompt} />
           {ex.examples && ex.examples.length > 0 && (
             <ol className="flex flex-col gap-2">

@@ -113,6 +113,7 @@ export default function ProblemsView() {
 
 function TargetCard({ state, missing }: { state: TargetState; missing: string[] }) {
   const { target } = state
+  const { today } = useReps()
   const next = state.nextRep ? EXERCISE_BY_ID[state.nextRep] : undefined
   const done = state.resolves.filter((r) => r.doneOn).length
   const status = state.first === 'unaided' ? 'Solved unaided' : state.first === 'aided' ? 'Solved with help' : state.ready ? 'Ready to attempt' : `${state.readyCount} of ${state.total} blocks ready`
@@ -176,7 +177,7 @@ function TargetCard({ state, missing }: { state: TargetState; missing: string[] 
       {state.first !== null && (
         <p className="num mt-3 text-[12.5px] text-muted">
           Re-solves {done} of {state.resolves.length || 3}
-          {state.nextReview ? ` · next ${shortDate(state.nextReview)}` : done && done === state.resolves.length ? ' · all done' : ''}
+          {state.nextReview ? (state.nextReview < today ? ` · re-solve overdue (since ${shortDate(state.nextReview)})` : state.nextReview === today ? ' · re-solve due today' : ` · next ${shortDate(state.nextReview)}`) : done && done === state.resolves.length ? ' · all done' : ''}
         </p>
       )}
 

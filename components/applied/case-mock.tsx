@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import CaseWorkspace from '@/components/applied/case-workspace'
 import { useReps } from '@/components/reps-provider'
@@ -42,7 +43,7 @@ export default function CaseMock({ mockId }: { mockId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished])
 
-  if (!mock) return <p>Unknown mock. <Link className="underline" href="/interview">Back to the interview library</Link></p>
+  if (!mock) notFound()
   const done = index >= mock.caseIds.length
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
@@ -89,7 +90,7 @@ export default function CaseMock({ mockId }: { mockId: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="num text-[14px] font-semibold" data-testid="case-mock-clock">
+      <p className="num sticky top-0 z-10 -mx-2 bg-canvas/95 px-2 py-2 text-[14px] font-semibold backdrop-blur-sm" data-testid="case-mock-clock">
         {mock.title} · case {index + 1} of {mock.caseIds.length} · {fmt(elapsed)} / {mock.minutes}:00
       </p>
       <CaseWorkspace

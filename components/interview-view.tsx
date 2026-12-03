@@ -1,7 +1,7 @@
 'use client'
 
 import AppliedLibrary from '@/components/applied/applied-library'
-import { SPRINT_START } from '@/data/course/sprint'
+import { CAREER_FROM, SPRINT_START } from '@/data/course/sprint'
 import Link from 'next/link'
 import { GlyphTerminal, GlyphTimer } from '@/components/concept-icons'
 import { InterviewTargetFull } from '@/components/interview-target'
@@ -43,10 +43,14 @@ export default function InterviewView() {
         mood="night"
         eyebrow="Interview Mode"
         title="The scaffolding comes off."
-        sub="Rehearsal for the real thing: 45 minutes in a focused room with a timer, a plain editor, your own tests and no assistance. Review happens afterward."
+        sub={
+          today >= CAREER_FROM
+            ? 'Rehearsal for the real thing. Product and support engineering first: cases, worked interviews and timed mocks. SWE coding mocks are below.'
+            : 'Rehearsal for the real thing: 45 minutes in a focused room with a timer, a plain editor, your own tests and no assistance. Review happens afterward.'
+        }
         deck
         aside={
-          gate.gated ? (
+          gate.gated && today < CAREER_FROM ? (
             <div className="glass flex items-center gap-3 self-start rounded-2xl px-4 py-3">
               <span aria-hidden="true" className="size-3 rounded-full" style={{ background: GRADE_COLOR[gate.grade] }} />
               <div className="leading-tight">
@@ -59,8 +63,8 @@ export default function InterviewView() {
           ) : undefined
         }
       />
-      <AppliedLibrary />
       <div className="relative mx-auto -mt-24 w-full max-w-[1180px] px-5 pb-28 sm:px-8">
+      {today >= CAREER_FROM && <AppliedLibrary />}
       {gate.prep && (
         <section aria-labelledby="prep-h" className="deck p-5 sm:p-7" data-testid="prep-mocks">
           <h2 id="prep-h" className="section-title">
@@ -108,7 +112,7 @@ export default function InterviewView() {
         </section>
       )}
 
-      <h2 className={`section-title ${gate.gated ? 'mt-12' : ''}`}>Mock interviews</h2>
+      <h2 className={`section-title ${gate.gated ? 'mt-12' : ''}`}>{today >= CAREER_FROM ? 'SWE coding mocks (secondary)' : 'Mock interviews'}</h2>
       <ul className="mt-4 grid gap-4 sm:grid-cols-2">
         {MOCKS.map((m) => {
           const past = results.filter((r) => r.mockId === m.id && r.completedAt)
@@ -145,9 +149,11 @@ export default function InterviewView() {
         })}
       </ul>
 
-      <div className="mt-12">
-        <InterviewTargetFull />
-      </div>
+      {today < CAREER_FROM && (
+        <div className="mt-12">
+          <InterviewTargetFull />
+        </div>
+      )}
 
       {cold.length > 0 && (
         <section className="mt-12">
@@ -190,6 +196,12 @@ export default function InterviewView() {
             ))}
           </ul>
         </section>
+      )}
+      {/* From Dec 3 the SWE I target is the secondary lane: its format card sits after the SWE practice, not before it. */}
+      {today >= CAREER_FROM && (
+        <div className="mt-12" data-testid="swe-target">
+          <InterviewTargetFull />
+        </div>
       )}
       <MockLog />
       <DesignTrack />

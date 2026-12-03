@@ -6,9 +6,9 @@ import { LESSON_BY_ID } from '@/data/course/lessons'
 export default function AppliedPathway() {
   return (
     <section id="applied-pathway" aria-labelledby="applied-pathway-h" className="scroll-mt-20" data-testid="applied-pathway">
-      <h3 id="applied-pathway-h" className="text-[18px] font-semibold tracking-tight text-ink">
-        Product and support engineering pathway
-      </h3>
+      <h2 id="applied-pathway-h" className="section-title">
+        Product and support engineering
+      </h2>
       <p className="mt-1 max-w-[760px] text-[13.5px] text-muted">
         The primary lane from Dec 3, in order. Every unit works offline: the lessons teach it, the links are optional extra material, the practice reps make it automatic, and the cases test it the way interviews do.
       </p>

@@ -9,8 +9,8 @@ async function at(page: Page, iso: string) {
 
 const noHorizontalScroll = async (page: Page) => page.evaluate(() => document.scrollingElement!.scrollWidth <= window.innerWidth + 1)
 
-test('Dec 3: Today leads with the applied block, then the SWE lane, a story and the job search', async ({ page }) => {
-  await at(page, '2026-12-03T09:30:00-05:00')
+test('Dec 4: Today leads with the applied block, then the SWE lane, a story and the job search', async ({ page }) => {
+  await at(page, '2026-12-04T09:30:00-05:00')
   await page.goto('/')
   const panel = page.getByTestId('career-panel')
   await expect(panel).toBeVisible()
@@ -92,4 +92,14 @@ test('phone width: Today, a case, Interview and Learn never scroll sideways', as
   await page.getByTestId('case-begin').click()
   await expect(page.getByTestId('case-workspace')).toBeVisible()
   expect(await noHorizontalScroll(page), 'case workspace').toBe(true)
+})
+
+test('Dec 3 is a reset day: nothing due, but the first day is open as an optional head start', async ({ page }) => {
+  await at(page, '2026-12-03T15:00:00-05:00')
+  await page.goto('/')
+  await expect(page.getByTestId('course-today')).toHaveAttribute('data-optional', 'true')
+  await expect(page.getByTestId('rest-title')).toHaveText('Nothing due today.')
+  await expect(page.getByTestId('career-panel')).toBeVisible()
+  await expect(page.getByTestId('finish-line')).toContainText('Optional head start')
+  await expect(page.getByTestId('training-start')).toContainText('Start early')
 })

@@ -1,6 +1,6 @@
 'use client'
 
-import { MOCKS_FROM_LABEL, SPRINT_START } from '@/data/course/sprint'
+import { CAREER_FROM, MOCKS_FROM_LABEL, SPRINT_START } from '@/data/course/sprint'
 import { useMemo, useState } from 'react'
 import { useReps } from '@/components/reps-provider'
 import { shortDate } from '@/lib/dates'
@@ -115,7 +115,7 @@ export default function MockLog() {
         </ul>
       ) : (
         <p className="mt-3 text-[13.5px] text-muted">
-          {today >= SPRINT_START ? `No mocks logged yet. Mocks open ${MOCKS_FROM_LABEL}, on units you have passed.` : 'No mocks logged yet. The plan has none in week 1; record yourself for the first one in week 2.'}
+          {today >= CAREER_FROM ? 'No SWE mocks logged yet. They are open now: start one above when the SWE lane gives you a free hour.' : today >= SPRINT_START ? `No mocks logged yet. Mocks open ${MOCKS_FROM_LABEL}, on units you have passed.` : 'No mocks logged yet. The plan has none in week 1; record yourself for the first one in week 2.'}
         </p>
       )}
     </section>

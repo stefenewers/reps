@@ -6,6 +6,7 @@ import AppliedPathway from '@/components/applied/applied-pathway'
 import { IconArrowRight, IconBook, IconPlay } from '@/components/icons'
 import { demosForConcept } from '@/lib/demos'
 import { library, THREAD_LABEL } from '@/lib/course/library'
+import { APPLIED_UNITS } from '@/data/applied'
 
 export const metadata = { title: 'Learn' }
 
@@ -61,7 +62,14 @@ function LessonRow({ id, title, sub, week, minutes, labs }: { id: string; title:
  */
 export default function LearnIndex() {
   const lib = library()
+  const pathLessons = APPLIED_UNITS.reduce((n, u) => n + u.lessonIds.length, 0)
   const tracks = [
+    {
+      href: '#applied-pathway',
+      title: 'Product & support',
+      line: 'The primary lane: web systems, APIs, logs, SQL, unfamiliar code, tickets and product walk-throughs, in order.',
+      meta: `${APPLIED_UNITS.length} units · ${pathLessons} lessons`
+    },
     {
       href: '#core',
       title: THREAD_LABEL.core,
@@ -82,6 +90,7 @@ export default function LearnIndex() {
     }
   ]
   const jump = [
+    ['#applied-pathway', 'Product & support'],
     ['#core', THREAD_LABEL.core],
     ['#applied', THREAD_LABEL.applied],
     ['#design', THREAD_LABEL.design],
@@ -95,10 +104,10 @@ export default function LearnIndex() {
         kind="Library"
         crumbs={[{ href: '/', label: 'Today' }]}
         title="Learn"
-        sub="Everything Reps teaches, in one library. Browse anything, any time: reading ahead is fine and never counted. Today still decides what you train each day."
+        sub="Everything Reps teaches, in one library. Product and support engineering comes first; the SWE tracks follow. Browse anything, any time: reading ahead is fine and never counted. Today still decides what you train each day."
         meta={
           <>
-            <span className="rounded-full bg-white/70 px-2.5 py-1">{lib.foundations.length + lib.applied.length + lib.design.length} lessons</span>
+            <span className="rounded-full bg-white/70 px-2.5 py-1">{pathLessons + lib.foundations.length + lib.applied.length + lib.design.length} lessons</span>
             <span className="rounded-full bg-white/70 px-2.5 py-1">{lib.concepts.length} concept guides</span>
             <span className="rounded-full bg-white/70 px-2.5 py-1">{lib.demos.length} interactive demos</span>
             <span className="rounded-full bg-white/70 px-2.5 py-1">{lib.labs.length} builds</span>
@@ -106,9 +115,9 @@ export default function LearnIndex() {
         }
       />
       <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-14 px-5 pt-8 pb-24 sm:px-8">
-        {/* The three tracks, at a glance. */}
+        {/* The tracks, at a glance. */}
         <section aria-label="Tracks">
-          <ul className="grid gap-2 sm:gap-3 md:grid-cols-3" data-testid="learn-tracks">
+          <ul className="grid gap-2 sm:gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="learn-tracks">
             {tracks.map((t) => (
               <li key={t.href}>
                 <a
@@ -134,10 +143,12 @@ export default function LearnIndex() {
           </nav>
         </section>
 
+        {/* PRODUCT AND SUPPORT ENGINEERING (primary from Dec 3) */}
+        <AppliedPathway />
+
         {/* CORE SWE */}
         <div id="core" className="flex scroll-mt-20 flex-col gap-10">
           <h2 className="section-title">{THREAD_LABEL.core}</h2>
-          <AppliedPathway />
           <Section id="foundations" title="Foundations" sub="How programs hold state, and how to take a problem apart.">
             <ul className="mt-4 flex flex-col gap-2">
               {lib.foundations.map(({ lesson, week, labs }) => (

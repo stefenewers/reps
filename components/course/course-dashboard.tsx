@@ -1,5 +1,8 @@
 'use client'
 
+import CareerToday from '@/components/applied/career-today'
+import AppliedReadinessCard from '@/components/applied/applied-readiness-card'
+import { CAREER_FROM } from '@/data/course/sprint'
 import { goalOn, SPRINT_START } from '@/data/course/sprint'
 import Link from 'next/link'
 import { useMemo } from 'react'
@@ -37,6 +40,7 @@ function problemMeta(lc: number): LeetcodeItem | undefined {
  */
 export default function CourseDashboard({ preview = false }: { preview?: boolean }) {
   const { today, loaded } = useReps()
+  const career = today >= CAREER_FROM && !preview
   const pace = usePacing()
   // The course does not run on the 90-day calendar: training reads an empty day, and prescribes warm-ups from freshness.
   const day = useMemo<DayModule>(() => ({ date: today, short: '', title: '', focus: '', sections: [], capstones: [] }), [today])
@@ -65,15 +69,30 @@ export default function CourseDashboard({ preview = false }: { preview?: boolean
 
   return (
     <main className="relative flex-1 bg-canvas pb-32 lg:pb-16">
-      <CourseToday plan={plan} training={training} cd={cd} lcUrl={(lc) => problemMeta(lc)?.url} preview={preview} />
+      {career ? <CareerToday cd={cd} /> : <CourseToday plan={plan} training={training} cd={cd} lcUrl={(lc) => problemMeta(lc)?.url} preview={preview} />}
 
       <div className="mx-auto mt-16 w-full max-w-[1180px] px-5 sm:px-8">
-        {(today <= COURSE_END || today >= SPRINT_START) && (
+        {career && (
+          <>
+            <AppliedReadinessCard compact />
+            <p className="mt-3 text-[13px] text-muted" data-testid="goal-line">
+              {goal.label[0].toUpperCase() + goal.label.slice(1)}
+              {daysLeft ? `: ${daysLeft} days` : ''}. The SWE lane&apos;s readiness is on{' '}
+              <Link className="underline" href="/progress#readiness">
+                Progress
+              </Link>
+              .
+            </p>
+          </>
+        )}
+        {!career && (today <= COURSE_END || today >= SPRINT_START) && (
           <>
             <h2 className="section-title mb-5">This week</h2>
             <WeekCard cd={cd} />
           </>
         )}
+        {!career && (
+        <>
         <div className="mt-12 mb-5 flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="section-title">The bigger picture</h2>
           <p className="text-[13px] text-muted">
@@ -86,12 +105,15 @@ export default function CourseDashboard({ preview = false }: { preview?: boolean
         <div className="mt-5">
           <ReadinessCard cd={cd} />
         </div>
+        </>
+        )}
         {cd.week.number >= 13 && today < SPRINT_START && (
           <div className="mt-5">
             <InterviewCard cd={cd} />
           </div>
         )}
 
+        {!career && (
         <div id="leetcode" className="mt-12 scroll-mt-6 empty:hidden">
           <LeetcodeList items={listItems} heading={today >= SPRINT_START ? 'Outside re-solves (optional)' : 'Outside problems today'} />
           {today >= SPRINT_START && listItems.length > 0 && (
@@ -101,18 +123,24 @@ export default function CourseDashboard({ preview = false }: { preview?: boolean
             </p>
           )}
         </div>
+        )}
 
         <details className="group mt-12 border-t border-line pt-6" data-testid="more">
           <summary className="flex cursor-pointer list-none items-center gap-2 text-[13.5px] font-medium text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
             <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">
               ›
             </span>
-            More: session review, lessons, skills, progress file
+            More: {career ? 'outside re-solves, ' : ''}session review, lessons, skills, progress file
           </summary>
+          {career && listItems.length > 0 && (
+            <div className="mt-4">
+              <LeetcodeList items={listItems} heading="Outside re-solves (optional)" />
+            </div>
+          )}
           <SessionReviewCard training={training} />
           <div className="mt-6 flex flex-wrap gap-2">
             <Link href="/plan" className="btn btn-sm">
-              {today >= SPRINT_START ? 'Road to Ready' : 'Road to Ready: all 14 weeks'}
+              {career ? 'SWE lane: Road to Ready' : today >= SPRINT_START ? 'Road to Ready' : 'Road to Ready: all 14 weeks'}
             </Link>
             <Link href="/progress#readiness" className="btn btn-sm">
               Readiness report

@@ -21,7 +21,7 @@ export interface CareerPeriod {
 }
 
 export const CAREER_PERIODS: CareerPeriod[] = [
-  { from: '2026-12-03', to: '2026-12-06', label: 'First days: HTTP, APIs, the product', kind: 'full', applied: { concept: 30, reps: 30, case: 45, comms: 30 }, swe: 4, timedDays: [], search: 30 },
+  { from: '2026-12-04', to: '2026-12-06', label: 'First days: HTTP, APIs, the product', kind: 'full', applied: { concept: 30, reps: 30, case: 45, comms: 30 }, swe: 4, timedDays: [], search: 30 },
   { from: '2026-12-07', to: '2026-12-13', label: 'Interview week', kind: 'full', applied: { concept: 30, reps: 30, case: 60, comms: 30 }, swe: 6, timedDays: [2, 4], search: 30 },
   { from: '2026-12-14', to: '2026-12-17', label: 'Backend, debugging and data', kind: 'full', applied: { concept: 30, reps: 30, case: 60, comms: 30 }, swe: 6, timedDays: [2, 4], search: 30 },
   { from: '2026-12-18', to: '2027-01-03', label: 'Light days: one narrow case a day', kind: 'light', applied: { concept: 20, reps: 0, case: 30, comms: 10 }, swe: 3, timedDays: [3], search: 10 },

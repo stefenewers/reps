@@ -15,7 +15,7 @@ export const INTERVIEW_TARGET = {
   medium: 'shared editor',
   focus: 'Data structures & algorithms, plus light design and behavioral',
   /** Compact header chip, deliberately without a date. */
-  chip: { full: ['SWE I', 'New grad', 'Python'], compact: 'SWE I' },
+  chip: { full: ['Support eng', 'SWE I', 'Python'], compact: 'Support eng + SWE' },
 }
 
 /** The finish line. Rep and problem counts are training volume; this is the goal. */

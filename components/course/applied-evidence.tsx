@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useReps } from '@/components/reps-provider'
+import { SPRINT_START } from '@/data/course/sprint'
 import { taughtWeek, THREAD_LABEL } from '@/lib/course/library'
 import { CAPABILITIES, capabilityStatus, checksKey, type CapabilityStatus } from '@/data/course/applied'
 import { LAB_BY_ID, LESSON_BY_ID } from '@/data/course/lessons'
@@ -18,12 +19,12 @@ const STATUS: Record<CapabilityStatus, { label: string; tag: string; step: numbe
 }
 
 /**
- * Applied Engineering and junior system design evidence (docs/applied-engineering.md): what each capability
+ * Applied AI and junior system design evidence (docs/applied-engineering.md): what each capability
  * rests on, from real evidence only (a lesson read, its checks answered, a lab that uses it done).
  * Capability evidence, not a job-readiness score: no percentage, no "FDE ready".
  */
 export default function AppliedEvidence() {
-  const { repo, attempts } = useReps()
+  const { repo, attempts, today } = useReps()
   const evidence = {
     lessonDone: (id: string) => Boolean(repo.state(`lesson:${id}`)),
     checksDone: (id: string) => Boolean(repo.state<{ answeredOn?: string }>(checksKey(id))?.answeredOn) || !LESSON_BY_ID[id]?.checks?.length,
@@ -35,7 +36,7 @@ export default function AppliedEvidence() {
         Engineering beyond the problems
       </h2>
       <p className="mt-1 max-w-[760px] text-[13.5px] text-muted">
-        Applied Engineering and system design, from evidence: <b className="font-medium text-ink-2">learning</b> once its lesson is read,{' '}
+        Applied AI and system design, from evidence: <b className="font-medium text-ink-2">learning</b> once its lesson is read,{' '}
         <b className="font-medium text-ink-2">practiced</b> once its checks are answered, <b className="font-medium text-ink-2">applied</b> once a lab that
         uses it is done. Capability evidence, not a job-readiness score. These are introduced progressively through the course, so &ldquo;Not
         introduced&rdquo; early on just means its week has not come yet.
@@ -57,7 +58,7 @@ export default function AppliedEvidence() {
                     <span className="text-[14px] font-semibold text-ink">{c.title}</span>
                     <span className={`tag ${s.tag}`}>
                       {s.label}
-                      {capabilityStatus(c, evidence) === 'not-introduced' && firstWeek(c.lessonIds) ? ` · Week ${firstWeek(c.lessonIds)}` : ''}
+                      {today < SPRINT_START && capabilityStatus(c, evidence) === 'not-introduced' && firstWeek(c.lessonIds) ? ` · Week ${firstWeek(c.lessonIds)}` : ''}
                     </span>
                   </div>
                   <span className="mt-2 flex gap-1" aria-hidden="true">

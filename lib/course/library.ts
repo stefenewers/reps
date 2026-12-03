@@ -12,7 +12,7 @@ import { DEMOS } from '@/lib/demos'
  * Browse everything here; Today assigns what to train.
  */
 
-export const THREAD_LABEL = { core: 'Core SWE', applied: 'Applied Engineering', design: 'System Design' } as const
+export const THREAD_LABEL = { core: 'Core SWE', applied: 'Applied AI', design: 'System Design' } as const
 export type Track = keyof typeof THREAD_LABEL
 
 /** The first week a lesson or concept guide is taught (spine units or the applied schedule). */

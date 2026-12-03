@@ -62,7 +62,7 @@ function greeting() {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /** The scene at the top of Today: it states the day before a word is read. */
-function Hero({
+export function Hero({
   mood,
   eyebrow,
   title,
@@ -101,7 +101,7 @@ function Hero({
 }
 
 /** The flame, the streak and the distance to February, on the scene. */
-function MomentumCard({ cd, today, preview }: { cd: CourseDayState; today: string; preview: boolean }) {
+export function MomentumCard({ cd, today, preview }: { cd: CourseDayState; today: string; preview: boolean }) {
   const goal = goalOn(today)
   const daysLeft = Math.max(0, Math.round((parseLocal(goal.date).getTime() - parseLocal(today).getTime()) / 86_400_000))
   return (

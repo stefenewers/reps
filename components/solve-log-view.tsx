@@ -136,8 +136,8 @@ export default function SolveLogView() {
           <Stat label="Next re-solve" value={queue[0] ? shortDate(queue[0].date) : '—'} sub={queue[0] ? `LC ${queue[0].lc}` : 'nothing scheduled'} />
         </dl>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[1.25fr_1fr]">
-          <section aria-labelledby="queue-h" className="panel p-6">
+        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <section aria-labelledby="queue-h" className="panel min-w-0 p-6">
             <h2 id="queue-h" className="h2">
               Re-solve queue
             </h2>

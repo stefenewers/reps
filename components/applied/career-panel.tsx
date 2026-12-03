@@ -22,18 +22,14 @@ export default function CareerPanel({ day }: { day: CareerDay }) {
   const job = jobSearchOn(today)
   const left = day.applied.filter((t) => !t.done)
   const title = (id: string) => EXERCISE_BY_ID[id]?.title ?? id
-  const hours = Math.round(day.minutes / 6) / 10
 
   return (
-    <section className="mt-5 flex flex-col gap-4 rounded-2xl bg-surface px-4 py-3.5" data-testid="career-panel" data-light={day.light || undefined}>
-      <div>
-        <p className="text-[14.5px] font-semibold">
-          {day.interview ? (day.interview.today ? `Interview day${day.interview.company ? `: ${day.interview.company}` : ''}` : `Interview tomorrow${day.interview.company ? `: ${day.interview.company}` : ''}`) : day.period.label}
+    <section className="flex min-w-0 flex-col gap-4" data-testid="career-panel" data-light={day.light || undefined}>
+      {day.interview && (
+        <p className="text-[14.5px] font-semibold" data-testid="interview-banner">
+          {day.interview.today ? `Interview day${day.interview.company ? `: ${day.interview.company}` : ''}. Rehearse, then rest.` : `Interview tomorrow${day.interview.company ? `: ${day.interview.company}` : ''}. Rehearsal only today.`}
         </p>
-        <p className="num text-[12.5px] text-muted">
-          About {hours} h today{day.light ? ' (a light day)' : ''}. Goal: a signed offer by Feb 28. Primary: product and support engineering; secondary: SWE.
-        </p>
-      </div>
+      )}
 
       {editing ? (
         <form
@@ -45,13 +41,13 @@ export default function CareerPanel({ day }: { day: CareerDay }) {
           }}
           data-testid="interview-date-form"
         >
-          <label className="flex flex-col text-[12.5px] font-medium">
+          <label className="flex min-w-0 flex-1 basis-[150px] flex-col text-[12.5px] font-medium">
             Next interview date
-            <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
+            <input type="date" className="input w-full min-w-0" value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
-          <label className="flex flex-col text-[12.5px] font-medium">
+          <label className="flex min-w-0 flex-1 basis-[150px] flex-col text-[12.5px] font-medium">
             Company
-            <input className="input" value={company} onChange={(e) => setCompany(e.target.value)} />
+            <input className="input w-full min-w-0" value={company} onChange={(e) => setCompany(e.target.value)} />
           </label>
           <button type="submit" className="btn">
             Save
@@ -72,9 +68,9 @@ export default function CareerPanel({ day }: { day: CareerDay }) {
         <ol className="mt-1 flex flex-col gap-1.5">
           {day.applied.map((t) => (
             <li key={t.key} className="flex flex-col">
-              <span className="flex flex-wrap items-baseline gap-x-2">
+              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                 <span className={`text-[12px] font-semibold uppercase tracking-wide ${t.done ? 'text-pass' : 'text-muted'}`}>{t.done ? 'Done' : KIND[t.kind]}</span>
-                <Link className={`text-[14px] font-medium underline underline-offset-2 ${t.done ? 'opacity-60' : ''}`} href={t.href}>
+                <Link className={`min-w-0 break-words text-[14px] font-medium underline underline-offset-2 ${t.done ? 'opacity-60' : ''}`} href={t.href}>
                   {t.title}
                 </Link>
                 <span className="num text-[12px] text-muted">~{t.minutes} min</span>
@@ -84,7 +80,7 @@ export default function CareerPanel({ day }: { day: CareerDay }) {
           ))}
           {!day.applied.length && <li className="text-[13px] text-muted">Nothing new in the pathway today: review a past case cold from the interview library.</li>}
         </ol>
-        <p className="mt-1 text-[12px] text-muted">Optional: work today&apos;s case aloud with a mentor; it is not required.</p>
+        {day.applied.some((t) => t.kind === 'case' || t.kind === 'retest') && <p className="mt-1 text-[12px] text-muted">Optional: work today&apos;s case aloud with a mentor; it is not required.</p>}
       </div>
 
       {(day.swe || day.timed.length > 0 || day.oa) && (

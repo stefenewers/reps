@@ -12,8 +12,8 @@ export const APPLIED_MOCKS: AppliedMock[] = [
   { id: 'm7-light-ticket-40', title: 'Light: an outage and a privacy ticket, 40 minutes', minutes: 40, caseIds: ['t04-regional-outage', 't09-phi-in-ticket'], format: 'Two tickets on a light day: who owns it, what you can say, what you must redact.' },
   { id: 'm8-light-integrations-40', title: 'Light: async and webhooks, 40 minutes', minutes: 40, caseIds: ['a06-accepted-not-complete', 't10-duplicate-webhooks'], format: 'Accepted is not complete; duplicate deliveries: explain state and a safe replay.' },
   { id: 'm4-practical-build-60', title: 'Practical build, 60 minutes', minutes: 60, caseIds: ['b04-inventory'], format: 'A four-level build: requirements revealed one level at a time, every earlier test kept green.' },
-  { id: 'm5-mixed-60', title: 'Mixed: API, SQL and a permission request, 60 minutes', minutes: 62, caseIds: ['a11-dependency-500', 's08-affected-customers', 't08-permission-request'], format: 'A dependency failure, the scope in data, and a request you must not grant.' },
-  { id: 'm6-take-home-90', title: 'Multi-customer take-home, 90 minutes', minutes: 88, caseIds: ['t11-out-of-order-status', 't12-missing-unit-regression', 'a12-silent-wrong-filter', 's07-latest-event'], format: 'A take-home-style queue: four customers, mixed evidence; write each update and the escalation.' },
+  { id: 'm5-mixed-60', title: 'Mixed: API, SQL and a permission request, 60 minutes', minutes: 60, caseIds: ['a11-dependency-500', 's08-affected-customers', 't08-permission-request'], format: 'A dependency failure, the scope in data, and a request you must not grant.' },
+  { id: 'm6-take-home-90', title: 'Multi-customer take-home, 90 minutes', minutes: 90, caseIds: ['t11-out-of-order-status', 't12-missing-unit-regression', 'a12-silent-wrong-filter', 's07-latest-event'], format: 'A take-home-style queue: four customers, mixed evidence; write each update and the escalation.' },
 ]
 
 export const MOCK_CASE_IDS = new Set(APPLIED_MOCKS.flatMap((m) => m.caseIds))

@@ -15,6 +15,7 @@ import { CONCEPTS, CONCEPT_BY_ID, type Concept } from '@/data/concepts'
 import { LAB_BY_ID, LESSONS, LESSON_BY_ID, WORKED_EXAMPLES } from '@/data/course/lessons'
 import { UNITS } from '@/data/course/units'
 import { SECTION_BY_ID } from '@/data/course'
+import { APPLIED_UNITS } from '@/data/applied'
 
 export function generateStaticParams() {
   return [...LESSONS.map((l) => ({ id: l.id })), ...CONCEPTS.map((c) => ({ id: c.id }))]
@@ -96,15 +97,25 @@ export default async function LearnPage({ params }: { params: Promise<{ id: stri
       .filter(([, ids]) => ids.includes(id))
       .map(([labId]) => LAB_BY_ID[labId])
       .filter(Boolean)
-    const next = lesson.thread ? usedIn.map((l) => ({ href: `/lab/${l.id}`, label: `Used in: ${l.title} (Week ${l.week})` })) : nextSteps(lesson.id)
+    // Product/support pathway lessons (ap-): their own label, a crumb back to the pathway, and the next lesson in order.
+    const pathUnit = id.startsWith('ap-') ? APPLIED_UNITS.find((u) => u.lessonIds.includes(id)) : undefined
+    const pathIds = APPLIED_UNITS.flatMap((u) => u.lessonIds)
+    const pathNext = pathUnit ? LESSON_BY_ID[pathIds[pathIds.indexOf(id) + 1]] : undefined
+    const next = pathUnit
+      ? pathNext
+        ? [{ href: `/learn/${pathNext.id}`, label: `Next in the pathway: ${pathNext.title}` }]
+        : [{ href: '/interview', label: 'Next: the case library' }]
+      : lesson.thread ? usedIn.map((l) => ({ href: `/lab/${l.id}`, label: `Used in: ${l.title} (Week ${l.week})` })) : nextSteps(lesson.id)
     const anchors = [...lessonAnchors(lesson), ...(lesson.checks?.length ? [{ id: 'checks', label: 'Check yourself' }] : [])]
     return (
       <main className="flex-1 bg-canvas">
         <LearnHero
-          kind={lesson.thread ? THREAD_LABEL[lesson.thread] : 'Lesson'}
+          kind={pathUnit ? 'Product & support' : lesson.thread ? THREAD_LABEL[lesson.thread] : 'Lesson'}
           crumbs={[
             { href: '/learn', label: 'Learn' },
-            ...(lesson.thread
+            ...(pathUnit
+              ? [{ href: '/learn#applied-pathway', label: `${pathUnit.code} · ${pathUnit.title}` }]
+              : lesson.thread
               ? [{ href: `/learn#${lesson.thread}`, label: THREAD_LABEL[lesson.thread] }, ...(unit ? [{ href: '/plan', label: `Week ${unit.week}` }] : [])]
               : unit
                 ? [{ href: '/plan', label: `Week ${unit.week} · ${unit.title}` }]
@@ -125,7 +136,7 @@ export default async function LearnPage({ params }: { params: Promise<{ id: stri
         />
         <div className="mx-auto grid w-full max-w-[1180px] gap-12 px-5 pt-10 pb-24 sm:px-8 lg:grid-cols-[minmax(0,720px)_220px] lg:justify-between">
           <div className="min-w-0">
-            <ScheduleNote lessonId={lesson.id} week={unit?.week} />
+            {!pathUnit && <ScheduleNote lessonId={lesson.id} week={unit?.week} />}
             <LessonBody lesson={lesson} next={lesson.checks?.length ? [] : next} />
             <LessonChecks lesson={lesson} />
             <LearningComplete stateKey={`lesson:${id}`} />

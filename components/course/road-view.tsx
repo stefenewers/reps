@@ -10,7 +10,7 @@ import { useReps } from '@/components/reps-provider'
 import { useCourseDay } from '@/components/use-course-day'
 import { CONCEPT_BY_ID } from '@/data/concepts'
 import { COURSE_TARGET, courseWeekOf, PHASE_LABEL } from '@/data/course/calendar'
-import { BIG_TECH_LABEL, BIG_TECH_PACK, LEVELUP_LABEL, LEVELUP_START, LIGHT_LABEL, MOCKS_FROM_LABEL, OFFER_GOAL, PREP_START, SPRINT_END, SPRINT_END_LABEL, SPRINT_START, SPRINT_UNITS, isBigTech } from '@/data/course/sprint'
+import { BIG_TECH_LABEL, BIG_TECH_PACK, CAREER_FROM, LEVELUP_LABEL, LEVELUP_START, LIGHT_LABEL, MOCKS_FROM_LABEL, OFFER_GOAL, PREP_START, SPRINT_END, SPRINT_END_LABEL, SPRINT_START, SPRINT_UNITS, isBigTech } from '@/data/course/sprint'
 import { LAB_BY_ID, LESSON_BY_ID } from '@/data/course/lessons'
 import { WEEKS } from '@/data/course/weeks'
 import { appliedByUnitOn } from '@/data/course/applied'
@@ -279,7 +279,7 @@ export default function RoadView() {
             </div>
           </dl>
 
-          <ul className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {sel.units.map((u, i) => (
               <UnitCard key={u.unit.id} u={u} index={`${sel.w.number}.${i + 1}`} statuses={statuses} onGoto={(week) => choose(week, true)} />
             ))}
@@ -394,7 +394,7 @@ function UnitCard({ u, index, statuses, onGoto }: { u: UnitStatus; index: string
   const cleared = u.state === 'ready' || u.state === 'maintenance'
   const tone = u.locked ? 'bg-surface' : u.state === 'gate-blocked' ? 'tile-repair' : cleared ? 'tile-pass' : 'bg-bg shadow-[0_0_0_1px_var(--line)]'
   return (
-    <li className={`flex flex-col rounded-2xl p-4 ${tone}`} id={`unit-${u.unit.id}`} data-unit={u.unit.id} data-state={u.state}>
+    <li className={`flex min-w-0 flex-col rounded-2xl p-4 ${tone}`} id={`unit-${u.unit.id}`} data-unit={u.unit.id} data-state={u.state}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="num text-[11.5px] font-semibold text-muted">{index}</p>
@@ -490,6 +490,7 @@ function UnitCard({ u, index, statuses, onGoto }: { u: UnitStatus; index: string
 /** The Road from Nov 16: the Sprint's ten units in order, Prep, the offer goal; the big-tech pack; the 14 weeks as a reference. */
 function SprintRoadView({ statuses, weeks, prepStart }: { statuses: UnitStatus[]; weeks: { w: (typeof WEEKS)[number]; state: WeekState }[]; prepStart: string }) {
   const { today } = useReps()
+  const career = today >= CAREER_FROM
   const road = sprintRoad(statuses, today)
   const sprint = SPRINT_UNITS.map((id) => statuses.find((s) => s.unit.id === id)).filter((s): s is UnitStatus => Boolean(s))
   const bigTech = BIG_TECH_PACK.map((id) => statuses.find((s) => s.unit.id === id)).filter((s): s is UnitStatus => Boolean(s))
@@ -500,13 +501,21 @@ function SprintRoadView({ statuses, weeks, prepStart }: { statuses: UnitStatus[]
         <Scene mood="dawn" />
         <div className="hero-veil" />
         <div className="mx-auto w-full max-w-[1180px] px-5 pt-8 pb-10 sm:px-8 sm:pt-12">
-          <h1 className="headline">Road to Ready</h1>
+          <h1 className="headline">{career ? 'The SWE lane' : 'Road to Ready'}</h1>
+          {career ? (
+            <p className="mt-3 max-w-[720px] text-[16px] leading-relaxed text-ink-2" data-testid="road-sprint-note">
+              The secondary lane, at a steady few reps a day after the product and support work on Today: the must-know units in this order, then the big-tech units. Checkpoints stay cold; builds are optional
+              library work. The primary pathway is on <Link className="underline" href="/learn#applied-pathway">Learn</Link> and <Link className="underline" href="/interview">Interview</Link>. Goal:{' '}
+              <span className="font-semibold text-ink">a signed offer by {shortDate(OFFER_GOAL)}</span>.
+            </p>
+          ) : (
           <p className="mt-3 max-w-[720px] text-[16px] leading-relaxed text-ink-2" data-testid="road-sprint-note">
             Finish the must-know list by {shortDate(SPRINT_END)}: {sprint.map((s) => s.unit.title).join(' → ')}. Prep starts the day after it is done ({prepStart < PREP_START ? shortDate(prepStart) : `${shortDate(PREP_START)} at the latest`}): timed problems,
             format practice, the AI project and stories. The big-tech level-up {LEVELUP_LABEL} (small doses on light days {LIGHT_LABEL}), applying from mid-January,
             interviews February to April, <span className="font-semibold text-ink">an offer by {shortDate(OFFER_GOAL)}</span>.
           </p>
-          <div className="mt-6 rounded-2xl bg-shell p-5 text-shell-ink sm:p-6">
+          )}
+          <div className="mt-6 overflow-x-auto rounded-2xl bg-shell p-5 text-shell-ink sm:p-6">
             <p className="num text-[13px] text-shell-muted">
               {road.left ? `${road.left} must-know reps and checkpoint passes left · ${road.done} of ${SPRINT_UNITS.length} units ready` : 'The must-know list is done'}
             </p>
@@ -517,16 +526,17 @@ function SprintRoadView({ statuses, weeks, prepStart }: { statuses: UnitStatus[]
 
       <section aria-labelledby="sprint-units-h" className="mx-auto mt-10 w-full max-w-[1180px] px-5 sm:px-8">
         <h2 id="sprint-units-h" className="section-title">
-          The Sprint, in order
+          {career ? 'The must-know units, in order' : 'The Sprint, in order'}
         </h2>
-        <p className="mt-1 text-[13.5px] text-muted">Each unit: its reps, then a cold checkpoint the next training day, then its build. Today hands you each day’s share.</p>
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <p className="mt-1 text-[13.5px] text-muted">{career ? 'Each unit: its reps, then a cold checkpoint the next training day. Today hands you a few each day.' : 'Each unit: its reps, then a cold checkpoint the next training day, then its build. Today hands you each day’s share.'}</p>
+        <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {sprint.map((u, i) => (
             <UnitCard key={u.unit.id} u={u} index={`Sprint ${i + 1} of ${sprint.length}`} statuses={statuses} onGoto={noop} />
           ))}
         </ul>
       </section>
 
+      {!career && (
       <section aria-labelledby="prep-road-h" className="mx-auto mt-10 w-full max-w-[1180px] px-5 sm:px-8">
         <h2 id="prep-road-h" className="section-title">
           Prep, from {shortDate(PREP_START)}
@@ -538,17 +548,19 @@ function SprintRoadView({ statuses, weeks, prepStart }: { statuses: UnitStatus[]
           <li className="rounded-xl bg-bg px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">A story a day and review. Light days {LIGHT_LABEL}: one timed problem, review, a story and a small Level-up dose. Mocks from {MOCKS_FROM_LABEL} on ready units.</li>
         </ul>
       </section>
+      )}
 
       <section aria-labelledby="bigtech-h" className="mx-auto mt-10 w-full max-w-[1180px] px-5 sm:px-8" data-testid="bigtech-pack">
         <h2 id="bigtech-h" className="section-title">
-          {BIG_TECH_LABEL}
+          {career ? 'Then: the big-tech units' : BIG_TECH_LABEL}
         </h2>
         <p className="mt-1 text-[13.5px] text-muted">
-          Graphs, 1D and 2D DP, BSTs, backtracking, tries: required {LEVELUP_LABEL}. Two or three new reps a day while traveling (builds wait), about five a day from Jan 19, alongside Prep. Anything done earlier counts.
+          {career ? 'Graphs, 1D and 2D DP, BSTs, backtracking, tries: after the must-know list, at the same steady dose. Anything done early counts.' : null}
+          {career ? null : <>Graphs, 1D and 2D DP, BSTs, backtracking, tries: required {LEVELUP_LABEL}. Two or three new reps a day while traveling (builds wait), about five a day from Jan 19, alongside Prep. Anything done earlier counts.</>}
         </p>
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {bigTech.map((u, i) => (
-            <UnitCard key={u.unit.id} u={u} index={today >= LEVELUP_START ? `Level-up ${i + 1} of ${bigTech.length}` : 'Level-up · a head start counts'} statuses={statuses} onGoto={noop} />
+            <UnitCard key={u.unit.id} u={u} index={career ? `Big-tech ${i + 1} of ${bigTech.length}` : today >= LEVELUP_START ? `Level-up ${i + 1} of ${bigTech.length}` : 'Level-up · a head start counts'} statuses={statuses} onGoto={noop} />
           ))}
         </ul>
       </section>
