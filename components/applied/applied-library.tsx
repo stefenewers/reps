@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { IconCheck } from '@/components/icons'
 import { useReps } from '@/components/reps-provider'
 import { CASES, MOCKS, WORKED_CASES } from '@/data/applied'
 import type { CaseKind, CaseState } from '@/data/applied/types'
@@ -64,32 +65,48 @@ export default function AppliedLibrary() {
         ))}
       </div>
 
-      <div className="mt-6 rounded-2xl bg-shell px-5 py-4 text-shell-ink" data-testid="live-library">
-        <h3 className="text-[15px] font-semibold">Live debugging on your laptop (the most common technical round)</h3>
-        <p className="mt-1 text-[13px] text-shell-muted">
-          Running services in <code>labs/</code>, your own editor and terminal, a ticket and 35 to 60 minutes: reproduce, hypothesis out loud, smallest fix, a regression test, the update. Easiest first.
+      <div id="live" className="mt-6 scroll-mt-20 rounded-2xl bg-surface px-5 py-4 lg:scroll-mt-6" data-testid="live-library">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-[15px] font-semibold">Live debugging on your laptop</h3>
+          <Link href="/guide#live" className="text-[12.5px] text-muted underline underline-offset-2 hover:text-ink">
+            How a session works
+          </Link>
+        </div>
+        <p className="mt-1 max-w-[720px] text-[13px] text-muted">
+          The most common technical round: a running service in <code>labs/</code>, your editor and terminal, a ticket and 35 to 60 minutes. Today schedules them in order; open any one here.
         </p>
-        {[...new Set(LIVE_BUGS.map((b) => b.lab.dir))].map((dir) => (
-          <div key={dir} className="mt-3">
-            <p className="text-[12.5px] font-semibold uppercase tracking-wide text-shell-muted">
-              {LIVE_BUGS.find((b) => b.lab.dir === dir)!.lab.name} · <code className="normal-case">labs/{dir}</code>
-            </p>
-            <ul className="mt-1 grid gap-1 text-[13.5px] md:grid-cols-2">
-              {LIVE_BUGS.filter((b) => b.lab.dir === dir).map((b) => {
-                const done = repo.state<LiveState>(liveKey(b.id))?.attempts ?? []
-                const best = done.reduce((n, a) => Math.max(n, a.score), 0)
-                return (
-                  <li key={b.id}>
-                    <Link className="underline underline-offset-2" href={`/live/${b.id}`}>
-                      {b.id} · {b.title}
-                    </Link>
-                    <span className="num text-[12px] text-shell-faint">{done.length ? ` · best ${best}${done.some((a) => a.passed) ? ', passed' : ''}` : ` · ${b.minutes} min, level ${b.level}`}</span>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        ))}
+        {[...new Set(LIVE_BUGS.map((b) => b.lab.dir))].map((dir, k) => {
+          const bugs = LIVE_BUGS.filter((b) => b.lab.dir === dir)
+          const passed = bugs.filter((b) => (repo.state<LiveState>(liveKey(b.id))?.attempts ?? []).some((a) => a.passed)).length
+          return (
+            <details key={dir} className="group mt-3 rounded-xl bg-bg shadow-[0_0_0_1px_var(--line)]" open={k === 0}>
+              <summary className="flex cursor-pointer list-none items-center gap-2 px-3.5 py-2.5">
+                <span className="text-muted transition-transform group-open:rotate-90">›</span>
+                <span className="text-[14px] font-semibold">{bugs[0].lab.name}</span>
+                <code className="text-[12px] text-muted">labs/{dir}</code>
+                <span className="num ml-auto text-[12px] text-muted">
+                  {passed}/{bugs.length} passed
+                </span>
+              </summary>
+              <ul className="grid grid-cols-1 gap-x-4 border-t border-line px-1.5 py-1.5 md:grid-cols-2">
+                {bugs.map((b) => {
+                  const done = repo.state<LiveState>(liveKey(b.id))?.attempts ?? []
+                  const best = done.reduce((n, a) => Math.max(n, a.score), 0)
+                  const ok = done.some((a) => a.passed)
+                  return (
+                    <li key={b.id} className="min-w-0">
+                      <Link href={`/live/${b.id}`} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13.5px] hover:bg-surface">
+                        <span className={`num flex h-6 min-w-8 items-center justify-center rounded-md px-1 text-[11.5px] font-semibold ${ok ? 'bg-pass-soft text-green-ink' : 'bg-surface-2 text-ink-2'}`}>{ok ? <IconCheck size={12} /> : b.id}</span>
+                        <span className="min-w-0 flex-1 truncate">{b.title}</span>
+                        <span className="num shrink-0 text-[11.5px] text-muted">{done.length ? `best ${best}` : b.tutorial ? 'start here' : `${b.minutes}m`}</span>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </details>
+          )
+        })}
       </div>
 
       {WORKED_CASES.length > 0 && (

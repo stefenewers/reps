@@ -90,7 +90,7 @@ export default function CaseMock({ mockId }: { mockId: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="num sticky top-0 z-10 -mx-2 bg-canvas/95 px-2 py-2 text-[14px] font-semibold backdrop-blur-sm" data-testid="case-mock-clock">
+      <p className="num sticky top-14 lg:top-0 z-10 -mx-2 bg-canvas/95 px-2 py-2 text-[14px] font-semibold backdrop-blur-sm" data-testid="case-mock-clock">
         {mock.title} · case {index + 1} of {mock.caseIds.length} · {fmt(elapsed)} / {mock.minutes}:00
       </p>
       <CaseWorkspace

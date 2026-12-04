@@ -157,22 +157,34 @@ export default function InterviewView() {
         </div>
       )}
 
-      <section className="mt-12" data-testid="swe-builds">
+      <section id="builds" className="mt-12 scroll-mt-20 lg:scroll-mt-6" data-testid="swe-builds">
         <h2 className="section-title">Four-level builds (SWE online-assessment format)</h2>
         <p className="mt-1 max-w-[760px] text-[13.5px] text-muted">One system, 90 minutes, four levels revealed one at a time, partial credit. Scheduled Wednesdays from Jan 20; open any of them any time.</p>
-        <ul className="mt-3 flex flex-wrap gap-2 text-[13.5px]">
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {BUILDS.map((b) => {
-            const best = (repo.state<BuildState>(buildKey(b.id))?.attempts ?? []).reduce((n, a) => Math.max(n, a.score), -1)
+            const tries = repo.state<BuildState>(buildKey(b.id))?.attempts ?? []
+            const best = tries.reduce((n, a) => Math.max(n, a.score), -1)
+            const levels = tries.reduce((n, a) => Math.max(n, a.levelsPassed), 0)
             return (
               <li key={b.id}>
-                <Link href={`/build/${b.id}`} className="chip !h-8 !px-3">
-                  {b.title}
-                  {best >= 0 ? ` · best ${best}` : ''}
+                <Link href={`/build/${b.id}`} className="flex items-center gap-3 rounded-xl bg-surface px-3.5 py-3 transition-colors hover:bg-surface-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-semibold">{b.title}</span>
+                    <span className="block text-[12px] text-muted">{best >= 0 ? `best ${best}/100 · ${levels} of 4 levels` : `${b.minutes} min · not tried`}</span>
+                  </span>
+                  <span className="flex gap-0.5" aria-hidden="true">
+                    {[0, 1, 2, 3].map((i) => (
+                      <span key={i} className={`h-4 w-1.5 rounded-full ${i < levels ? 'bg-pass' : 'bg-surface-3'}`} />
+                    ))}
+                  </span>
                 </Link>
               </li>
             )
           })}
         </ul>
+        <p className="mt-2 text-[12.5px] text-muted">
+          New to the format? <Link href="/guide#builds" className="underline underline-offset-2 hover:text-ink">How a build runs</Link>
+        </p>
       </section>
 
       {cold.length > 0 && (

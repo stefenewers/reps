@@ -36,6 +36,9 @@ pytest -q                          # 18 passed
 
 ## A session
 
+First time? Bug `00` is a 30-minute walkthrough of this whole loop, every command spelled out in Reps (Today
+schedules it first). In the app, **/guide** explains each tool of a training day.
+
 ```bash
 python reps.py list                # the bugs, easiest first
 python reps.py start 01            # plants bug 01, starts the clock, prints the ticket and logs
@@ -54,6 +57,8 @@ What the API promises (the "docs" a ticket may refer to):
 - **Users:** `client_user_id` is your id for the user, unique per team; surrounding spaces are ignored, so a duplicate
   is `409 Conflict`. `timezone` is an IANA name such as `Europe/London`; leave it out for UTC. Anything else is a `400`.
   `created_at` is always set, in ISO 8601 UTC (`2026-12-01T09:30:00Z`).
+- **Pagination:** `GET /v1/users` returns 50 users a page unless you pass `?limit=` (1 to 100); follow `next_cursor`
+  with `?cursor=` for the next page. `next_cursor` is `null` on the last page.
 - **Webhook body:** `{"id": "evt_...", "type": "daily.data.updated", "data": {"user_id", "provider", "samples"}}`.
   Route on `type`; `id` is also sent as the `Idempotency-Key` header.
 - **Rate limit:** 120 requests per minute per API key. Over it: `429` with `Retry-After`, the seconds until the limit

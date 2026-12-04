@@ -11,6 +11,7 @@ import { dayType } from '@/data/course/calendar'
 import { LESSON_BY_ID } from '@/data/course/lessons'
 import { CAREER_FROM } from '@/data/course/sprint'
 import { caseKey, mockKey } from '@/lib/applied/score'
+import { guideKey } from '@/lib/guide'
 import { readyStatuses, storyFor, timedPicks } from '@/lib/course/prep-plan'
 import { planInputAsOf, type OverlayInput } from '@/lib/course/sprint-day'
 import { sprintPlan, SWE_CONFIG, type SprintDay } from '@/lib/course/sprint-plan'
@@ -28,7 +29,7 @@ export type CareerInput = OverlayInput & { state?: (key: string) => unknown }
 
 export interface AppliedTask {
   key: string
-  kind: 'lesson' | 'reps' | 'case' | 'retest' | 'worked' | 'mock' | 'interview' | 'live' | 'build'
+  kind: 'lesson' | 'reps' | 'case' | 'retest' | 'worked' | 'mock' | 'interview' | 'live' | 'build' | 'guide'
   title: string
   minutes: number
   href: string
@@ -262,6 +263,19 @@ export function careerDayOn(date: string, input: CareerInput): CareerDay | undef
     if (b) applied.push({ key: `build:${b.id}`, kind: 'build', title: `SWE four-level build: ${b.title}`, minutes: b.minutes, href: `/build/${b.id}`, ids: [b.id], why: 'The online-assessment format: four levels in 90 minutes, partial credit, keep earlier levels working.', done: buildDoneOn(state, b.id, date) })
   }
 
+  // Orientation: a short tour of the tools before first using them (the day's flow from the first live day; builds on the first build day).
+  if (input.state) {
+    const read = (k: string) => (input.state!(guideKey(k)) as { date?: string } | undefined)?.date
+    const tours = [
+      { id: 'day', on: date >= LIVE_FROM && !interview?.today, title: 'Orientation: how a training day runs, tool by tool', href: '/guide', minutes: 10, why: 'What each task looks like, what to click, the laptop setup for live debugging, and what to do when something breaks.' },
+      { id: 'builds', on: buildDay, title: 'Orientation: how a four-level build runs', href: '/guide#builds', minutes: 5, why: 'Levels, unlocking, running tests, partial credit, and when to submit, before the clock starts.' }
+    ]
+    for (const t of tours) {
+      const when = read(t.id)
+      if (t.on && (!when || when === date)) applied.unshift({ key: `guide:${t.id}`, kind: 'guide', title: t.title, minutes: t.minutes, href: t.href, ids: [], why: t.why, done: when === date })
+    }
+  }
+
   // SWE lane: the next reps at the day's dose; timed problems on their weekdays; an optional OA on OA days.
   const swePlan = sprintPlan(planInputAsOf(date, input), date, { config: SWE_CONFIG })
   const swe = buildDay ? undefined : swePlan.days.find((d) => d.date === date)
@@ -284,7 +298,7 @@ export const sweMinutes = (swe?: SprintDay) => (swe ? Math.max(swe.minutes.high,
 /** The applied tasks a day requires and which are still open (for the day contract). */
 export function careerRemaining(day: CareerDay | undefined): string[] {
   if (!day) return []
-  return day.applied.filter((t) => !t.done && t.kind !== 'reps' && t.kind !== 'interview').map((t) => (t.kind === 'live' || t.kind === 'build' ? t.title : `${t.kind === 'lesson' ? 'Lesson' : t.kind === 'mock' ? 'Mock' : 'Case'}: ${t.title}`))
+  return day.applied.filter((t) => !t.done && t.kind !== 'reps' && t.kind !== 'interview').map((t) => (t.kind === 'live' || t.kind === 'build' || t.kind === 'guide' ? t.title : `${t.kind === 'lesson' ? 'Lesson' : t.kind === 'mock' ? 'Mock' : 'Case'}: ${t.title}`))
 }
 
 export { addDays }

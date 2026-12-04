@@ -201,7 +201,7 @@ function Workspace({ c, forceMode, onSaved }: { c: AppliedCase; forceMode?: 'ind
 
   return (
     <div className="flex flex-col gap-4" data-testid="case-workspace" data-case={c.id}>
-      <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${forceMode ? '' : 'sticky top-0 z-10 -mx-2 bg-canvas/95 px-2 py-2 backdrop-blur-sm'}`}>
+      <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${forceMode ? '' : 'sticky top-14 lg:top-0 z-10 -mx-2 bg-canvas/95 px-2 py-2 backdrop-blur-sm'}`}>
         <h1 className="min-w-0 text-[18px] font-semibold">
           {c.code} · {c.title}
         </h1>

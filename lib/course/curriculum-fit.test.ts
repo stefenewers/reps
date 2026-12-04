@@ -180,6 +180,7 @@ test('a perfect learner following the actual prescription completes every traini
       if (c.reps.met && task) {
         if (task.kind === 'lesson') study[`lesson:${task.ids[0]}`] = { completedOn: date }
         else if (task.kind === 'mock') study[mockKey(task.ids[0])] = { completedOn: date, results: [] }
+        else if (task.kind === 'guide') study[task.key] = { date }
         else if (task.kind === 'live') study[liveKey(task.ids[0])] = { attempts: [{ date, level: 'guided', minutes: 55, fixed: true, suite: true, regression: true, hints: 0, self: [true, true, true], score: 100, passed: true }] }
         else study[caseKey(task.ids[0])] = { attempts: [{ date, mode: 'independent', assisted: false, elapsedSec: 600, score: 90, critical: [], objectivePassed: true, passed: true }] }
         clearCareerCache(full)

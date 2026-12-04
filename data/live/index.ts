@@ -44,10 +44,13 @@ export interface LiveBug {
   strong: string[]
   /** Follow-ups the interviewer asks after the fix: answer them out loud. */
   probes: string[]
+  /** The walkthrough bug: easy on purpose, run once first, with every step and command spelled out. Not counted for help levels or reruns. */
+  tutorial?: boolean
+  walkthrough?: { title: string; body: string; cmd?: string[] }[]
 }
 
 export const LIVE_BUGS: LiveBug[] = RAW_BUGS.map(({ lab, bug, interview }) => {
-  const b = bug as { id: string; slug: string; title: string; level: number; minutes?: number; ticket: string; logs: string; repro: string }
+  const b = bug as { id: string; slug: string; title: string; level: number; minutes?: number; ticket: string; logs: string; repro: string; tutorial?: boolean }
   return {
     id: b.id,
     lab: { dir: lab, ...LAB_INFO[lab] },
@@ -58,7 +61,8 @@ export const LIVE_BUGS: LiveBug[] = RAW_BUGS.map(({ lab, bug, interview }) => {
     ticket: b.ticket,
     logs: b.logs,
     repro: b.repro,
-    ...(interview as Pick<LiveBug, 'briefing' | 'questions' | 'hints' | 'rootCause' | 'fix' | 'update' | 'strong' | 'probes'>)
+    tutorial: b.tutorial ?? false,
+    ...(interview as Pick<LiveBug, 'briefing' | 'questions' | 'hints' | 'rootCause' | 'fix' | 'update' | 'strong' | 'probes' | 'walkthrough'>)
   }
 })
 
