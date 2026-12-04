@@ -151,5 +151,6 @@ test('a four-level build: level 1 runs in the browser, a passing level unlocks t
   await page.getByTestId('build-run').click()
   await expect(page.getByRole('tab', { name: 'Level 2' })).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 })
   await page.getByTestId('build-submit').click()
+  await page.getByTestId('build-submit-confirm').click()
   await expect(page.getByTestId('build-score')).toContainText('40 / 100 · 2 of 4 levels complete', { timeout: 30_000 })
 })

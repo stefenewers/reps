@@ -21,7 +21,7 @@ export interface LiveAttempt {
 
 export interface LiveState {
   attempts?: LiveAttempt[]
-  draft?: { startedAt?: string; notes?: string; update?: string; hints?: number; asked?: string[]; code?: string }
+  draft?: { startedAt?: string; notes?: string; update?: string; hints?: number; asked?: string[]; code?: string; steps?: number[] }
 }
 
 export const SELF_CHECKS = [
@@ -62,7 +62,7 @@ export function scoreAttempt(a: { fixed: boolean; suite: boolean; regression: bo
 
 /** The help level for the next session: two guided, three prompted, then interview conditions. Failing drops one level. */
 export function helpLevel(state: (key: string) => unknown, before?: string): HelpLevel {
-  const attempts = LIVE_BUGS.flatMap((b) => ((state(liveKey(b.id)) as LiveState | undefined)?.attempts ?? []).filter((a) => !before || a.date < before))
+  const attempts = LIVE_BUGS.filter((b) => !b.tutorial).flatMap((b) => ((state(liveKey(b.id)) as LiveState | undefined)?.attempts ?? []).filter((a) => !before || a.date < before))
   const passed = attempts.filter((a) => a.passed).length
   const last = attempts.sort((x, y) => x.date.localeCompare(y.date)).at(-1)
   const base: HelpLevel = passed < 2 ? 'guided' : passed < 5 ? 'prompted' : 'interview'
@@ -78,11 +78,14 @@ export function helpLevel(state: (key: string) => unknown, before?: string): Hel
 export function nextLiveBug(state: (key: string) => unknown, date: string, opts: { light?: boolean } = {}): { id: string; rerun: boolean } | undefined {
   const fits = (b: LiveBug) => !opts.light || b.minutes <= 35
   const tries = (id: string) => ((state(liveKey(id)) as LiveState | undefined)?.attempts ?? []).filter((a) => a.date < date)
+  // The walkthrough comes first, until it is passed once; it never comes back as a rerun.
+  const tutorial = LIVE_BUGS.find((b) => b.tutorial)
+  if (tutorial && !tries(tutorial.id).some((a) => a.passed)) return { id: tutorial.id, rerun: false }
   // Full days take the 60-minute bugs first and leave the 35-minute ones for light days.
-  const open = LIVE_BUGS.filter((b) => fits(b) && !tries(b.id).some((a) => a.passed))
+  const open = LIVE_BUGS.filter((b) => !b.tutorial && fits(b) && !tries(b.id).some((a) => a.passed))
   const fresh = (opts.light ? undefined : open.find((b) => b.minutes > 35)) ?? open[0]
   if (fresh) return { id: fresh.id, rerun: false }
-  const rested = LIVE_BUGS.filter((b) => fits(b) && tries(b.id).length)
+  const rested = LIVE_BUGS.filter((b) => !b.tutorial && fits(b) && tries(b.id).length)
     .map((b) => ({ id: b.id, last: tries(b.id).map((a) => a.date).sort().at(-1)! }))
     .filter((x) => daysBetween(x.last, date) >= RERUN_AFTER_DAYS)
     .sort((x, y) => x.last.localeCompare(y.last))

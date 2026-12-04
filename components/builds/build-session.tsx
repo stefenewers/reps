@@ -4,14 +4,17 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import CodeEditor from '@/components/code-editor'
+import { IconCheck, IconLock, IconPlay } from '@/components/icons'
 import Markdown from '@/components/markdown'
 import { useReps } from '@/components/reps-provider'
+import { Clock, ConfirmButton, SessionBar, TestResults } from '@/components/session-ui'
 import { BUILD_BY_ID } from '@/data/builds'
 import { BUILD_HELPER, LEVEL_WEIGHTS, type ProgressiveBuild } from '@/data/builds/types'
 import { buildKey, scoreBuild, unlocksNext, type BuildAttempt, type BuildState } from '@/lib/builds/score'
 import { getRunner, type TestResult } from '@/lib/python/runner'
 
-const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+/** "Level 2: withdrawals and top spenders" -> "Withdrawals and top spenders" */
+const levelName = (title: string) => title.replace(/^Level \d+:\s*/i, '').replace(/^./, (c) => c.toUpperCase())
 
 export default function BuildSession({ id }: { id: string }) {
   const build = BUILD_BY_ID[id]
@@ -30,13 +33,13 @@ function Session({ build }: { build: ProgressiveBuild }) {
   const [results, setResults] = useState<TestResult[] | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [opened, setOpened] = useState<number | null>(null)
   const [final, setFinal] = useState<BuildAttempt | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const unlocked = draft.unlocked ?? 1
   const code = draft.code ?? build.starterCode
   const started = Boolean(draft.startedAt)
   const elapsed = started ? Math.max(0, Math.floor((now - Date.parse(draft.startedAt!)) / 1000)) : 0
-  const limit = build.minutes * 60
 
   useEffect(() => {
     if (!started || final) return
@@ -47,6 +50,12 @@ function Session({ build }: { build: ProgressiveBuild }) {
   const save = (next: BuildState['draft']) => {
     setDraft(next ?? {})
     void repo.setState(key, { ...(repo.state<BuildState>(key) ?? {}), draft: next }, { flushDelayMs: 1500 })
+  }
+  const begin = () => {
+    setFinal(null)
+    setResults(null)
+    setLevel(0)
+    save({ code: build.starterCode, startedAt: new Date().toISOString(), unlocked: 1 })
   }
 
   const run = async (levels: number[]) => {
@@ -69,13 +78,16 @@ function Session({ build }: { build: ProgressiveBuild }) {
   }
 
   const runLevel = async () => {
+    if (busy) return
     const out = await run([level])
     if (!out) return
     setResults(out[0])
+    setOpened(null)
     if (level === unlocked - 1 && unlocked < 4 && unlocksNext(out[0])) {
       save({ ...draft, code, unlocked: unlocked + 1 })
       setLevel(unlocked)
       setResults(null)
+      setOpened(unlocked)
     }
   }
 
@@ -89,47 +101,98 @@ function Session({ build }: { build: ProgressiveBuild }) {
     void repo.setState(key, { attempts: [...attempts, attempt], draft: undefined })
   }
 
-  if (!started) {
+  if (!started && !final) {
+    const best = attempts.reduce((n, a) => Math.max(n, a.score), -1)
     return (
-      <section className="mx-auto flex max-w-[760px] flex-col gap-4" data-testid="build-start">
-        <p className="label">SWE · four-level build · {build.minutes} minutes</p>
-        <h1 className="font-display text-[30px] font-semibold tracking-tight">{build.title}</h1>
-        <Markdown text={build.intro} className="text-[14.5px]" />
-        <ul className="ml-4 list-disc text-[14px] text-ink-2">
-          <li>Four levels, one at a time. The next level opens when every visible test of the current one passes.</li>
-          <li>Partial credit for every test that passes; later levels count more. Most people do not finish level 4: bank the early levels cleanly.</li>
-          <li>Keep earlier levels working: later tests re-check them.</li>
+      <section className="mx-auto flex max-w-[760px] flex-col gap-5" data-testid="build-start">
+        <div className="flex flex-col gap-3">
+          <p className="label">SWE · four-level build · {build.minutes} minutes</p>
+          <h1 className="font-display text-[30px] font-semibold leading-tight tracking-tight">{build.title}</h1>
+          <Markdown text={build.intro} className="text-[14.5px]" />
+        </div>
+        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {LEVEL_WEIGHTS.map((w, i) => (
+            <li key={i} className="rounded-xl bg-surface px-3.5 py-3">
+              <p className="flex items-center gap-1.5 text-[13px] font-semibold">
+                {i > 0 && <IconLock size={12} className="text-faint" />}Level {i + 1}
+              </p>
+              <p className="num text-[12.5px] text-muted">{Math.round(w * 100)}% of the score</p>
+            </li>
+          ))}
+        </ol>
+        <ul className="flex flex-col gap-1.5 text-[14px] text-ink-2">
+          {[
+            'One level at a time. Run its tests (⌘/Ctrl+Enter); when every visible test passes, the next level opens.',
+            'Partial credit for every test that passes, later levels weigh more. Most people do not finish level 4: bank the early levels cleanly.',
+            'Keep earlier levels working: Submit re-runs every level you opened. Submit ends the attempt.'
+          ].map((t) => (
+            <li key={t} className="flex gap-2">
+              <IconCheck size={14} className="mt-1 shrink-0 text-pass" />
+              {t}
+            </li>
+          ))}
         </ul>
-        {attempts.length > 0 && <p className="text-[13px] text-muted">Before: {attempts.map((a) => `${a.date} ${a.score}/100 (${a.levelsPassed} levels)`).join(' · ')}</p>}
-        <button type="button" className="btn btn-accent self-start" data-testid="build-begin" onClick={() => save({ code: build.starterCode, startedAt: new Date().toISOString(), unlocked: 1 })}>
-          Start the clock
-        </button>
+        {attempts.length > 0 && (
+          <p className="text-[13px] text-muted">
+            Best {best}/100 · before: {attempts.map((a) => `${a.date} ${a.score} (${a.levelsPassed} levels)`).join(' · ')}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className="btn btn-accent btn-lg" data-testid="build-begin" onClick={begin}>
+            Start the clock
+          </button>
+          <Link href="/guide#builds" className="btn btn-ghost">
+            How builds work
+          </Link>
+        </div>
       </section>
     )
   }
 
   if (final) {
     return (
-      <section className="mx-auto flex max-w-[760px] flex-col gap-4" data-testid="build-result">
-        <p className="label">{build.title} · {final.minutes} min</p>
-        <p className="font-display text-[28px] font-semibold" data-testid="build-score">
-          {final.score} / 100 · {final.levelsPassed} of 4 levels complete
-        </p>
-        <ul className="flex flex-col gap-1 text-[14px]">
-          {final.levels.map((f, i) => (
-            <li key={i}>
-              Level {i + 1} ({Math.round(LEVEL_WEIGHTS[i] * 100)}%): {i < unlocked ? `${Math.round(f * 100)}% of tests` : 'not reached'}
-            </li>
-          ))}
-        </ul>
-        <details className="rounded-2xl bg-surface px-4 py-3">
-          <summary className="cursor-pointer text-[14px] font-semibold">A reference solution (compare structure, not style)</summary>
-          <pre className="mono mt-2 overflow-x-auto text-[12.5px]">{build.solution}</pre>
+      <section className="mx-auto flex max-w-[760px] flex-col gap-5" data-testid="build-result">
+        <div className={`rounded-2xl px-5 py-4 ${final.levelsPassed >= 2 ? 'tile-pass' : 'bg-surface'}`}>
+          <p className="label">
+            {build.title} · {final.minutes} min
+          </p>
+          <p className="font-display text-[28px] font-semibold" data-testid="build-score">
+            {final.score} / 100 · {final.levelsPassed} of 4 levels complete
+          </p>
+          <ul className="mt-3 flex flex-col gap-2 text-[13.5px]">
+            {final.levels.map((f, i) => (
+              <li key={i} className="grid grid-cols-[88px_1fr_auto] items-center gap-3">
+                <span className="font-medium">Level {i + 1}</span>
+                <span className="h-2 overflow-hidden rounded-full bg-bg">
+                  <span className={`block h-full rounded-full ${f === 1 ? 'bg-pass' : 'bg-accent'}`} style={{ width: `${Math.round(f * 100)}%` }} />
+                </span>
+                <span className="num w-[150px] text-right text-muted">
+                  {i < unlocked || f > 0 ? `${Math.round(f * 100)}% of tests` : 'not reached'} · {Math.round(LEVEL_WEIGHTS[i] * 100)}%
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <details className="group rounded-2xl bg-surface px-4 py-3">
+          <summary className="cursor-pointer list-none text-[14px] font-semibold">
+            <span className="inline-block transition-transform group-open:rotate-90">›</span> A reference solution (compare structure, not style)
+          </summary>
+          <pre className="mono mt-3 overflow-x-auto rounded-xl bg-shell px-3 py-2.5 text-[12.5px] text-shell-ink">{build.solution}</pre>
         </details>
-        <p className="text-[13.5px] text-ink-2">Before the next build: which level cost the most time, and would a different data structure in level 1 have made level 4 easier?</p>
-        <Link href="/" className="btn self-start">
-          Back to Today
-        </Link>
+        <p className="rounded-xl bg-surface px-4 py-3 text-[13.5px] text-ink-2">
+          <b className="text-ink">Before the next build:</b> which level cost the most time, and would a different data structure in level 1 have made level 4 easier?
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/" className="btn btn-primary">
+            Back to Today
+          </Link>
+          <button type="button" className="btn" onClick={begin}>
+            Try it again
+          </button>
+          <Link href="/interview#builds" className="btn btn-ghost">
+            All builds
+          </Link>
+        </div>
       </section>
     )
   }
@@ -137,53 +200,64 @@ function Session({ build }: { build: ProgressiveBuild }) {
   const spec = build.levels[level]
   return (
     <div className="flex flex-col gap-4" data-testid="build-session">
-      <div className="sticky top-0 z-10 -mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 bg-canvas/95 px-2 py-2 backdrop-blur-sm">
-        <h1 className="min-w-0 text-[18px] font-semibold">{build.title}</h1>
-        <span className={`num text-[14px] ${elapsed > limit ? 'text-repair' : ''}`} data-testid="build-clock">
-          {fmt(elapsed)} / {build.minutes}:00
-        </span>
-        <div className="flex gap-1" role="tablist" aria-label="Levels">
-          {build.levels.map((l, i) => (
-            <button key={i} type="button" role="tab" aria-selected={i === level} disabled={i >= unlocked} className={`chip !h-8 !px-3 ${i === level ? '!bg-ink !text-bg' : ''}`} onClick={() => (setLevel(i), setResults(null))}>
-              {i < unlocked ? `Level ${i + 1}` : `🔒 ${i + 1}`}
-            </button>
-          ))}
+      <SessionBar>
+        <h1 className="min-w-0 text-[16px] font-semibold sm:text-[18px]">{build.title}</h1>
+        <Clock elapsed={elapsed} minutes={build.minutes} testId="build-clock" />
+        <div className="flex rounded-lg bg-surface-2 p-0.5" role="tablist" aria-label="Levels">
+          {build.levels.map((_, i) => {
+            const locked = i >= unlocked
+            const passed = i < unlocked - 1
+            return (
+              <button
+                key={i}
+                type="button"
+                role="tab"
+                aria-selected={i === level}
+                disabled={locked}
+                title={locked ? 'Opens when every visible test of the level before passes' : undefined}
+                className={`inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-[12.5px] font-medium transition-colors ${i === level ? 'bg-bg text-ink shadow-sm' : locked ? 'cursor-not-allowed text-faint' : 'text-ink-2 hover:text-ink'}`}
+                onClick={() => (setLevel(i), setResults(null), setOpened(null))}
+              >
+                {locked ? <IconLock size={11} /> : passed ? <IconCheck size={12} className="text-pass" /> : null}
+                {locked ? `${i + 1}` : `Level ${i + 1}`}
+              </button>
+            )
+          })}
         </div>
-        <button type="button" className="btn btn-accent ml-auto" disabled={busy} onClick={submit} data-testid="build-submit">
-          Submit
-        </button>
-      </div>
+        <span className="ml-auto">
+          <ConfirmButton label="Submit" confirm="Submit and score" question="This ends the attempt." onConfirm={submit} disabled={busy} testId="build-submit" />
+        </span>
+      </SessionBar>
+
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <section className="min-w-0 rounded-2xl bg-surface px-4 py-3.5" data-testid="build-spec">
+        <section className="min-w-0 self-start rounded-2xl bg-surface px-4 py-3.5" data-testid="build-spec">
+          {opened !== null && opened === level && (
+            <p className="mb-3 flex items-center gap-2 rounded-lg bg-pass-soft px-3 py-2 text-[13px] font-medium text-green-ink" role="status">
+              <IconCheck size={14} /> Level {level} passes. Level {level + 1} is open: keep the earlier levels working.
+            </p>
+          )}
           <p className="label">
-            Level {level + 1}: {spec.title}
+            Level {level + 1} of 4 · {Math.round(LEVEL_WEIGHTS[level] * 100)}% of the score
           </p>
+          <h2 className="mt-0.5 text-[17px] font-semibold">{levelName(spec.title)}</h2>
           <Markdown text={spec.spec} className="mt-1 text-[14px]" />
         </section>
         <div className="flex min-w-0 flex-col gap-3">
-          <CodeEditor value={code} onChange={(v) => save({ ...draft, code: v })} ariaLabel={`${build.className} solution`} minHeight={360} onRun={runLevel} />
-          <button type="button" className="btn self-start" disabled={busy} onClick={runLevel} data-testid="build-run">
-            {busy ? 'Running…' : `Run level ${level + 1} tests`}
-          </button>
+          <CodeEditor value={code} onChange={(v) => save({ ...draft, code: v })} ariaLabel={`${build.className} solution`} minHeight={380} onRun={runLevel} />
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={runLevel} data-testid="build-run">
+              <IconPlay size={12} />
+              {busy ? 'Running…' : `Run level ${level + 1} tests`}
+              <span className="kbd">⌘↵</span>
+            </button>
+            <span className="text-[12.5px] text-muted">{level === unlocked - 1 && unlocked < 4 ? `All visible tests passing opens level ${level + 2}.` : level < unlocked - 1 ? 'A level you passed: re-run it to check nothing broke.' : 'The last level.'}</span>
+          </div>
           {error && (
-            <pre className="mono overflow-x-auto rounded-lg bg-surface px-3 py-2 text-[12.5px] text-repair" role="alert">
+            <pre className="mono overflow-x-auto rounded-xl bg-repair-soft px-3 py-2 text-[12.5px] text-repair" role="alert">
               {error}
             </pre>
           )}
-          {results && (
-            <ul className="flex flex-col gap-1 text-[13px]" data-testid="build-results">
-              {results.map((r, i) => (
-                <li key={i} className={r.passed ? 'text-pass' : ''}>
-                  {r.passed ? '✓' : '✗'} {r.hidden ? `Hidden test ${i + 1}` : <code className="break-all">{r.call ?? r.name}</code>}
-                  {!r.passed && !r.hidden && (
-                    <span className="block pl-4 text-ink-2">
-                      expected <code className="break-all">{r.expected}</code>, got <code className="break-all">{r.error ?? r.actual}</code>
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
+          {results && <TestResults results={results} testId="build-results" />}
         </div>
       </div>
     </div>
