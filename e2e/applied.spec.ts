@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { test, expect, type Page } from '@playwright/test'
 import { CASE_BY_ID } from '@/data/applied'
 import { BUILD_BY_ID } from '@/data/builds'
@@ -105,32 +106,66 @@ test('Dec 3 is a reset day: nothing due, but the first day is open as an optiona
   await expect(page.getByTestId('training-start')).toContainText('Start early')
 })
 
-test('live debugging: Today lists it, the session briefs, answers questions, scores a real result code and debriefs', async ({ page }) => {
-  // FNV-1a, as labs/pulse-api/reps.py prints it.
-  const fnv = (t: string) => {
-    let h = 0x811c9dc5
-    for (const byte of new TextEncoder().encode(t)) h = Math.imul(h ^ byte, 0x01000193) >>> 0
-    return h.toString(16).padStart(8, '0')
+test('live debugging in the browser: send the customer\'s request, fix the code, add a test, run the suite, write the update, and the checks score it', async ({ page }) => {
+  test.setTimeout(300_000)
+  const lab = JSON.parse(readFileSync('public/live/pulse-api.json', 'utf8')) as { files: Record<string, string> }
+  const replaceEditor = async (text: string) => {
+    const editor = page.getByTestId('lab-code').locator('.cm-content')
+    await editor.click()
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.press('Backspace')
+    await page.keyboard.insertText(text)
   }
   await at(page, '2026-12-04T10:00:00-05:00')
   await page.goto('/')
-  await expect(page.getByTestId('career-applied')).toContainText('Live debugging on your laptop')
-  await page.goto('/live/01')
-  await expect(page.getByTestId('live-level')).toHaveText('Guided')
+  await expect(page.getByTestId('career-applied')).toContainText('Live debugging: Walkthrough')
+  await expect(page.getByTestId('career-applied')).not.toContainText('laptop')
+  await page.goto('/live/00')
   await page.getByTestId('live-begin').click()
   await expect(page.getByTestId('live-steps')).toBeVisible()
+  await expect(page.getByTestId('live-session')).not.toContainText('reps.py')
+
+  // Reproduce: the service runs in the browser with its demo data.
+  await page.getByTestId('lab-send').click()
+  await expect(page.getByTestId('lab-response-summary')).toContainText('5 items', { timeout: 180_000 })
+  await expect(page.getByTestId('lab-response')).toContainText('GET /v1/users -> 200')
+
+  // The interviewer answers.
   const interviewer = page.getByTestId('live-interviewer')
-  await interviewer.getByRole('button', { name: 'Does a smaller date range work?' }).click()
-  await expect(interviewer).toContainText('Nov 20 to Nov 25 works')
-  await page.getByLabel(/Customer update/).fill('Hi Priya, days where the watch was off the wrist made the endpoint fail. Fixed: those days return a null average. Re-run the report now.')
-  await page.getByLabel(/Result code/).fill('01-111-42-0000')
-  await page.getByTestId('live-submit').click()
-  await expect(page.getByTestId('live-finish').getByRole('alert')).toContainText('check digits')
-  await page.getByLabel(/Result code/).fill(`01-111-42-${fnv('reps-live|01-111-42').slice(0, 4)}`)
+  await interviewer.getByRole('button', { name: 'Are there tests I can run?' }).click()
+  await expect(interviewer).toContainText('Run tests runs the whole suite')
+
+  // Fix: put the documented default back, then add a regression test.
+  await page.getByTestId('lab-tab-code').click()
+  await replaceEditor(lab.files['app/main.py'])
+  await expect(page.getByTestId('lab-tab-code')).toContainText('1 changed')
+  await page.getByTestId('lab-code').getByRole('button', { name: 'tests/test_users.py' }).click()
+  await replaceEditor(
+    lab.files['tests/test_users.py'] +
+      '\n\ndef test_default_page_is_50(client, make_user):\n    for i in range(55):\n        make_user(f"u{i}")\n    body = client.get("/v1/users", headers=NORTHWIND).json()\n    assert len(body["data"]) == 50 and body["next_cursor"]\n'
+  )
+  await page.getByTestId('lab-tab-tests').click()
+  await page.getByTestId('lab-run-tests').click()
+  await expect(page.getByTestId('lab-test-results')).toContainText(/\d+ passed$/, { timeout: 60_000 })
+
+  // The same request now returns the full page.
+  await page.getByTestId('lab-tab-request').click()
+  await page.getByTestId('lab-send').click()
+  await expect(page.getByTestId('lab-response-summary')).toContainText('50 items')
+
+  // The write-up, as short answers.
+  await page.getByLabel('I think the problem is…').fill('the default page size changed')
+  await page.getByLabel('I checked it by…').fill('sending the request with and without ?limit=50')
+  await page.getByRole('radio', { name: 'That was it' }).click()
+  await page.getByLabel(/What went wrong/).fill('A change on our side set the default page size of the user list to 5 instead of 50')
+  await page.getByLabel(/Who was affected/).fill('Every team that lists users without a limit. No data was lost')
+  await page.getByLabel(/What did you change/).fill('We put the default back to 50 and added a test so it stays that way')
+  await page.getByLabel(/What does the customer do now/).fill('Nothing: refresh the dashboard')
+  await expect(page.getByTestId('live-update-preview')).toContainText('instead of 50. Every team')
   for (const box of await page.getByTestId('live-finish').getByRole('checkbox').all()) await box.check()
   await page.getByTestId('live-submit').click()
-  await expect(page.getByTestId('live-score')).toContainText('100 / 100 · passed')
-  await expect(page.getByTestId('live-probes')).toContainText('Why null and not 0')
+  await expect(page.getByTestId('live-score')).toContainText('100 / 100 · passed', { timeout: 120_000 })
+  await expect(page.getByTestId('live-debrief')).not.toContainText('reps.py')
   await page.goto('/')
   await expect(page.getByTestId('career-applied')).toContainText('Done')
 })

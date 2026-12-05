@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { useRouter } from 'next/navigation'
 import CareerPanel from '@/components/applied/career-panel'
 import { Hero, MomentumCard } from '@/components/course/course-today'
 import { useReps } from '@/components/reps-provider'
@@ -57,8 +58,31 @@ export default function CareerToday({ cd }: { cd: CourseDayState }) {
   const optional = Boolean(preview)
   const queue = useMemo(() => (day ? courseDailyPlan(today, input) : []), [day, today, input])
   const c = cd.dayContract
+  const router = useRouter()
+  const handedOff = useRef(false)
   const eyebrow = LONG_DAY.format(parseLocal(today))
 
+  const tasks = (day?.applied ?? []).filter((t) => t.kind !== 'reps')
+  const repsTask = (day?.applied ?? []).find((t) => t.kind === 'reps')
+  const openGates = c.gates.filter((g) => g.state === 'open' || g.state === 'repair')
+  const firstTask = tasks.find((t) => !t.done && t.kind !== 'interview')
+  const firstRep = queue.find((q) => q.required && q.exerciseId)
+  const next = firstTask
+    ? { href: firstTask.href, label: `Start: ${firstTask.title}` }
+    : !c.reps.met && firstRep
+      ? { href: `/rep/${firstRep.exerciseId}`, label: `Practice reps (${Math.max(0, c.reps.target - c.reps.done)} to go)` }
+      : openGates[0]?.next[0]
+        ? { href: `/rep/${openGates[0].next[0]}`, label: `Checkpoint: ${openGates[0].title}` }
+        : undefined
+  // ?go=next: a finished item (NEXT_ON_TODAY) lands here and the next open item opens straight away, so the day runs
+  // as one list. A finished day, or nothing left to open, stays on Today.
+  useEffect(() => {
+    if (handedOff.current || typeof window === 'undefined') return
+    if (new URLSearchParams(window.location.search).get('go') !== 'next') return
+    handedOff.current = true
+    window.history.replaceState(null, '', '/')
+    if (!(!optional && c.complete) && next?.href.startsWith('/')) router.replace(next.href)
+  })
   if (!day) {
     return (
       <section data-testid="course-today" data-day="rest" aria-labelledby="today-h">
@@ -75,18 +99,6 @@ export default function CareerToday({ cd }: { cd: CourseDayState }) {
     )
   }
 
-  const tasks = day.applied.filter((t) => t.kind !== 'reps')
-  const repsTask = day.applied.find((t) => t.kind === 'reps')
-  const openGates = c.gates.filter((g) => g.state === 'open' || g.state === 'repair')
-  const firstTask = tasks.find((t) => !t.done && t.kind !== 'interview')
-  const firstRep = queue.find((q) => q.required && q.exerciseId)
-  const next = firstTask
-    ? { href: firstTask.href, label: `Start: ${firstTask.title}` }
-    : !c.reps.met && firstRep
-      ? { href: `/rep/${firstRep.exerciseId}`, label: `Practice reps (${Math.max(0, c.reps.target - c.reps.done)} to go)` }
-      : openGates[0]?.next[0]
-        ? { href: `/rep/${openGates[0].next[0]}`, label: `Checkpoint: ${openGates[0].title}` }
-        : undefined
   const complete = !optional && c.complete
   const doneTasks = tasks.filter((t) => t.done).length
   const title = optional ? 'Nothing due today.' : complete ? 'Done for today.' : day.interview?.today ? 'Interview day.' : day.interview ? 'Rehearse for tomorrow.' : day.light ? 'A light day.' : 'Product and support first.'

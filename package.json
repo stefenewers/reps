@@ -18,7 +18,8 @@
     "audit:applied": "tsx scripts/audit-applied.ts",
     "verify:applied": "tsx scripts/verify-applied.ts",
     "verify:builds": "tsx scripts/verify-builds.ts",
-    "gen:live": "tsx scripts/gen-live.ts"
+    "gen:live": "tsx scripts/gen-live.ts",
+    "verify:live": "tsx scripts/verify-live-pyodide.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.3",

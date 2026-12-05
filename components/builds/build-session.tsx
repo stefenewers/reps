@@ -11,6 +11,7 @@ import { Clock, ConfirmButton, SessionBar, TestResults } from '@/components/sess
 import { BUILD_BY_ID } from '@/data/builds'
 import { BUILD_HELPER, LEVEL_WEIGHTS, type ProgressiveBuild } from '@/data/builds/types'
 import { buildKey, scoreBuild, unlocksNext, type BuildAttempt, type BuildState } from '@/lib/builds/score'
+import { NEXT_ON_TODAY } from '@/lib/next-on-today'
 import { getRunner, type TestResult } from '@/lib/python/runner'
 
 /** "Level 2: withdrawals and top spenders" -> "Withdrawals and top spenders" */
@@ -183,8 +184,8 @@ function Session({ build }: { build: ProgressiveBuild }) {
           <b className="text-ink">Before the next build:</b> which level cost the most time, and would a different data structure in level 1 have made level 4 easier?
         </p>
         <div className="flex flex-wrap gap-2">
-          <Link href="/" className="btn btn-primary">
-            Back to Today
+          <Link href={NEXT_ON_TODAY} className="btn btn-primary">
+            Next on today&apos;s list
           </Link>
           <button type="button" className="btn" onClick={begin}>
             Try it again

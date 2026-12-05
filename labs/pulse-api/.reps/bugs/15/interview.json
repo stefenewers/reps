@@ -10,7 +10,7 @@
         "order"
       ],
       "ask": "Do we send the webhook before the data is committed?",
-      "answer": "Good thing to check. In this service the webhook goes out inside the sync request, just before the commit. Would that explain a curl two minutes later?"
+      "answer": "Good thing to check. In this service the webhook goes out inside the sync request, just before the commit. Would that explain a request two minutes later?"
     },
     {
       "keys": [
@@ -67,7 +67,7 @@
   "update": "Hi Priya, thanks for the detailed timeline, it ruled things out quickly. It was not the webhook timing or Fitlink: the data was saved before we notified you. Since Tuesday we cache activity responses to make dashboards faster, and a bug meant a sync did not clear that cache, so you were served the previous (empty) answer for up to five minutes. That is fixed: data is visible as soon as the webhook arrives. Nothing needs to change on your side, and no data was lost or delayed in storage.",
   "strong": [
     "Took the customer's theory seriously, then tested it: \"if the rows are in the database right after the sync, it is not a commit race.\"",
-    "Explained why a two-minute-later curl rules out a race of milliseconds.",
+    "Explained why a request two minutes later rules out a race of milliseconds.",
     "Used the log durations and the five-minute clue to suspect a cache with a TTL.",
     "Read both sides of the cache contract and spotted the argument order.",
     "Wrote a test where the ids differ, and said why a test with user 1 in team 1 would pass with the bug."

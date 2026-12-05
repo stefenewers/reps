@@ -2,13 +2,19 @@
 
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { IconArrowRight, IconCheck } from '@/components/icons'
 import Markdown from '@/components/markdown'
 import { useReps } from '@/components/reps-provider'
+import LabWorkspace from '@/components/live/lab-workspace'
+import { HypothesisRows, UpdateParts } from '@/components/live/writeup'
 import { Clock, CommandBlock, SessionBar } from '@/components/session-ui'
 import { COMMON_QUESTIONS, LIVE_BUG_BY_ID, LIVE_STEPS, nudgesFor, type HelpLevel, type LiveBug, type LiveQuestion } from '@/data/live'
-import { helpLevel, liveKey, parseResultCode, scoreAttempt, SELF_CHECKS, type LiveAttempt, type LiveState } from '@/lib/live/score'
+import { checkFix, plant, type CheckResult, type LabBundle, type LabFiles } from '@/lib/live/lab'
+import { getLabRunner, loadLab } from '@/lib/live/lab-runner'
+import { parseRepro } from '@/lib/live/requests'
+import { helpLevel, liveKey, scoreAttempt, SELF_CHECKS, type LiveAttempt, type LiveState } from '@/lib/live/score'
+import { NEXT_ON_TODAY } from '@/lib/next-on-today'
 
 const LEVEL: Record<HelpLevel, { label: string; line: string }> = {
   guided: { label: 'Guided', line: 'The steps are listed, the interviewer nudges you, and hints are free.' },
@@ -73,6 +79,14 @@ function Session({ bug }: { bug: LiveBug }) {
   const [marks, setMarks] = useState<boolean[]>(SELF_CHECKS.map(() => false))
   const [codeError, setCodeError] = useState('')
   const [result, setResult] = useState<LiveAttempt | null>(null)
+  const [checks, setChecks] = useState<CheckResult | null>(null)
+  const [checking, setChecking] = useState(false)
+  const [lab, setLab] = useState<LabBundle | null>(null)
+  const [labError, setLabError] = useState('')
+  const repro = useMemo(() => parseRepro(bug.repro), [bug.repro])
+  // The lab with the bug planted: where every session starts. The learner's edits are kept on top of it.
+  const start = useMemo<LabFiles | null>(() => (lab ? plant(lab.files, bug.patch) : null), [lab, bug.patch])
+  const files = useMemo<LabFiles | null>(() => (start ? { ...start, ...(draft.edits ?? {}) } : null), [start, draft.edits])
   const started = Boolean(draft.startedAt)
   const elapsed = started ? Math.max(0, Math.floor((now - Date.parse(draft.startedAt!)) / 1000)) : 0
   const minutes = Math.floor(elapsed / 60)
@@ -87,6 +101,21 @@ function Session({ bug }: { bug: LiveBug }) {
     return () => clearInterval(t)
   }, [started, result])
 
+  // Load the lab and start Python as soon as the page opens: the first load takes a while.
+  useEffect(() => {
+    let live = true
+    loadLab(bug.lab.dir).then(
+      (b) => live && setLab(b),
+      (e: Error) => live && setLabError(e.message)
+    )
+    getLabRunner()
+      .ensure()
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [bug.lab.dir])
+
   const save = (next: LiveState['draft']) => {
     setDraft(next ?? {})
     void repo.setState(key, { ...(repo.state<LiveState>(key) ?? {}), draft: next }, { flushDelayMs: 1500 })
@@ -98,7 +127,7 @@ function Session({ bug }: { bug: LiveBug }) {
       <section className="mx-auto flex max-w-[760px] flex-col gap-5" data-testid="live-start">
         <div className="flex flex-col gap-3">
           <p className="label">
-            {tutorial ? 'Walkthrough' : rerun ? 'Cold rerun' : 'Live debugging'} · {bug.lab.name} · Bug {bug.id} · on your laptop
+            {tutorial ? 'Walkthrough' : rerun ? 'Cold rerun' : 'Live debugging'} · {bug.lab.name} · Bug {bug.id}
           </p>
           <h1 className="font-display text-[30px] font-semibold leading-tight tracking-tight">{bug.title}</h1>
           <div className="flex flex-wrap items-center gap-2">
@@ -109,16 +138,16 @@ function Session({ bug }: { bug: LiveBug }) {
           </div>
           <p className="text-[14.5px] text-ink-2">
             {tutorial
-              ? 'Your first session is a walkthrough. The bug is easy on purpose: the point is the flow you will repeat every training day, two terminals, the ticket, the interviewer, check, the update, reset. Every step and command is spelled out on the next screen. It does not count toward your help level.'
+              ? 'Your first session is a walkthrough. The bug is easy on purpose: the point is the flow you will repeat every training day. Every step is spelled out on the next screen. It does not count toward your help level.'
               : LEVEL[level].line}
           </p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
           {[
-            ['Your laptop', 'Editor and two terminals in labs/' + bug.lab.dir + ': one runs the server, one makes requests.'],
-            ['This page', 'The ticket, logs, the interviewer, hints and your notes, with the clock on top.'],
-            ['To finish', '`python reps.py check` prints a result code. Paste it here with your customer update.']
+            ['The ticket', 'A customer reports a problem with the ' + bug.lab.name + '. The interviewer is on the page too.'],
+            ['The service', 'It runs right here. Send the customer\'s request, read and change the code, run the tests.'],
+            ['To finish', 'Answer a few short questions for the customer. Reps checks your fix for you.']
           ].map(([t, d]) => (
             <div key={t} className="rounded-xl bg-surface px-3.5 py-3">
               <p className="text-[13px] font-semibold">{t}</p>
@@ -127,16 +156,9 @@ function Session({ bug }: { bug: LiveBug }) {
           ))}
         </div>
 
-        <div className="flex flex-col gap-2">
-          <p className="text-[13.5px] font-semibold">Before you start the clock</p>
-          <CommandBlock
-            title="Terminal 1, from the repository root"
-            lines={[`cd labs/${bug.lab.dir}`, 'source .venv/bin/activate        # first time: see the setup in the lab README', `python reps.py start ${bug.id}`, `${bug.lab.serve}    # leave it running`]}
-          />
-          <p className="text-[12.5px] text-muted">
-            {bug.minutes} minutes, including the update. Docs and search are fine; AI is off. Talk out loud the whole time, even alone: that is what is graded.
-          </p>
-        </div>
+        <p className="text-[12.5px] text-muted">
+          {bug.minutes} minutes, including the update. Docs and search are fine; AI is off. Talk out loud the whole time, even alone: that is what is graded.
+        </p>
 
         {attempts.length > 0 && (
           <p className="text-[13px] text-muted">
@@ -155,18 +177,34 @@ function Session({ bug }: { bug: LiveBug }) {
     )
   }
 
-  const submit = () => {
-    const parsed = parseResultCode(draft.code ?? '', bug.id)
-    if ('error' in parsed) return setCodeError(parsed.error)
+  const submit = async () => {
+    setCodeError('')
     if ((draft.update ?? '').trim().length < 80) return setCodeError('Write the customer update first (a few sentences).')
-    const usedMinutes = Math.max(parsed.minutes, minutes)
-    const { score, passed } = scoreAttempt({ ...parsed, minutes: usedMinutes, limit: bug.minutes, self: marks, hints, level })
-    const attempt: LiveAttempt = { date: today, level, minutes: usedMinutes, fixed: parsed.fixed, suite: parsed.suite, regression: parsed.regression, hints, self: marks, score, passed }
-    setResult(attempt)
-    void repo.setState(key, { attempts: [...attempts, attempt], draft: undefined })
+    if (!lab || !files) return setCodeError('The service is still loading. Try again in a moment.')
+    setChecking(true)
+    try {
+      const runner = getLabRunner()
+      const c = await checkFix((f, args) => runner.pytest(f, args), { original: lab.files, current: files, patch: bug.patch, hidden: lab.hidden[bug.id] ?? '' })
+      setChecks(c)
+      const { score, passed } = scoreAttempt({ ...c, minutes, limit: bug.minutes, self: marks, hints, level })
+      const attempt: LiveAttempt = { date: today, level, minutes, fixed: c.fixed, suite: c.suite, regression: c.regression, hints, self: marks, score, passed }
+      setResult(attempt)
+      void repo.setState(key, { attempts: [...attempts, attempt], draft: undefined })
+    } catch (e) {
+      setCodeError(`Could not check the fix: ${(e as Error).message}`)
+    } finally {
+      setChecking(false)
+    }
   }
 
-  if (result) return <Debrief bug={bug} a={result} update={draft.update ?? ''} />
+  const edit = (path: string, text: string) => {
+    const edits = { ...(draft.edits ?? {}) }
+    if (start && start[path] === text) delete edits[path]
+    else edits[path] = text
+    save({ ...draft, edits })
+  }
+
+  if (result) return <Debrief bug={bug} a={result} update={draft.update ?? ''} checks={checks} />
 
   const nudges = nudgesFor(level, bug.minutes).filter((n) => n.at <= minutes)
   const walk = bug.walkthrough ?? []
@@ -178,9 +216,10 @@ function Session({ bug }: { bug: LiveBug }) {
       </Panel>
       <Panel label="Server logs">
         <pre className="mono mt-1 overflow-x-auto whitespace-pre text-[12px] leading-relaxed">{bug.logs}</pre>
-        <p className="mt-2 text-[12.5px] text-muted">
-          Reproduce: <code className="break-all">{bug.repro}</code>
-        </p>
+        <div className="mt-2 text-[12.5px] text-muted">
+          <span className="font-medium text-ink-2">How to see it: </span>
+          <Markdown text={repro.text} className="inline [&>p]:inline" />
+        </div>
       </Panel>
     </>
   )
@@ -242,6 +281,13 @@ function Session({ bug }: { bug: LiveBug }) {
 
         <div className="flex min-w-0 flex-col gap-4">
           {tutorial && ticket}
+          {files && start ? (
+            <LabWorkspace repro={repro} files={files} start={start} onChange={edit} />
+          ) : (
+            <Panel label="The service">
+              <p className="mt-1 text-[13px] text-muted">{labError || 'Loading the code…'}</p>
+            </Panel>
+          )}
           <section className="rounded-2xl bg-shell px-4 py-3.5 text-shell-ink" data-testid="live-interviewer" aria-label="Interviewer">
             <p className="label !text-shell-muted">Interviewer</p>
             <p className="mt-1 text-[14px]">{bug.briefing}</p>
@@ -305,20 +351,31 @@ function Session({ bug }: { bug: LiveBug }) {
             </Panel>
           )}
 
-          <Panel label={<label htmlFor="live-notes">Hypotheses and what you ruled out (say it, then jot it)</label>}>
-            <textarea id="live-notes" className="input mt-1 min-h-[90px] w-full" placeholder="I think … because … ; if so, … should be true." value={draft.notes ?? ''} onChange={(e) => save({ ...draft, notes: e.target.value })} />
-          </Panel>
+          {level === 'interview' ? (
+            <Panel label={<label htmlFor="live-notes">Hypotheses and what you ruled out (say it, then jot it)</label>}>
+              <textarea id="live-notes" className="input mt-1 min-h-[90px] w-full" placeholder="I think … because … ; if so, … should be true." value={draft.notes ?? ''} onChange={(e) => save({ ...draft, notes: e.target.value })} />
+            </Panel>
+          ) : (
+            <Panel label="Your ideas (say each one out loud, then jot it)">
+              <HypothesisRows rows={draft.hyps ?? []} onChange={(hyps, notes) => save({ ...draft, hyps, notes })} />
+            </Panel>
+          )}
 
           <Panel label="Finish" testId="live-finish" id="live-finish">
-            <label className="mt-1 block text-[13px] font-medium" htmlFor="live-update">
-              Customer update (what happened, who is affected, what changed, what they do now)
-            </label>
-            <textarea id="live-update" className="input mt-1 min-h-[110px] w-full" value={draft.update ?? ''} onChange={(e) => save({ ...draft, update: e.target.value })} />
-            <p className="mt-1 text-right text-[11.5px] text-muted">{(draft.update ?? '').trim().length < 80 ? `${Math.max(0, 80 - (draft.update ?? '').trim().length)} more characters at least` : 'Long enough'}</p>
-            <label className="mt-2 block text-[13px] font-medium" htmlFor="live-code">
-              Result code from <code>python reps.py check</code>
-            </label>
-            <input id="live-code" className="input mono mt-1 w-full" placeholder={`${bug.id}-111-42-ab12`} autoComplete="off" spellCheck={false} value={draft.code ?? ''} onChange={(e) => (setCodeError(''), save({ ...draft, code: e.target.value.trim() }))} />
+            {level === 'interview' ? (
+              <>
+                <label className="mt-1 block text-[13px] font-medium" htmlFor="live-update">
+                  Customer update (what happened, who is affected, what changed, what they do now)
+                </label>
+                <textarea id="live-update" className="input mt-1 min-h-[110px] w-full" value={draft.update ?? ''} onChange={(e) => save({ ...draft, update: e.target.value })} />
+              </>
+            ) : (
+              <>
+                <p className="mt-1 text-[13px] text-ink-2">Your update to the customer, one short answer at a time. Plain words, no code.</p>
+                <UpdateParts parts={draft.parts ?? {}} onChange={(parts, update) => save({ ...draft, parts, update })} example={level === 'guided' ? (bug.tutorial ? bug.update : LIVE_BUG_BY_ID['00']?.update) : undefined} />
+              </>
+            )}
+            <p className="mt-1 text-right text-[11.5px] text-muted">{(draft.update ?? '').trim().length < 80 ? 'A little more: a few full sentences' : 'Long enough'}</p>
             <p className="mt-3 text-[13px] font-medium">Be honest: tick only what you did</p>
             <ul className="mt-1 flex flex-col gap-1.5 text-[13.5px]">
               {SELF_CHECKS.map((c, i) => (
@@ -335,9 +392,10 @@ function Session({ bug }: { bug: LiveBug }) {
                 {codeError}
               </p>
             )}
-            <button type="button" className="btn btn-accent mt-3" data-testid="live-submit" onClick={submit}>
-              Score the session
+            <button type="button" className="btn btn-accent mt-3" data-testid="live-submit" onClick={() => void submit()} disabled={checking}>
+              {checking ? 'Checking your fix…' : 'Check my fix and score'}
             </button>
+            <p className="mt-1.5 text-[12px] text-muted">Reps runs three checks: the customer&apos;s problem is fixed, the existing tests still pass, and your new test catches the bug.</p>
           </Panel>
         </div>
       </div>
@@ -345,7 +403,7 @@ function Session({ bug }: { bug: LiveBug }) {
   )
 }
 
-function Debrief({ bug, a, update }: { bug: LiveBug; a: LiveAttempt; update: string }) {
+function Debrief({ bug, a, update, checks }: { bug: LiveBug; a: LiveAttempt; update: string; checks: CheckResult | null }) {
   const row = (ok: boolean, text: string) => (
     <li key={text} className="flex items-start gap-2">
       <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${ok ? 'bg-pass text-white' : 'shadow-[0_0_0_1px_var(--line-strong)]'}`}>{ok && <IconCheck size={11} />}</span>
@@ -365,6 +423,8 @@ function Debrief({ bug, a, update }: { bug: LiveBug; a: LiveAttempt; update: str
           {row(a.fixed, 'The ticket is fixed (hidden checks)')}
           {row(a.suite, 'The existing suite still passes')}
           {row(a.regression, 'Your test catches the bug')}
+          {checks && !a.fixed && checks.hiddenFailed.length > 0 && <li className="ml-6 text-[12.5px] text-muted">Checks still failing: {checks.hiddenFailed.join(', ')}</li>}
+          {checks && !a.suite && checks.suiteFailed.length > 0 && <li className="ml-6 text-[12.5px] text-muted">Tests failing: {checks.suiteFailed.map((t) => t.id.split('::').pop()).join(', ')}</li>}
           {SELF_CHECKS.map((c, i) => row(a.self[i], c.label))}
           {row(a.minutes <= bug.minutes, `Inside ${bug.minutes} minutes`)}
         </ul>
@@ -401,14 +461,10 @@ function Debrief({ bug, a, update }: { bug: LiveBug; a: LiveAttempt; update: str
           ))}
         </ol>
       </div>
-      <div className="flex flex-col gap-2">
-        <p className="text-[13.5px] font-semibold">Close the session: put the code back, then stop the server (Ctrl+C)</p>
-        <CommandBlock title={`Terminal, in labs/${bug.lab.dir}`} lines={['python reps.py reset                # answer y']} />
-        {bug.tutorial && <p className="text-[13px] text-ink-2">That is the whole loop. From the next session on, the steps are yours: the page gives the ticket and the interviewer, not the commands.</p>}
-      </div>
+      {bug.tutorial && <p className="text-[13px] text-ink-2">That is the whole loop. From the next session on, the steps are yours: the page gives the ticket and the interviewer, not the steps.</p>}
       <div className="flex flex-wrap gap-2">
-        <Link href="/" className="btn btn-primary">
-          Back to Today
+        <Link href={NEXT_ON_TODAY} className="btn btn-primary">
+          Next on today&apos;s list
         </Link>
         <Link href="/interview#live" className="btn">
           All live bugs

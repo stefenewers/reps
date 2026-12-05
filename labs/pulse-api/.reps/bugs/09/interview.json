@@ -65,7 +65,7 @@
   "fix": "Put the check back before the insert: `if repository.get_connection(conn, user_id, provider): raise Conflict(...)`, which main.py maps to 409. Keep the UNIQUE constraint: it is the safety net for two requests racing. Test that a second connect is a 409 and the first connection still syncs.",
   "update": "Hi Leo, thanks for the request id. A retried connect for a patient who is already connected should have returned 409 Conflict (\"already connected\"), as our docs describe, but a change last week made it return a 500 instead. That is fixed. The first connection was never affected: nw_0001 has been connected and syncing all along. For your app: treat a 409 on connect as \"already connected\" and show success. Sorry for the confusing errors your patients saw.",
   "strong": [
-    "Reproduced with one curl against an already-connected user before opening any code.",
+    "Reproduced with one request against an already-connected user before opening any code.",
     "Read the traceback to the constraint and said why: \"the second insert hits UNIQUE (user_id, provider).\"",
     "Checked the docs for the expected status (409) instead of inventing one.",
     "Kept the database constraint as a safety net and mentioned the race between two simultaneous requests.",

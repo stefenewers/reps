@@ -494,7 +494,7 @@ test('Monday, Day 1, end to end: every rep solved through the session, the day c
     await expect(page.getByTestId('rep-complete')).toBeVisible({ timeout: 90_000 })
     await expect(page.getByTestId('day-count')).toBeVisible()
     const next = page.getByTestId('next-rep')
-    if ((await next.textContent())?.includes('Back to Today')) {
+    if ((await next.textContent())?.includes('Next on today’s list')) {
       await next.click()
       break
     }

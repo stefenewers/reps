@@ -171,7 +171,7 @@ test('live debugging content: the generated list matches the lab folders, and ev
   for (const b of LIVE_BUGS) {
     assert.ok(!ids.has(b.id), `${b.id}: duplicate id`)
     ids.add(b.id)
-    assert.ok([35, 60].includes(b.minutes) || (b.tutorial && b.minutes === 30 && (b.walkthrough?.length ?? 0) >= 8), `${b.id}: minutes`)
+    assert.ok([35, 60].includes(b.minutes) || (b.tutorial && b.minutes === 30 && (b.walkthrough?.length ?? 0) >= 5 && !b.walkthrough!.some((s) => /reps\.py|terminal|uvicorn/i.test(s.title + s.body))), `${b.id}: minutes`)
     assert.ok(b.ticket && b.logs && b.repro && b.briefing && b.fix && b.update, `${b.id}: text`)
     assert.equal(b.hints.length, 3, `${b.id}: three hints`)
     assert.ok(b.questions.length >= 4 && b.questions.every((q) => q.keys.length && q.keys.every((k) => k === k.toLowerCase())), `${b.id}: questions`)

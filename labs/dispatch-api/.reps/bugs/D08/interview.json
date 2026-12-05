@@ -68,7 +68,7 @@
   "fix": "Drop convert_underscores=False (or declare alias=\"Idempotency-Key\") so the documented header is read. Test: two POSTs with the same key give one order (201, then 200 with the same ref); different keys give two. Then find duplicates since the change (same tenant, slot and phone, seconds apart) and cancel and refund the second of each pair.",
   "update": "Hi Leo, your retry logic is right, and the key is meant to make retries safe. Our API was reading the key from a header with a different name from the documented Idempotency-Key, so it never saw it and every retry booked again. It is fixed: a retry with the same key now returns the original order with a 200. We have identified the duplicates created since Monday (including Hana Lee's FW-1024) and are cancelling and fully refunding the second order of each pair today; I will send you the list. No change is needed in your app.",
   "strong": [
-    "Reproduced with two identical curl calls and counted the orders.",
+    "Reproduced with two identical requests and counted the orders.",
     "Checked the idempotency table: empty, so the key never arrived.",
     "Printed the parameter at the route instead of debugging domain logic that was never reached.",
     "Knew, or looked up, what convert_underscores does in FastAPI.",

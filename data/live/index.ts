@@ -1,14 +1,15 @@
 /**
- * Live debugging on your own laptop: the practice services in labs/ (pulse-api, then ledger-api, then the larger
+ * Live debugging: the practice services in labs/ (pulse-api, then ledger-api, then the larger
  * dispatch-api). Each bug's ticket, logs, reproduction and interviewer script live beside the bug
  * (labs/<lab>/.reps/bugs/<id>/bug.json and interview.json), so Reps and `python reps.py start <id>` always agree;
  * scripts/gen-live.ts collects them into bugs.generated.ts.
  *
  * Format modelled on public reports of live debugging rounds (Junction, GitLab, PostHog, Stripe): 35-60 minutes, your
- * own editor and terminal, a running service, reproduce first, hypotheses out loud, smallest fix, a regression test, an
+ * an editor, a running service, reproduce first, hypotheses out loud, smallest fix, a regression test, an
  * update. Everything is synthetic: no company's real interview question.
  */
 import { LAB_INFO, RAW_BUGS } from '@/data/live/bugs.generated'
+import type { Patch } from '@/lib/live/lab'
 
 export type HelpLevel = 'guided' | 'prompted' | 'interview'
 
@@ -36,6 +37,8 @@ export interface LiveBug {
   briefing: string
   questions: LiveQuestion[]
   hints: string[]
+  /** How the bug is planted: find-and-replace edits to the lab's code. */
+  patch: Patch[]
   rootCause: { file: string; summary: string }
   fix: string
   /** A model update to the customer (or a teammate). */
@@ -50,7 +53,7 @@ export interface LiveBug {
 }
 
 export const LIVE_BUGS: LiveBug[] = RAW_BUGS.map(({ lab, bug, interview }) => {
-  const b = bug as { id: string; slug: string; title: string; level: number; minutes?: number; ticket: string; logs: string; repro: string; tutorial?: boolean }
+  const b = bug as { id: string; slug: string; title: string; level: number; minutes?: number; patch: Patch[]; ticket: string; logs: string; repro: string; tutorial?: boolean }
   return {
     id: b.id,
     lab: { dir: lab, ...LAB_INFO[lab] },
@@ -61,6 +64,7 @@ export const LIVE_BUGS: LiveBug[] = RAW_BUGS.map(({ lab, bug, interview }) => {
     ticket: b.ticket,
     logs: b.logs,
     repro: b.repro,
+    patch: b.patch,
     tutorial: b.tutorial ?? false,
     ...(interview as Pick<LiveBug, 'briefing' | 'questions' | 'hints' | 'rootCause' | 'fix' | 'update' | 'strong' | 'probes' | 'walkthrough'>)
   }
@@ -72,9 +76,9 @@ export const LIVE_BUG_BY_ID: Record<string, LiveBug> = Object.fromEntries(LIVE_B
 export const COMMON_QUESTIONS: LiveQuestion[] = [
   { keys: ['google', 'docs', 'search', 'documentation', 'stack overflow'], ask: 'Can I use docs and search?', answer: 'Yes. Docs and search are fine; say what you are looking up and why.' },
   { keys: ['ai', 'copilot', 'chatgpt', 'claude', 'llm'], ask: 'Can I use AI tools?', answer: 'Not in this session. Some interviews allow it; this one tests how you reason.' },
-  { keys: ['print', 'log', 'debugger', 'pdb', 'breakpoint'], ask: 'Can I add prints or use a debugger?', answer: 'Yes, anything you would do on the job. Tell me what you expect to see before you run it.' },
+  { keys: ['print', 'log', 'debugger', 'pdb', 'breakpoint'], ask: 'Can I add prints or use a debugger?', answer: 'Prints and log lines, yes: they show in the server log under each response, and in the output of a failing test. Tell me what you expect to see before you run it.' },
   { keys: ['production', 'prod', 'real data', 'live'], ask: 'Is this production?', answer: 'It is a local copy with demo data. Treat customer data as real: no pasting it anywhere.' },
-  { keys: ['test', 'pytest', 'suite'], ask: 'Are there tests I can run?', answer: 'Yes, `pytest -q`. They all pass right now, which tells you something about coverage.' },
+  { keys: ['test', 'pytest', 'suite'], ask: 'Are there tests I can run?', answer: 'Yes: Run tests runs the whole suite. They all pass right now, which tells you something about coverage.' },
   { keys: ['time', 'how long', 'minutes'], ask: 'How much time do I have?', answer: 'The clock at the top, including the update. A good stopping point beats an unfinished rewrite.' }
 ]
 

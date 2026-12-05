@@ -19,6 +19,7 @@ import { PROBLEM_BY_ID } from '@/data/problems'
 import { practiceSite } from '@/data/problem-urls'
 import { skillName } from '@/data/skills'
 import { firstDifference, hasBlanks, outputMatches } from '@/lib/answers'
+import { NEXT_ON_TODAY } from '@/lib/next-on-today'
 import { localDate } from '@/lib/dates'
 import { KIND_VERB } from '@/lib/labels'
 import { kindOf } from '@/components/rep-kind'
@@ -682,10 +683,10 @@ function Workspace({ exercise: ex, session, fromId, initialMode, planFirst, rout
       // A repair set goes straight back to where it was called from.
       if (session.resume) return session.resume
       if (session.returnTo) return `/rep/${session.returnTo}`
-      return '/'
+      return NEXT_ON_TODAY
     }
-    // Outside a session, Today decides what comes next (the course order, not an older plan's queue).
-    return '/'
+    // Outside a session, Today decides what comes next (the course order, not an older plan's queue) and opens it.
+    return NEXT_ON_TODAY
   }, [session, ex.id, attempts])
 
   // ── coach actions ──────────────────────────────────────────────────────────
@@ -1484,8 +1485,8 @@ function Workspace({ exercise: ex, session, fromId, initialMode, planFirst, rout
                     {coachBusy === 'same' ? 'Finding…' : 'Another rep'}
                   </button>
                   <Link href={nextHref} className={`cta-in btn btn-lg ${checkUncleared ? '' : 'btn-accent'}`} data-testid="next-rep" autoFocus={!checkUncleared}>
-                    {nextHref === '/'
-                      ? 'Back to Today'
+                    {nextHref === NEXT_ON_TODAY
+                      ? 'Next on today\u2019s list'
                       : session && session.exerciseIds.indexOf(ex.id) === session.exerciseIds.length - 1 && session.returnTo
                         ? 'Retry capstone'
                         : 'Next rep'}

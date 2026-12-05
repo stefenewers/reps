@@ -4,12 +4,12 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { IconCheck } from '@/components/icons'
 import { useReps } from '@/components/reps-provider'
-import { CommandBlock } from '@/components/session-ui'
 import { guideKey, type GuideTour } from '@/lib/guide'
+import { NEXT_ON_TODAY } from '@/lib/next-on-today'
 
 /**
  * How a training day runs, tool by tool: what each task on Today opens, what to click, what "done" means, and the
- * laptop flow for live debugging. Read once before the first full day (Dec 4) and the builds section before the first
+ * live-debugging flow. Read once before the first full day (Dec 4) and the builds section before the first
  * build (Jan 20); each "Mark as read" ticks the matching orientation task on Today.
  */
 
@@ -64,11 +64,10 @@ export default function GuideView() {
         <p className="label">Orientation · about 10 minutes</p>
         <h1 className="font-display text-[32px] font-semibold leading-tight tracking-tight">How a training day runs</h1>
         <p className="text-[15px] text-ink-2">
-          Every task on Today opens one of the tools below. Read this once, do the five-minute laptop setup, and the first full day is about the work, not about finding buttons. Sessions get less guided as you go; the flow stays the same.
+          Every task on Today opens one of the tools below. Read this once and the first full day is about the work, not about finding buttons. Sessions get less guided as you go; the flow stays the same.
         </p>
         <nav aria-label="On this page" className="mt-1 flex flex-wrap gap-1.5">
           {[
-            ['setup', 'Laptop setup'],
             ['today', 'Today'],
             ['learn', 'Lessons'],
             ['reps', 'Reps and drills'],
@@ -83,20 +82,6 @@ export default function GuideView() {
           ))}
         </nav>
       </header>
-
-      <Section id="setup" title="Before your first live session: laptop setup (once, 5 minutes)" where="Python 3.11+, a terminal, your editor">
-        <p>Live debugging runs on your machine, not in the browser. Do this today so tomorrow starts on the bug.</p>
-        <CommandBlock
-          title="Terminal, from the repository root"
-          lines={['cd labs/pulse-api', 'python3 -m venv .venv', 'source .venv/bin/activate', 'pip install -r requirements.txt', 'pytest -q                      # should end: 18 passed', 'python reps.py list            # the bugs, 00 first']}
-        />
-        <Do
-          items={[
-            <>Open <code>labs/pulse-api</code> in your editor (VS Code: File → Open Folder). Keep the lab README open: it lists the API&apos;s promises a ticket can refer to.</>,
-            <>Later labs (<code>labs/ledger-api</code>, <code>labs/dispatch-api</code>) need the same four setup lines in their own folder the first time Today sends you there.</>
-          ]}
-        />
-      </Section>
 
       <Section id="today" n={1} title="Today: the plan and the finish line" where="the home tab">
         <Do
@@ -138,17 +123,16 @@ export default function GuideView() {
         />
       </Section>
 
-      <Section id="live" n={5} title="Live debugging on your laptop" where="LIVE DEBUGGING line · about 60 minutes (the first one is a 30-minute walkthrough)">
-        <p>The format of the real round: a running service, a customer ticket, an interviewer, a clock. You work in your editor and terminals; the Reps page holds the ticket, the interviewer and the scoring.</p>
+      <Section id="live" n={5} title="Live debugging" where="LIVE DEBUGGING line · about 60 minutes (the first one is a 30-minute walkthrough) · in the browser">
+        <p>The format of the real round: a running service, a customer ticket, an interviewer, a clock. Everything happens on the session page: the service runs in your browser, so there is nothing to install.</p>
         <ol className="flex flex-col gap-2">
           {[
-            ['Open the session in Reps', 'Read the briefing, then Start the clock.'],
-            ['Terminal 1: plant the bug and serve', 'python reps.py start NN, then the server command on the page. Leave it running.'],
-            ['Terminal 2: reproduce', 'Make the customer’s exact request (the page gives it). See the symptom before reading code.'],
-            ['Talk and narrow', 'Ask the interviewer clarifying questions, say a hypothesis and what would prove it, jot it in Notes.'],
-            ['Fix and prove', 'Smallest fix at the cause, a test that fails without it, pytest -q for the whole suite.'],
-            ['Check', 'python reps.py check prints a result code: paste it in Finish with your customer update, tick only what you did, Score.'],
-            ['Debrief, then reset', 'Answer the follow-ups out loud. python reps.py reset (answer y) and Ctrl+C the server.']
+            ['Start', 'Read the briefing, then Start the clock.'],
+            ['Reproduce', 'In Try the request, press Send on the customer’s request. See the symptom before reading code.'],
+            ['Talk and narrow', 'Ask the interviewer clarifying questions, say an idea out loud and what would prove it, jot it under Your ideas.'],
+            ['Fix and prove', 'In Code, make the smallest fix at the cause and add a test that fails without it. Run tests runs the whole suite. Send the request again to see the fix.'],
+            ['Finish', 'Answer the short questions for the customer, tick only what you did, then Check my fix and score. Reps checks the fix, the suite and your test.'],
+            ['Debrief', 'Read the root cause and the strong update, and answer the follow-up questions out loud.']
           ].map(([t, d], i) => (
             <li key={t} className="flex gap-3 rounded-xl bg-bg px-3 py-2.5">
               <span className="num mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[11.5px] font-semibold text-ink">{i + 1}</span>
@@ -159,7 +143,7 @@ export default function GuideView() {
           ))}
         </ol>
         <p>
-          <b className="text-ink">How it fades:</b> the first session (bug 00) spells out every command. The next two are <b>guided</b> (step list, nudges, free hints), then <b>prompted</b> (you type your questions, hints cost points), then <b>interview conditions</b>. A miss steps back one level. Passed bugs come back cold two weeks later.
+          <b className="text-ink">How it fades:</b> the first session (bug 00) spells out every step. The next two are <b>guided</b> (step list, nudges, free hints), then <b>prompted</b> (you type your questions, hints cost points), then <b>interview conditions</b>. A miss steps back one level. Passed bugs come back cold two weeks later.
         </p>
       </Section>
 
@@ -180,11 +164,9 @@ export default function GuideView() {
       <Section id="stuck" title="When something breaks">
         <dl className="flex flex-col">
           {[
-            ['Address already in use', 'Another server is on port 8000: stop it (Ctrl+C in its tab), or add --port 8001 and use that port in curl.'],
-            ['ModuleNotFoundError: fastapi', 'The venv is not active in this tab: source .venv/bin/activate.'],
-            ['Bug NN is still in progress', 'Finish with python reps.py check, then python reps.py reset.'],
-            ['Could not plant the bug', 'The code is not original: python reps.py reset, or git checkout -- app tests.'],
-            ['Result code rejected', 'Paste it exactly as printed (bug id first). It must be from this bug’s check.'],
+            ['Starting Python… takes long', 'The first session downloads Python into the browser (about a minute). Later sessions start faster. Keep the tab open.'],
+            ['Python took too long', 'Usually a loop that never ends in the code: undo the last change, then run again. Python restarts by itself.'],
+            ['Changes look lost', 'Your edits are saved with the session. Undo my changes to this file puts one file back to how the session started.'],
             ['A task does not tick on Today', 'Open it and finish on its own page (Mark complete, Finish, Score). Refresh Today.'],
             ['Two devices', 'Sign in so progress syncs; Export progress (bottom of Today) is the backup.']
           ].map(([s, f]) => (
@@ -199,8 +181,8 @@ export default function GuideView() {
       <div className="flex flex-col gap-3 rounded-2xl bg-shell px-5 py-4 text-shell-ink sm:flex-row sm:flex-wrap sm:items-center">
         <p className="min-w-0 flex-1 text-[14px]">Done reading and set up? This ticks the orientation on Today. Then start the day: the walkthrough session (bug 00) is your first live session.</p>
         <MarkRead tour="day" label="Mark orientation done" />
-        <Link href="/" className="btn">
-          Back to Today
+        <Link href={NEXT_ON_TODAY} className="btn">
+          Next on today&apos;s list
         </Link>
       </div>
     </div>

@@ -15,6 +15,7 @@ import { MOCKS } from '@/data/mocks'
 import { EXERCISE_BY_ID } from '@/data/curriculum'
 import { skillName } from '@/data/skills'
 import { localDate } from '@/lib/dates'
+import { NEXT_ON_TODAY } from '@/lib/next-on-today'
 import { getRunner, type RunResult } from '@/lib/python/runner'
 import { newId } from '@/lib/sessions'
 import { requestInterviewReview } from '@/lib/coach/client'
@@ -61,7 +62,7 @@ function GatedMock({ mock }: { mock: (typeof MOCKS)[number] }) {
             <p className="max-w-[680px] text-[15px] leading-relaxed text-ink-2">
               Mocks open with the evidence, not the calendar. Transfer grade: {gate.grade}. {gate.note}
             </p>
-            <Link href="/" className="btn btn-accent self-start">
+            <Link href={NEXT_ON_TODAY} className="btn btn-accent self-start">
               Back to today&apos;s transfer and repair work
             </Link>
           </div>

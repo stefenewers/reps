@@ -352,11 +352,20 @@ export default function CourseToday({
   useEffect(() => {
     if (handedOff.current || locked || typeof window === 'undefined') return
     const go = new URLSearchParams(window.location.search).get('go')
-    if (go !== 'reps') return
+    if (go !== 'reps' && go !== 'next') return
     handedOff.current = true
     window.history.replaceState(null, '', '/')
     // Started from a callback: the session is created once the page has settled.
-    if (remainingReps.length && !repair.length && !placementItems.length) window.setTimeout(() => void startReps(remainingReps), 0)
+    if (go === 'reps') {
+      if (remainingReps.length && !repair.length && !placementItems.length) window.setTimeout(() => void startReps(remainingReps), 0)
+      return
+    }
+    // ?go=next: a finished item hands straight on to the next one on today's list. A finished day, or an outside
+    // problem that opens another site, stays here so the learner sees where they are.
+    if (!main || complete) return
+    if (main.href) {
+      if (main.href.startsWith('/')) router.replace(main.href)
+    } else window.setTimeout(primary, 0)
   })
 
   // The February checkpoint page belongs to the 14-week course; from the Sprint, Prep runs on to the Apr 30 offer goal.

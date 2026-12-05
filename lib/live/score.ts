@@ -1,5 +1,6 @@
 import { LIVE_BUGS, LIVE_BUG_BY_ID, RERUN_AFTER_DAYS, type HelpLevel, type LiveBug } from '@/data/live'
 import { daysBetween } from '@/lib/dates'
+import type { Hypothesis, UpdatePart } from '@/lib/live/writeups'
 
 /** Study state key for one bug: its attempts and the draft of the session in progress. */
 export const liveKey = (id: string) => `live:${id}`
@@ -8,7 +9,7 @@ export interface LiveAttempt {
   date: string
   level: HelpLevel
   minutes: number
-  /** From the lab's result code: hidden checks pass, existing suite passes, the learner's test catches the bug. */
+  /** The checks (run in the browser): hidden checks pass, existing suite passes, the learner's test catches the bug. */
   fixed: boolean
   suite: boolean
   regression: boolean
@@ -21,7 +22,21 @@ export interface LiveAttempt {
 
 export interface LiveState {
   attempts?: LiveAttempt[]
-  draft?: { startedAt?: string; notes?: string; update?: string; hints?: number; asked?: string[]; code?: string; steps?: number[] }
+  draft?: {
+    startedAt?: string
+    notes?: string
+    update?: string
+    hints?: number
+    asked?: string[]
+    /** Pasted result code, from when the labs ran on the laptop. */
+    code?: string
+    steps?: number[]
+    /** Files the learner changed, by path (the rest are the lab with the bug planted). */
+    edits?: Record<string, string>
+    /** The update as four short answers (lib/live/writeups.ts). */
+    parts?: Partial<Record<UpdatePart['id'], string>>
+    hyps?: Hypothesis[]
+  }
 }
 
 export const SELF_CHECKS = [

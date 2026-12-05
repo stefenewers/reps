@@ -230,7 +230,7 @@ export function careerDayOn(date: string, input: CareerInput): CareerDay | undef
     }
   }
 
-  // Live debugging on your own laptop (labs/): one session a training day (35 minutes on light days), and the day before
+  // Live debugging (labs/, run in the browser): one session a training day (35 minutes on light days), and the day before
   // an interview as rehearsal. Never on the interview day itself.
   // Bug drills: two quick fixes a day (10 minutes), A and B interleaved so the pair are different patterns. When every
   // drill has been passed they come round again, two a day in order. Not on build days (the build is the day's coding).
@@ -251,7 +251,7 @@ export function careerDayOn(date: string, input: CareerInput): CareerDay | undef
       const level = pick.rerun ? 'interview' : helpLevel(state, date)
       const how = level === 'guided' ? 'guided' : level === 'prompted' ? 'prompted' : 'interview conditions'
       if (light) applied.splice(0, applied.length, ...applied.filter((t) => t.kind !== 'case' || t.done))
-      applied.push({ key: `live:${bug.id}`, kind: 'live', title: `${pick.rerun ? 'Cold rerun' : 'Live debugging'} on your laptop: ${bug.title}`, minutes: bug.minutes, href: `/live/${bug.id}`, ids: [bug.id], why: `${bug.lab.name}, bug ${bug.id}, ${how}: reproduce, hypothesis out loud, smallest fix, a regression test, the update.`, done: liveDoneOn(state, bug.id, date) })
+      applied.push({ key: `live:${bug.id}`, kind: 'live', title: `${pick.rerun ? 'Cold rerun' : 'Live debugging'}: ${bug.title}`, minutes: bug.minutes, href: `/live/${bug.id}`, ids: [bug.id], why: `${bug.lab.name}, bug ${bug.id}, ${how}: reproduce, hypothesis out loud, smallest fix, a regression test, the update.`, done: liveDoneOn(state, bug.id, date) })
     }
   }
 
@@ -267,7 +267,7 @@ export function careerDayOn(date: string, input: CareerInput): CareerDay | undef
   if (input.state) {
     const read = (k: string) => (input.state!(guideKey(k)) as { date?: string } | undefined)?.date
     const tours = [
-      { id: 'day', on: date >= LIVE_FROM && !interview?.today, title: 'Orientation: how a training day runs, tool by tool', href: '/guide', minutes: 10, why: 'What each task looks like, what to click, the laptop setup for live debugging, and what to do when something breaks.' },
+      { id: 'day', on: date >= LIVE_FROM && !interview?.today, title: 'Orientation: how a training day runs, tool by tool', href: '/guide', minutes: 10, why: 'What each task looks like, what to click, how live debugging works, and what to do when something breaks.' },
       { id: 'builds', on: buildDay, title: 'Orientation: how a four-level build runs', href: '/guide#builds', minutes: 5, why: 'Levels, unlocking, running tests, partial credit, and when to submit, before the clock starts.' }
     ]
     for (const t of tours) {

@@ -69,84 +69,35 @@
   ],
   "walkthrough": [
     {
-      "title": "One-time setup (skip if you have done it)",
-      "body": "A virtual environment keeps the lab's packages separate. Run this once from the repository root; the last line should say 18 passed.",
-      "cmd": [
-        "cd labs/pulse-api",
-        "python3 -m venv .venv",
-        "source .venv/bin/activate",
-        "pip install -r requirements.txt",
-        "pytest -q                      # 18 passed"
-      ]
-    },
-    {
-      "title": "Plant the bug and start the clock",
-      "body": "Every session starts like this. `start` plants the bug, checks the suite is still green, and prints the same ticket and logs you see here. Then press Start the clock in Reps if you have not.",
-      "cmd": [
-        "cd labs/pulse-api",
-        "source .venv/bin/activate",
-        "python reps.py start 00"
-      ]
-    },
-    {
-      "title": "Terminal 1: run the server",
-      "body": "Leave this running all session. `--reload` restarts it every time you save a file, and the demo data (120 Northwind users) is rebuilt on start. The interactive docs are at http://127.0.0.1:8000/docs.",
-      "cmd": [
-        "uvicorn app.main:app --reload"
-      ]
-    },
-    {
-      "title": "Terminal 2: reproduce the customer's request",
-      "body": "Open a second terminal tab (same folder, activate the venv). Make the customer's exact call and see the symptom yourself before reading any code. Say out loud what you see.",
-      "cmd": [
-        "cd labs/pulse-api && source .venv/bin/activate",
-        "curl -s -H 'x-api-key: pk_test_northwind' http://127.0.0.1:8000/v1/users | python3 -c \"import sys, json; d = json.load(sys.stdin); print(len(d['data']), 'users')\"    # 5 users",
-        "curl -s -H 'x-api-key: pk_test_northwind' http://127.0.0.1:8000/v1/users?limit=50 | python3 -c \"import sys, json; d = json.load(sys.stdin); print(len(d['data']), 'users')\"    # 50 users"
-      ]
+      "title": "Make the customer's request",
+      "body": "In **Try the request**, press **Send**. You get 5 users back, the same as the customer. Now add `?limit=50` to the path (`/v1/users?limit=50`) and send again: 50 users. Say out loud what you see."
     },
     {
       "title": "Ask the interviewer, say a hypothesis",
-      "body": "Click a question in the Interviewer panel (in later sessions you type them). Then say: \"I think X because Y; if so, Z should be true.\" Here: explicit limit works, so the default is wrong somewhere."
+      "body": "Click a question in the Interviewer panel (in later sessions you type them). Then say: \"I think X because Y; if so, Z should be true.\" Here: an explicit limit works, so the default is wrong somewhere. Jot it under **Your ideas**."
     },
     {
       "title": "Follow the request to the cause",
-      "body": "Route, then service, then repository. Open app/main.py, find `@app.get(\"/v1/users\")`, and read the `list_users` signature. Say what you find before changing it."
+      "body": "Open **Code**, then `app/main.py`. Find `@app.get(\"/v1/users\")` and read the `list_users` line under it. Say what you find before changing it."
     },
     {
       "title": "Make the smallest fix and re-check",
-      "body": "Change the one line and save. The server reloads by itself; run the curl from step 4 again: it should print 50 users."
+      "body": "Change the one value. Then go back to **Try the request** and press **Send** again: it should say 50 items now. The server restarts with your change by itself."
     },
     {
       "title": "Write a regression test",
-      "body": "Add this to the bottom of tests/test_users.py, then run the whole suite. It must fail without your fix (that is what `check` verifies).",
+      "body": "In **Code**, open `tests/test_users.py` and paste this at the bottom. Then open **Run tests** and press **Run all tests**: everything should pass.",
       "cmd": [
-        "# tests/test_users.py",
         "def test_default_page_is_50(client, make_user):",
         "    for i in range(55):",
         "        make_user(f\"u{i}\")",
         "    body = client.get(\"/v1/users\", headers=NORTHWIND).json()",
-        "    assert len(body[\"data\"]) == 50 and body[\"next_cursor\"]",
-        "",
-        "pytest -q                      # 19 passed"
+        "    assert len(body[\"data\"]) == 50 and body[\"next_cursor\"]"
       ]
     },
     {
-      "title": "Check: get your result code",
-      "body": "`check` runs hidden checks for the ticket, your whole suite, and your test against the bug. It prints a code like 00-111-12-ab3f. Paste it into Finish on the right.",
-      "cmd": [
-        "python reps.py check"
-      ]
-    },
-    {
-      "title": "Write the update and score it",
-      "body": "In Finish: a short customer update (what happened, who is affected, what changed, what they do now). Tick only the self-checks you really did, then Score the session. The debrief shows the model answer and the follow-up questions: answer them out loud."
-    },
-    {
-      "title": "Reset for tomorrow",
-      "body": "Puts app/ and tests/ back to the original code (answer y). Stop the server with Ctrl+C. Every session ends this way.",
-      "cmd": [
-        "python reps.py reset"
-      ]
+      "title": "Write the update and check your fix",
+      "body": "In **Finish**, answer the four short questions for the customer. Tick only the self-checks you really did, then press **Check my fix and score**. Reps runs the checks and shows the debrief: answer the follow-up questions out loud."
     }
   ]
 }

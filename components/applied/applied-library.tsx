@@ -67,13 +67,13 @@ export default function AppliedLibrary() {
 
       <div id="live" className="mt-6 scroll-mt-20 rounded-2xl bg-surface px-5 py-4 lg:scroll-mt-6" data-testid="live-library">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-[15px] font-semibold">Live debugging on your laptop</h3>
+          <h3 className="text-[15px] font-semibold">Live debugging</h3>
           <Link href="/guide#live" className="text-[12.5px] text-muted underline underline-offset-2 hover:text-ink">
             How a session works
           </Link>
         </div>
         <p className="mt-1 max-w-[720px] text-[13px] text-muted">
-          The most common technical round: a running service in <code>labs/</code>, your editor and terminal, a ticket and 35 to 60 minutes. Today schedules them in order; open any one here.
+          The most common technical round: a running service, a ticket and 35 to 60 minutes. It all runs in the browser. Today schedules them in order; open any one here.
         </p>
         {[...new Set(LIVE_BUGS.map((b) => b.lab.dir))].map((dir, k) => {
           const bugs = LIVE_BUGS.filter((b) => b.lab.dir === dir)
